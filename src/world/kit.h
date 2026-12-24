@@ -1093,6 +1093,16 @@ struct Kit {
   void ventTower(vec3 c, bool fine);
   // What stands on or lies at each stretch of the river front. n: the street at its southern end.
   void piers(int n, bool fine);
+  // The larger ones, north to south.
+  void floatBridge(bool fine);
+  void fireBoatPier(const Finish &plank, bool fine);
+  void carrierPlaza(bool fine);
+  void submarineAndAirliner(bool fine);
+  void greenPier(Rng &r, bool fine);
+  void harborCruises(const Finish &plank, bool fine);
+  void rustyAnchor(const Finish &plank, bool fine);
+  void ferryTerminal(const Finish &deck, bool fine);
+  void towPound(Rng &r, bool fine);
   // Stretches of a tile where the railing is left open: z ranges.
   static std::vector<vec2> openings(int n);
   void shore(int n, bool fine);
