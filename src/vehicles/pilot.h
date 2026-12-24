@@ -44,9 +44,6 @@ struct Streets {
 };
 inline Streets streets;
 
-float pilotRisk(int slot, vec3 &p,
-                vec3 &v);  // in the police module: person number slot for drivers to watch out for; returns his radius, 0 when there is nobody
-
 struct Pilot {
   enum Way {
     GO,

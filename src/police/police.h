@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -152,3 +153,13 @@ Look thugLook(Rng &r, int gang = 0);
 // Lott's men: helmet, reflective vest, big yellow boots.
 Look bootLook(Rng &r);
 void lawHit(int i, vec3 at, vec3 dv, float dmg);
+// ---- police and gangsters: how they act (what they are is in 53_police.inc) ----
+float pilotRisk(int slot, vec3 &p, vec3 &v);
+inline vec3 slower(vec3 v, float most) {
+  float l = len(v);
+  return l > most ? v * (most / l) : v;
+}
+inline vec3 turned(vec3 d, float a) {
+  float c = cosf(a), s = sinf(a);
+  return {d.x * c - d.z * s, d.y, d.x * s + d.z * c};
+}  // about the vertical, positive to the right

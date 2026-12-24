@@ -9,6 +9,7 @@
 #include "map/roads.h"
 #include "physics/bike_sim.h"
 #include "physics/contacts.h"
+#include "police/police.h"
 #include "render/environment.h"
 #include "vehicles/bike_art.h"
 #include "vehicles/garage.h"
