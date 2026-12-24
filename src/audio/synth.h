@@ -108,6 +108,10 @@ struct Foley {
   Rng r{31};
   static Wave len(float s) { return Wave((size_t)(s * SR), 0.f); }
   static void level(Wave &w, float peak);
+  struct Add {  // brings one version of a noise to its level and adds it to the others
+    std::vector<Wave> &out;
+    void operator()(Wave w, float pk) const;
+  };
   void mode(Wave &w, float at, float f, float decay, float amp);
   void burst(Wave &w, float at, float f, float q, float decay, float amp, float attack = .0004f);
   void deck(Wave &w, float at, float amp, float p);  // seven plies of maple, struck

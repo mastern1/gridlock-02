@@ -25,6 +25,15 @@ struct Noises : Foley {
   void sing(Wave &w, float at, const char *s, float hz, float size, float amp, float rate = 1, float swing = 1);
 
   std::vector<Wave> city(int kind);
+  // The families of noises: each one adds the versions of `kind` to `out` if it is one of its own.
+  void bangs(int kind, std::vector<Wave> &out);      // crashes, glass, debris, explosions, thunder
+  void fights(int kind, std::vector<Wave> &out);     // guns and fists
+  void carParts(int kind, std::vector<Wave> &out);   // doors, starters, gears, brakes, tires
+  void signals(int kind, std::vector<Wave> &out);    // bells, tunes, clicks, phones: what tells the player something
+  void people(int kind, std::vector<Wave> &out);     // screams, shouts, whistles, the police radio
+  void footsteps(int kind, std::vector<Wave> &out);  // on every kind of ground, and strokes in the water
+  void animals(int kind, std::vector<Wave> &out);
+  void machines(int kind, std::vector<Wave> &out);  // the ferry's horn, building sites, spray cans, shutters
   // The end of a job, played by a small brass section: up and proud, or down and out. Original tunes.
   void jingle(std::vector<Wave> &out, bool won);
   static float noteHz(int m) { return 440 * powf(2, (m - 69) / 12.f); }

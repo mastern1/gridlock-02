@@ -116,6 +116,11 @@ void Foley::room(Wave &w, float amt) {
     for (size_t i = w.size() - 1; i >= (size_t)D[k]; i--) w[i] += w[i - D[k]] * amt * (1 - k * .18f);
 }
 
+void Foley::Add::operator()(Wave w, float pk) const {
+  level(w, pk);
+  out.push_back(std::move(w));
+}
+
 std::vector<Wave> Foley::make(int kind) {
   std::vector<Wave> out;
   auto add = [&](Wave w, float pk) {
