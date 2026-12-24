@@ -20,7 +20,6 @@
 #include "world/world.h"
 #include "world/world_types.h"
 
-void lawHit(int i, vec3 at, vec3 dv, float dmg);  // an officer or gangster is struck: see the police module
 struct Life {
   enum Mode {
     M_WALK,

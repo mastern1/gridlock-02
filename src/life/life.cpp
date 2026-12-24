@@ -6,6 +6,7 @@
 
 #include "map/map.h"
 #include "map/roads.h"
+#include "police/police.h"
 #include "vehicles/garage.h"
 #include "vehicles/vehicle.h"
 
