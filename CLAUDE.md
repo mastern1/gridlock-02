@@ -38,15 +38,33 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 - Build: `cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON && ninja -C build` (packages: README.md; clang, not gcc).
 - Play: `./build/gridlock`. Save file: `~/.local/share/gridlock-02/save.txt`.
 - Test without a window: `./build/harness --out DIR [--size 480x270] [--no-draw] SCENE...` saves a picture and
-  prints a hash of the whole world per scene. `--monkey SECONDS --seed N` plays at random, `--audio FILE.wav`
-  records. Exit code 0 = all its checks passed. Scenes: title skate ollie walk drive crash night moto bridge
-  replay pause map.
+  prints a hash of the whole world per scene. `--monkey SECONDS --seed N` plays at random, `--jobs` plays every stage
+  of every job, `--parts` sums up every sound, city tile, sign, vehicle and person, `--audio FILE.wav` records.
+  Exit code 0 = all its checks passed.
+- **After every change that must not change the game:** build before and after with `-DGRIDLOCK_EXACT=ON`,
+  `tests/scenes.sh build/harness DIR` (2 minutes) for both, then `tests/same.sh BEFORE AFTER`. These tests run 92% of
+  all lines. Without GRIDLOCK_EXACT the compiler rounds some numbers differently when code moves.
 - Memory checks: configure a second folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`).
 
 ## Map of the code
 
-`gridlock.cpp` - the whole game, in numbered sections (`grep -n '^//  [0-9]*\. ' gridlock.cpp`):
-1 core math, 2 renderer and shaders, 3 signage and text, 4 the map, 5 the world, 6 characters, 7 vehicles,
-8 audio, 9 driving and crashing, 10 computer drivers, 11 street life, 12 police, 13 skating, 14 the player,
-15 replay and camera, 16 traffic, 17 pickups and places, 18 missions, 19 ink (lettering), 20 HUD,
-21 city plan (map screen), 22 saved progress, 23 front end (menus), 24 game loop and window.
+`src/` has one folder per part of the game. The first line of every header says what the file is for, so
+`head -qn1 src/*/*.h` is the full list. Big classes are written in several .cpp files beside their header.
+
+- `main.cpp`, `platform/` - start, window, keys and mouse, screen rhythm (the only code besides `paint/canvas`,
+  `audio/audio.cpp` and `save/saves` that knows it runs on Linux)
+- `game/` - `Game` (one step, one picture), `Snap` (one moment of the world, for drawing and replays), `Hero`
+- `core/math.h` - vectors, random numbers, keys, clock
+- `render/` - shaders, meshes, light and weather, the passes of a picture, particles
+- `paint/` - signs and posters: `canvas` (Cairo + FreeType), `atlas` (the sheet they are on), `ui` (screen text)
+- `map/` - streets, land, lanes, signals, routes. `world/` - the city built from it: `Kit` builds one tile
+  (`kit_*`, `city_*`, `west_*`, `east_*`, `jersey_*`, park, bridge, waterfront), `World` loads tiles and answers "what
+  is here?"
+- `vehicles/`, `physics/`, `traffic/`, `police/`, `life/` (passers-by), `characters/` (bodies, poses, seats)
+- `skate/`, `player/`, `camera/`, `replay/`, `missions/`, `places/`, `save/`
+- `ui/` - HUD, city map, menus, lettering. `audio/` - all sounds are computed at the start: `synth`, `noises`,
+  `engines`, `studio` + `band` (radio), `mixer`, `ears` (what is heard from where)
+
+Shared objects are `inline` variables in headers (`W` world, `cars`, `life`, `traffic`, `police`, `hero`, `sk8`,
+`player`, `missions`, `snd`, `R` renderer, `gDash` messages). The world is only changed in `Game::tick`; drawing reads
+the `Snap`.
