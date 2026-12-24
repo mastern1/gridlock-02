@@ -699,12 +699,7 @@ void Kit::East::plain(float x0, float x1, float z0, float z1, float h, unsigned 
 }
 
 // ---- printed art: signs, reliefs, clocks, stained glass, flags. Two atlas pages ----
-void Kit::East::paint() {
-  auto disc = [](Paint &p, unsigned c, float x, float y, float r, float rx = 1) { p.disc(c, x, y, r * rx, r); };
-  auto letters = [](Paint &p, const char *s, const char *f, float size, unsigned c, unsigned shade) {
-    p.text(s, f, size, p.w * .5f + size * .035f, p.h * .5f - size * .035f, shade, p.w * .96f);
-    p.text(s, f, size, p.w * .5f, p.h * .5f, c, p.w * .96f);
-  };
+void Kit::East::paintUprights() {
   tHall = gAtlas.add(200, 980, [](Paint &p) {
     p.all(0x16161c);
     p.fill(0x7a1420, 8, 8, p.w - 16, p.h - 16);
@@ -768,6 +763,10 @@ void Kit::East::paint() {
     p.fill(0x14100a, 162, 0, 6, p.h);
     for (float x : {146.f, 184.f}) p.disc(0xc8a050, x, 330, 7);
   });
+}
+
+void Kit::East::paintPictures() {
+  auto disc = [](Paint &p, unsigned c, float x, float y, float r, float rx = 1) { p.disc(c, x, y, r * rx, r); };
   tRelief = gAtlas.add(500, 500, [disc](Paint &p) {  // gilded relief: a bearded mason with compasses in a sunburst
     p.all(0xb8a888);
     for (int i = 0; i < 24; i++) {
@@ -881,7 +880,13 @@ void Kit::East::paint() {
     for (int i = 0; i < 5; i++) p.ring(0xe0c070, 40 + i * 62.f, 408, 25, 5);
     p.frame(0xc8a050, 5, 8);
   });
+}
 
+void Kit::East::paintNames() {
+  auto letters = [](Paint &p, const char *s, const char *f, float size, unsigned c, unsigned shade) {
+    p.text(s, f, size, p.w * .5f + size * .035f, p.h * .5f - size * .035f, shade, p.w * .96f);
+    p.text(s, f, size, p.w * .5f, p.h * .5f, c, p.w * .96f);
+  };
   tMarq = gAtlas.add(1300, 140, [](Paint &p) {
     p.all(0x14141a);
     p.frame(0xf0b040, 6, 5);
@@ -988,6 +993,10 @@ void Kit::East::paint() {
     for (int i = 0; i < 11; i++)
       for (int j = 0; j < 3; j++) p.disc((i + j) & 1 ? 0xd8a03a : 0xd8d0b8, 15 + i * 30.f, 18 + j * 32.f, 11);
   });
+}
+
+void Kit::East::paintNotices() {
+  auto disc = [](Paint &p, unsigned c, float x, float y, float r, float rx = 1) { p.disc(c, x, y, r * rx, r); };
   tBill = gAtlas.add(880, 240, [](Paint &p) {
     p.all(0xf8f2e0);
     p.fill(0xd8301f, 0, 236, 880, 4);
@@ -1034,6 +1043,13 @@ void Kit::East::paint() {
       if (i % 4 == 1) disc(p, c[i][0], 78, 48, 20);
       if (i % 4 == 3) star(p, c[i][1] == 0xf4f4f0 ? 0xd8301f : 0xf4f4f0, 78, 48, 22);
     });
+}
+
+void Kit::East::paint() {
+  paintUprights();
+  paintPictures();
+  paintNames();
+  paintNotices();
 }
 
 // ---- shared bits of plaza furniture ----

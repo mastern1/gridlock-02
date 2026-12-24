@@ -825,6 +825,11 @@ struct Kit {
 
     // ---- printed art: signs, reliefs, clocks, stained glass, flags. Two atlas pages ----
     static void paint();
+    // Its parts, in the order their pictures go onto the sheet.
+    static void paintUprights();  // music hall sign, museum banners, tower and church doors
+    static void paintPictures();  // relief, clock, stained glass, mosaic, the ice of the rink, bronze entrance
+    static void paintNames();     // names over doors and on roofs
+    static void paintNotices();   // show bill, map of the park, concert posters, flags
     // ---- shared bits of plaza furniture ----
     void hoop(vec3 c, vec3 u, vec3 v, float R, float r, int seg = 28);
     void umbrella(vec3 p, unsigned c, float r = 1.3f);
