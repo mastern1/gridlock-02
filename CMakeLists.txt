@@ -40,20 +40,23 @@ add_custom_command(
   DEPENDS ${FONTS} ${CMAKE_SOURCE_DIR}/cmake/fonts.cmake
   COMMENT "Packing the typefaces"
   VERBATIM)
-add_library(fonts OBJECT ${CMAKE_BINARY_DIR}/fonts.cpp)
-
 add_library(common INTERFACE)
+target_include_directories(common INTERFACE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(common INTERFACE SDL3::SDL3 OpenGL::OpenGL PkgConfig::CAIRO PkgConfig::FREETYPE Threads::Threads)
 if(GRIDLOCK_SANITIZE)
   target_compile_options(common INTERFACE -fsanitize=${GRIDLOCK_SANITIZE} -fno-omit-frame-pointer -g)
   target_link_options(common INTERFACE -fsanitize=${GRIDLOCK_SANITIZE})
 endif()
 
-add_executable(gridlock gridlock.cpp $<TARGET_OBJECTS:fonts>)
+file(GLOB_RECURSE MODULES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
+add_library(modules OBJECT ${CMAKE_BINARY_DIR}/fonts.cpp ${MODULES})
+target_link_libraries(modules PRIVATE common)
+
+add_executable(gridlock gridlock.cpp $<TARGET_OBJECTS:modules>)
 target_link_libraries(gridlock PRIVATE common)
 
 if(GRIDLOCK_TESTS)
-  add_executable(harness tests/harness.cpp $<TARGET_OBJECTS:fonts>)
+  add_executable(harness tests/harness.cpp $<TARGET_OBJECTS:modules>)
   target_link_libraries(harness PRIVATE common)
 endif()
 

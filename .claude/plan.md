@@ -25,13 +25,15 @@ two Mac pictures; AddressSanitizer + UBSan runs; ThreadSanitizer where practical
 measured; save file written and read back. Not testable here: a real GPU, speed, sound by ear, feel.
 
 ## Phase 2 - organize (branch `claude/phase-2-modules`, from the end of phase 1)
-1. Record reference screenshots and state hashes from phase 1 with the harness.
-2. Move the sections one at a time into `src/<area>/<name>.h/.cpp`, in file order. After each: build, run,
-   compare with the reference, commit, push.
-3. Split the giant `Kit` (about 22,000 lines) and other big structs over several .cpp files.
-4. Only when that is stable: break up the very large functions, in separate commits.
+1. A tool (`tools/split/`) does the moving, not hand work: Clang tells it where every function begins and ends and
+   who uses what; it copies the code unchanged and writes the headers. `tools/split/step.sh N` = sections 1..N.
+2. One commit per section, in file order. The big `Kit` is spread over about 25 .cpp files in the step for section 5.
+3. When gridlock.cpp is empty: remove the tool, tidy the build file, README, map in CLAUDE.md.
+4. Only then break up the very large functions, in separate commits.
 
-**Verified by:** after each step the harness gives the same pictures and the same state hashes as phase 1.
+**Verified by, after each step:** (a) every one of the 19,000 functions compiled without optimization is the same
+machine code as in phase 1 (`asmcmp.py`); (b) `tests/scenes.sh` + `tests/same.sh`: 12 pictures, 23 world states, two
+random plays of 5 minutes, save files and 10 s of sound are the same as in phase 1.
 
 ## Decisions (with reasons)
 - **SDL3** for window, input, audio (asked for). **Cairo** for 2D painting: the game paints thousands of signs
@@ -53,3 +55,9 @@ measured; save file written and read back. Not testable here: a real GPU, speed,
   drifts and stutters. Untested on a real fast screen.
 - **A lost X server** (not Wayland) ends the program without a last save; saves happen every minute and after every
   event anyway, so nothing was built for it.
+- **Why a tool splits the file:** 74,600 lines moved by hand would bring slips nobody can find. A tool can be checked
+  as a whole, and can start again after every correction.
+- **Shared objects** (`W`, `life`, `snd` ...) are `inline` variables in headers: C++17 then guarantees one copy and the
+  same order of creation as in the one file. Checked with three different link orders.
+- **Sound may differ by 1/65536** in a few samples after the split: the compiler rounds what it works out beforehand
+  differently. With that switched off (`-fno-builtin`) the sound is the same to the last bit.
