@@ -53,7 +53,6 @@ inline CarArt carArt;
 // Joints of a car's driver in the world, from the snapshot alone.
 Skel driverSkel(const VehS &o);
 
-struct Snap;
 struct Garage {
   Vehicle v[VEH_MAX];
   Rng r{808};

@@ -12,7 +12,6 @@
 #include "game/snap.h"
 #include "life/life.h"
 #include "physics/bend.h"
-#include "physics/damage.h"
 #include "player/player.h"
 #include "police/police.h"
 #include "render/fx.h"

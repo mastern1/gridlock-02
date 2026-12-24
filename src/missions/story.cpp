@@ -15,7 +15,6 @@
 #include "map/map.h"
 #include "missions/cast.h"
 #include "missions/missions.h"
-#include "physics/damage.h"
 #include "places/places.h"
 #include "player/player.h"
 #include "police/police.h"

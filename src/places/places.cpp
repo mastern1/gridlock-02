@@ -130,7 +130,7 @@ void paintPlaces() {
 }
 
 static const unsigned PICK_COL[PU_N] = {0xff5fa2, 0x5fe07a, 0x4aa8ff, 0xffa24a, 0xffa24a, 0xff6a3a, 0xffd84a, 0x7af08a};
-static const int SPRAY_N = 3;
+static const int SPRAY_N = sizeof SPRAY / sizeof *SPRAY;
 static const Booth STALL[] = {{"SAL'S SURPLUS", {-78.6f, CURB, 41.6f}, 0}};
 
 // Plywood ramps somebody left where the ground ends, all of one size: p on the ground under the middle, yaw the way up.

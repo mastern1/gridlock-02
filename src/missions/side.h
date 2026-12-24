@@ -63,4 +63,4 @@ inline const struct Sought {
             {VK_VAN, "a van. any van"},
             {VK_BUS, "a bus (long story)"},
             {VK_TRUCK, "a truck. with a hat"}};
-inline const int LIST_N = 8;
+inline const int LIST_N = sizeof LIST / sizeof *LIST;

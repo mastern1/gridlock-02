@@ -1,6 +1,7 @@
 #!/bin/bash
-# scenes.sh HARNESS DIR: plays everything the test program can play (one to two minutes) and puts pictures, sound, the save file and the state of the
-# world into DIR. same.sh compares two such folders.
+# scenes.sh HARNESS DIR: plays everything the test program can play and puts pictures, sound, the save file and the state of the world into DIR.
+# Takes about three minutes and 5 GB of memory. same.sh compares two such folders.
+[ -x "$1" ] && [ -n "$2" ] || { echo "usage: scenes.sh HARNESS DIR"; exit 1; }
 P=$(realpath "$1"); D=$(realpath -m "$2"); mkdir -p "$D"/{a,b,m1,m2,s,p,j}
 export LP_NUM_THREADS=1 SDL_AUDIO_DRIVER=dummy XDG_DATA_HOME="$D/xdg"
 S="--size 480x270"
@@ -12,3 +13,6 @@ S="--size 480x270"
   "$P" --out "$D/j" --no-draw --jobs > "$D/j.txt" 2>&1; echo "exit $?" >> "$D/j.txt"
   "$P" --out "$D/p" --size 480x270 --parts > "$D/p.txt" 2>&1; echo "exit $?" >> "$D/p.txt"; } &
 wait
+bad=0
+for t in a b m1 m2 s p j; do grep -q '^exit 0' "$D/$t.txt" || { echo "$t failed, see $D/$t.txt"; bad=1; }; done
+exit $bad

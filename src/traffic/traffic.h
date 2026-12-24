@@ -157,7 +157,6 @@ struct Traffic {
   int count(int *moving = nullptr) const;
 
  private:
-  friend struct TrafficTest;
   void reset(vec3 c);
   void survey();
   void coverage(vec3 c);

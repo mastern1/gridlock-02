@@ -10,7 +10,6 @@
 #include "characters/ragdoll.h"
 #include "core/math.h"
 #include "physics/bend.h"
-#include "physics/damage.h"
 #include "police/police.h"
 #include "render/fx.h"
 #include "skate/skater.h"

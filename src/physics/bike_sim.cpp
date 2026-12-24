@@ -6,7 +6,6 @@
 #include "audio/synth.h"
 #include "map/map.h"
 #include "physics/bend.h"
-#include "physics/damage.h"
 #include "render/environment.h"
 #include "render/fx.h"
 #include "replay/stunts.h"

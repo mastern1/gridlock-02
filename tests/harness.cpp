@@ -589,6 +589,11 @@ int main(int argc, char **argv) {
     else
       want.push_back(a);
   }
+  for (auto &w : want)
+    if (std::none_of(std::begin(SCENES), std::end(SCENES), [&](const Act &c) { return w == c.name; })) {
+      fprintf(stderr, "There is no scene called %s.\n", w.c_str());
+      return 1;
+    }
   mkdir(s.out.c_str(), 0755);
   SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "offscreen", SDL_HINT_DEFAULT);
   if (!SDL_Init(SDL_INIT_VIDEO)) {
