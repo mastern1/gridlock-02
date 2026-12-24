@@ -26,3 +26,17 @@
 ## ThreadSanitizer warnings inside libcairo and libgallium
 - Cause: both libraries are built without TSan, so it cannot see their locks. No warning is in the game's own code.
 - Do not try: "fixing" them, or a lock around all painting.
+
+## After looking around, the pointer jumped and a false mouse movement hit the menu or map
+- Cause: SDL keeps moving its own idea of the pointer while it is hidden, and puts the real one there on release.
+- Fix: `Window::grab` remembers the place and warps there before leaving relative mode; movements of 0,0 are ignored.
+
+## X11: a click that only brought the window to the front pressed the menu item under it
+- Cause: the window flags are already "active" when the click is read, although the focus event comes after it.
+- Fix: `Window::ours` follows the focus events in their order. Do not use `active()` for judging an event.
+
+## No display (ssh): crash after the right message
+- Cause: SDL's message box crashes when video never started. Fix: only show it after `SDL_WasInit(SDL_INIT_VIDEO)`.
+
+## GCC 13 rejects `(int[]){...}[i]` inside `?:`
+- Fix: a named table. GCC 16 accepts it, so this only shows on older compilers.

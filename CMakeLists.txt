@@ -57,4 +57,8 @@ if(GRIDLOCK_TESTS)
   target_link_libraries(harness PRIVATE common)
 endif()
 
+# cmake --install build --prefix ~/.local puts the game into the menu of the desktop
 install(TARGETS gridlock)
+install(FILES assets/icon.png DESTINATION share/icons/hicolor/256x256/apps RENAME gridlock-02.png)
+install(CODE "configure_file(\"${CMAKE_SOURCE_DIR}/assets/gridlock-02.desktop.in\"
+  \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/applications/gridlock-02.desktop\" @ONLY)")

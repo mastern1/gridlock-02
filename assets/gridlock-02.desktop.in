@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Gridlock '02
+Comment=Skate and drive through New York City, fall 2002
+Exec="@CMAKE_INSTALL_PREFIX@/bin/gridlock"
+Icon=gridlock-02
+Categories=Game;ActionGame;
+StartupWMClass=gridlock-02

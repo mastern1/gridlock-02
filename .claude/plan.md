@@ -45,3 +45,11 @@ measured; save file written and read back. Not testable here: a real GPU, speed,
 - **OpenGL functions come straight from libOpenGL/libGL** (libglvnd exports every 4.1 core function), so no
   loader library is needed.
 - **Full screen is F11** (CMD F does not exist on Linux keyboards); CTRL stays "fire" as on the Mac.
+- **Letter pairs** ("AV" closer together) are applied to painted signs only, because the Mac did the same: the
+  menus and the HUD set their letters one by one in the original too.
+- **The pointer returns to where it was hidden** when mouse look ends, and a click that only brings the window back
+  presses nothing. Both are how the Mac behaved; SDL needs help with it.
+- **Screens above 90 Hz** ask SDL for two picture buffers instead of three, otherwise the "every second beat" mode
+  drifts and stutters. Untested on a real fast screen.
+- **A lost X server** (not Wayland) ends the program without a last save; saves happen every minute and after every
+  event anyway, so nothing was built for it.

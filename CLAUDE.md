@@ -35,7 +35,13 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 
 ## Build, run, test
 
-Nothing builds on Linux yet. Phase 1 adds the commands here.
+- Build: `cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON && ninja -C build` (packages: README.md; clang, not gcc).
+- Play: `./build/gridlock`. Save file: `~/.local/share/gridlock-02/save.txt`.
+- Test without a window: `./build/harness --out DIR [--size 480x270] [--no-draw] SCENE...` saves a picture and
+  prints a hash of the whole world per scene. `--monkey SECONDS --seed N` plays at random, `--audio FILE.wav`
+  records. Exit code 0 = all its checks passed. Scenes: title skate ollie walk drive crash night moto bridge
+  replay pause map.
+- Memory checks: configure a second folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`).
 
 ## Map of the code
 

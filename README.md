@@ -21,7 +21,7 @@ sudo dnf install git cmake ninja-build clang pkgconf-pkg-config \
 Get the code, build it and play:
 
 ```sh
-git clone https://github.com/mastern1/gridlock-02.git
+git clone -b claude/relaxed-pascal-dbarek https://github.com/mastern1/gridlock-02.git
 cd gridlock-02
 cmake -B build -G Ninja
 cmake --build build
@@ -29,6 +29,18 @@ cmake --build build
 ```
 
 Building takes a minute or two, because the whole game is one big file. The finished program needs no files beside it.
+
+To have it in the menu of your desktop, with its icon:
+
+```sh
+cmake --install build --prefix ~/.local
+```
+
+**Playing with a touchpad:** Fedora switches the touchpad off while a key is held down, so you cannot look around while riding. Use a mouse, or switch that off (GNOME):
+
+```sh
+gsettings set org.gnome.desktop.peripherals.touchpad disable-while-typing false
+```
 
 You need a graphics chip with OpenGL 4.1, which every laptop of the last ten years has. The game runs on Wayland and on X11 and picks the right one by itself. To force one of them:
 
