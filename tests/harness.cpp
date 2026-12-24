@@ -93,7 +93,7 @@ struct Stage {
     frames++;
   }
   // Nothing is drawn but the last few pictures: shadows, exposure and the HUD need some to settle.
-  void run(float seconds, int settle = 12) {
+  void run(float seconds, int settle = 6) {
     const int n = std::max(1, (int)(seconds * 60));
     for (int i = 0; i < n; i++) step(i >= n - settle);
   }
@@ -221,7 +221,7 @@ static const Act SCENES[] = {
      }},
     {"bridge",
      [](Stage &s) {
-       s.drive(VK_CAB, {-700, 0, 0}, 7.2f);
+       s.drive(VK_CAB, {-900, 30, BR_Z}, 7.2f);
        s.hold(K_UP, true);
        s.run(2.5f);
        s.hold(K_UP, false);

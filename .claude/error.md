@@ -6,3 +6,14 @@
 - Fix: build the source tarball from Ubuntu's own archive:
   `http://archive.ubuntu.com/ubuntu/pool/universe/libs/libsdl3/libsdl3_3.4.2+ds.orig.tar.xz` (cmake, ninja install).
 - Do not try: libsdl.org or github.com/libsdl-org (blocked). Fedora itself has `SDL3-devel`, users need none of this.
+
+## "Couldn't find matching GLX visual" under X11
+- Symptom: the window cannot be opened under Xvfb although glxinfo shows OpenGL 4.5. Wayland/EGL works.
+- Cause: SDL 3.4 asks for an sRGB-capable framebuffer by default; Mesa's software GLX has none.
+- Fix: `SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 0)`. The game does its own colour conversion.
+- Do not try: changing depth or alpha sizes, they have nothing to do with it.
+
+## A quarter of the test pictures take two minutes
+- Symptom: the harness looks stuck when four copies run at once with large pictures.
+- Cause: software OpenGL needs about 0.7 s for a 960x540 picture on 4 cores. The simulation itself is fast.
+- Fix: 640x360 for comparisons, `--no-draw` when only the world state matters.

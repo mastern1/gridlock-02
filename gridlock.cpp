@@ -74369,6 +74369,7 @@ struct Window {
     SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+    SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 0);  // never used here, and with SDL's wish for it some X11 drivers find no window at all
     SDL_Rect scr;
     if (!SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &scr)) scr = {0, 0, 1280, 800};
     double w = std::min(1440.0, scr.w * .92), h = std::min(w * .5625, scr.h * .9);

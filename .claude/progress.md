@@ -1,10 +1,12 @@
 # Progress
 
 **Branch:** `claude/relaxed-pascal-dbarek` (phase 1)
-**Phase:** 0 done, 1 starting.
+**Phase:** 1, the port is written and runs; checking it.
 
-- Done: survey of all macOS code (about 300 lines use it: text and painting around 3500-3750, scattered
-  CGContext calls in the sign painters, audio output 43359-43400, ink baking 69127-69258, save folder 72444,
-  window 74089-74537). Memory files written.
-- In progress: building SDL3 on this machine; four readers checking the rest for Linux hazards.
-- **Next step:** choose the fonts, then write the Cairo/FreeType painting layer in section 3.
+- Done: painting on Cairo/FreeType, audio and window on SDL3, built-in fonts, CMake, test program
+  `tests/harness.cpp`, README for Fedora.
+- Checked: clean build with clang 18; 12 scripted scenes drawn with software OpenGL, looked at, 0 OpenGL errors, same
+  world hash on every run; the real program on a virtual X11 screen and a virtual Wayland screen (menu, skating,
+  mouse, F11, pause, clean exit on SIGTERM, save file written).
+- Open: sanitizer runs, audio to a file, save round trip, newer Clang and GCC, independent review.
+- **Next step:** run `build-asan/harness` and `build-tsan/harness`, fix what they find.
