@@ -1,7 +1,7 @@
 From 9caf17e0c90fdd94eaffa09c7e0241c3edda615e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 08:50:39 +0000
-Subject: [PATCH 2/3] Break up drawPerson: a figure with one method per part of
+Subject: [PATCH 2/4] Break up drawPerson: a figure with one method per part of
  the body
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

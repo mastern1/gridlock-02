@@ -1,7 +1,7 @@
 From a14350344ab17d3ebf33921460775c65a135f6dc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 08:57:34 +0000
-Subject: [PATCH 3/3] Break up Life::person: what reaches him, what he does,
+Subject: [PATCH 3/4] Break up Life::person: what reaches him, what he does,
  the player close by, moving, his pose
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

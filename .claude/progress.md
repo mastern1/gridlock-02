@@ -16,8 +16,8 @@
   - more tests: `--parts` (every sound, city tile, sign, vehicle, person), `--jobs` (every stage of every job); they run
     92% of all lines, one file and modules give the same results;
   - final build file, README, code map.
-- Breaking up 25 very large functions (four workers in copies): 24 are finished and saved as `tools/phase2/patches/work-?/`,
-  B and D are complete (7 each, same as before in the full check). Who has what: `tools/phase2/README.md`.
+- Breaking up 25 very large functions: all finished, each the same as before in the full check, saved as
+  `tools/phase2/patches/work-?/`. Joined in a copy without conflicts; memory checks on it are running.
 - **Next step:** section 23.
 - After section 24: put in the patches (command in `tools/phase2/README.md`), CLAUDE.new.md becomes CLAUDE.md, full check; then the workers'
   patches, a full check, memory checks, an independent review; then remove `tools/`.
