@@ -1,7 +1,7 @@
 From 925a84a3d46e72a9e500232d0a59586edf736cbc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 08:44:34 +0000
-Subject: [PATCH 3/6] Break up Renderer::render: one function per pass
+Subject: [PATCH 3/7] Break up Renderer::render: one function per pass
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0177L7DFw19HaLdZm5skFYnc
