@@ -21,8 +21,29 @@
 #include <thread>
 #include <vector>
 
-#define GAME_TEST
-#include "../gridlock.cpp"
+#include "audio/audio.h"
+#include "audio/mixer.h"
+#include "camera/cameras.h"
+#include "core/math.h"
+#include "game/game.h"
+#include "game/snap.h"
+#include "life/life.h"
+#include "map/map.h"
+#include "map/roads.h"
+#include "missions/missions.h"
+#include "places/places.h"
+#include "player/player.h"
+#include "render/environment.h"
+#include "render/gl.h"
+#include "render/renderer.h"
+#include "save/saves.h"
+#include "skate/skater.h"
+#include "traffic/traffic.h"
+#include "ui/dash.h"
+#include "ui/front.h"
+#include "vehicles/garage.h"
+#include "vehicles/vehicle.h"
+#include "world/world.h"
 
 static int glErrors = 0, bad = 0;  // bad: checks of its own that failed
 static void APIENTRY onGl(GLenum src, GLenum type, GLuint id, GLenum sev, GLsizei, const GLchar *text, const void *) {

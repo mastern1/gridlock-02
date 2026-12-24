@@ -48,15 +48,17 @@ if(GRIDLOCK_SANITIZE)
   target_link_options(common INTERFACE -fsanitize=${GRIDLOCK_SANITIZE})
 endif()
 
+# Everything but the window. A new file in src/ is found by itself.
 file(GLOB_RECURSE MODULES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
-add_library(modules OBJECT ${CMAKE_BINARY_DIR}/fonts.cpp ${MODULES})
-target_link_libraries(modules PRIVATE common)
+list(REMOVE_ITEM MODULES ${CMAKE_SOURCE_DIR}/src/main.cpp ${CMAKE_SOURCE_DIR}/src/platform/window.cpp)
+add_library(game OBJECT ${MODULES} ${CMAKE_BINARY_DIR}/fonts.cpp)
+target_link_libraries(game PRIVATE common)
 
-add_executable(gridlock gridlock.cpp $<TARGET_OBJECTS:modules>)
+add_executable(gridlock src/main.cpp src/platform/window.cpp $<TARGET_OBJECTS:game>)
 target_link_libraries(gridlock PRIVATE common)
 
 if(GRIDLOCK_TESTS)
-  add_executable(harness tests/harness.cpp $<TARGET_OBJECTS:modules>)
+  add_executable(harness tests/harness.cpp $<TARGET_OBJECTS:game>)
   target_link_libraries(harness PRIVATE common)
 endif()
 
