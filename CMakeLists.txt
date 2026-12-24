@@ -1,0 +1,60 @@
+cmake_minimum_required(VERSION 3.22)
+
+# Clang unless told otherwise (-DCMAKE_CXX_COMPILER=... or CXX=...). It works out function arguments from left to
+# right, as Apple's compiler does; the city is grown from random numbers drawn in that order, see .claude/plan.md.
+if(NOT CMAKE_CXX_COMPILER AND NOT DEFINED ENV{CXX})
+  find_program(CLANGXX clang++)
+  if(CLANGXX)
+    set(CMAKE_CXX_COMPILER ${CLANGXX})
+  endif()
+endif()
+
+project(gridlock02 LANGUAGES CXX)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Release, Debug or RelWithDebInfo" FORCE)
+endif()
+set(CMAKE_CXX_FLAGS_RELEASE "-O2")
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  message(WARNING "Built with ${CMAKE_CXX_COMPILER_ID} instead of Clang: the game runs, but the random details of the city differ.")
+endif()
+
+option(GRIDLOCK_TESTS "Build the test program (tests/harness.cpp)" OFF)
+set(GRIDLOCK_SANITIZE "" CACHE STRING "Sanitizers to build with, e.g. address,undefined or thread")
+
+find_package(PkgConfig REQUIRED)
+find_package(SDL3 REQUIRED CONFIG)
+find_package(OpenGL REQUIRED COMPONENTS OpenGL)
+find_package(Threads REQUIRED)
+pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
+pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
+
+file(GLOB FONTS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/fonts/*.ttf)
+add_custom_command(
+  OUTPUT ${CMAKE_BINARY_DIR}/fonts.cpp
+  COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_BINARY_DIR}/fonts.cpp -DDIR=${CMAKE_SOURCE_DIR}/assets/fonts
+          -P ${CMAKE_SOURCE_DIR}/cmake/fonts.cmake
+  DEPENDS ${FONTS} ${CMAKE_SOURCE_DIR}/cmake/fonts.cmake
+  COMMENT "Packing the typefaces"
+  VERBATIM)
+add_library(fonts OBJECT ${CMAKE_BINARY_DIR}/fonts.cpp)
+
+add_library(common INTERFACE)
+target_link_libraries(common INTERFACE SDL3::SDL3 OpenGL::OpenGL PkgConfig::CAIRO PkgConfig::FREETYPE Threads::Threads)
+if(GRIDLOCK_SANITIZE)
+  target_compile_options(common INTERFACE -fsanitize=${GRIDLOCK_SANITIZE} -fno-omit-frame-pointer -g)
+  target_link_options(common INTERFACE -fsanitize=${GRIDLOCK_SANITIZE})
+endif()
+
+add_executable(gridlock gridlock.cpp $<TARGET_OBJECTS:fonts>)
+target_link_libraries(gridlock PRIVATE common)
+
+if(GRIDLOCK_TESTS)
+  add_executable(harness tests/harness.cpp $<TARGET_OBJECTS:fonts>)
+  target_link_libraries(harness PRIVATE common)
+endif()
+
+install(TARGETS gridlock)
