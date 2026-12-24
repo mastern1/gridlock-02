@@ -222,7 +222,6 @@ void Police::drive(int i, float dt) {
   }
   m.t += dt;
   const float d = len(c.p - hero.p), v = len(c.v), hv = len(hero.v);
-  const bool car = hero.riding() && hero.veh >= 0;
   m.over = c.up().y < .35f ? m.over + dt : 0;
   int wheels = 0;
   for (int w = VP_WHEEL_FL; w <= VP_WHEEL_RR; w++) wheels += c.broken >> w & 1;
@@ -271,8 +270,6 @@ void Police::drive(int i, float dt) {
   if (m.task == Squad::BLOCK) return;
   if (c.mode == VM_PARKED) c.mode = VM_SIM;
   const int st = m.law ? hero.stars() : 3;
-  vec3 goal = hero.p, gv = hero.v;
-  float top = 26;
   m.pilot.way = Pilot::GO;
   m.pilot.prey = -1;
   if (m.law && st == 0 && m.task == Squad::CHASE && m.foe < 0) {
@@ -280,105 +277,127 @@ void Police::drive(int i, float dt) {
     c.siren = false;
     m.t = 0;
   }
-  if (m.task == Squad::PATROL || m.task == Squad::LEAVE) {
-    if (st > 0 && m.law && (len(c.p - hero.p) < 60 || unseen < 1)) {
-      m.task = Squad::CHASE;
-      c.siren = true;
-      m.pilot.reset();
-      return;
-    }
-    if ((m.toT -= dt) <= 0 || len(flat(c.p - m.to)) < 25) {
-      m.toT = 40;
-      vec3 e = turned({1, 0, 0}, r.r(-PI, PI)) * r.r(m.task == Squad::LEAVE ? 260 : 90, 320);
-      static std::vector<int> ln;
-      gMap.around(hero.p + e, 60, ln);
-      if (!ln.empty()) {
-        int l = ln[(size_t)r.i((int)ln.size())];
-        m.to = gMap.at(l, gMap.lane[l].len * .5f);
-      }
-    }
-    c.in = m.pilot.drive(c, m.to, {0, 0, 0}, 14, false, dt);
-    if (c.kind == VK_POLICE && m.t > 2 && c.health > .8f && !insiders(i) && fmodf(m.t, 7) > 4.5f) {  // pulls into a lane and becomes one of many again
-      c.in = VehCtl();
-      c.in.brk = .6f;
-      c.siren = c.mission = false;
-      if (v < 1 && traffic.adopt(m.car)) {
-        m.on = false;
-        return;
-      }
-      c.mission = true;
-    }
-    return;
-  }
-  if (m.task == Squad::ANSWER) {  // somebody has rung up: there with the siren, out for a look round, and off again
-    if (st > 0) {
-      m.task = Squad::CHASE;
-      m.pilot.reset();
-      return;
-    }
-    const float D = len(flat(c.p - m.to));
-    m.still = v < 1 ? m.still + dt : 0;
-    if (D < 15 || (D < 45 && m.still > 2) || m.still > 9 || m.t > 50) {
-      c.in = VehCtl();
-      c.in.brk = 1;
-      c.siren = false;
-      if (v < .7f) {
-        if (D < 45) getOut(i);
-        m.task = Squad::LEAVE;
-        m.t = 0;
-        m.pilot.reset();
-      }
-      return;
-    }
-    c.in = m.pilot.drive(c, m.to, {0, 0, 0}, std::min(21.f, 5 + D * .35f), true, dt);
-    return;
-  }
-  if (m.task == Squad::CROOK) {
-    m.still = v < 1.5f ? m.still + dt : 0;
-    if (m.still > 4 || (m.t > 40 && m.still > .5f)) {
-      getOut(i);
-      m.on = false;
-      c.mission = false;
-      traffic.stray.push_back({m.car, m.gen, gTime});
-      return;
-    }
-    if ((m.toT -= dt) <= 0 || len(flat(c.p - m.to)) < 40) {
-      m.toT = 60;
-      vec3 e = norm(flat(m.to - c.p) + vec3{.01f, 0, 0}) * 420.f;
-      static std::vector<int> ln;
-      gMap.around(c.p + e, 90, ln);
-      if (!ln.empty()) {
-        int l = ln[(size_t)r.i((int)ln.size())];
-        m.to = gMap.at(l, gMap.lane[l].len * .5f);
-      }
-    }
-    c.in = m.pilot.drive(c, m.to, {0, 0, 0}, 25, true, dt);
-    return;
-  }
-  if (m.foe >= 0) {
-    const Vehicle &f = cars.v[m.foe];
-    if (!f.on || (m.law && st > 0)) {
-      m.foe = -1;
-      return;
-    }
-    if (f.driver != DR_GANG) {
-      m.over = 0;
-      if (d > 40 || (m.toT -= dt) < -5) {
-        m.foe = -1;
-        m.toT = 0;
-        return;
-      }
-      c.in = VehCtl();
-      c.in.brk = 1;
-      return;
-    }
-    m.pilot.way = Pilot::BEHIND;
-    m.pilot.prey = m.foe;
-    c.in = m.pilot.drive(c, f.p, f.v, 27, true, dt);
-    return;
-  }
+  if (m.task == Squad::PATROL || m.task == Squad::LEAVE) return cruise(i, v, st, dt);
+  if (m.task == Squad::ANSWER) return toCaller(i, v, st, dt);
+  if (m.task == Squad::CROOK) return onTheRun(i, v, dt);
+  if (m.foe >= 0) return afterFoe(i, d, st, dt);
+  afterPlayer(i, d, v, st, dt);
+}
 
-  // after the player
+void Police::cruise(int i, float v, int st, float dt) {
+  Squad &m = u[i];
+  Vehicle &c = cars.v[m.car];
+  if (st > 0 && m.law && (len(c.p - hero.p) < 60 || unseen < 1)) {
+    m.task = Squad::CHASE;
+    c.siren = true;
+    m.pilot.reset();
+    return;
+  }
+  if ((m.toT -= dt) <= 0 || len(flat(c.p - m.to)) < 25) {
+    m.toT = 40;
+    vec3 e = turned({1, 0, 0}, r.r(-PI, PI)) * r.r(m.task == Squad::LEAVE ? 260 : 90, 320);
+    static std::vector<int> ln;
+    gMap.around(hero.p + e, 60, ln);
+    if (!ln.empty()) {
+      int l = ln[(size_t)r.i((int)ln.size())];
+      m.to = gMap.at(l, gMap.lane[l].len * .5f);
+    }
+  }
+  c.in = m.pilot.drive(c, m.to, {0, 0, 0}, 14, false, dt);
+  if (c.kind == VK_POLICE && m.t > 2 && c.health > .8f && !insiders(i) && fmodf(m.t, 7) > 4.5f) {  // pulls into a lane and becomes one of many again
+    c.in = VehCtl();
+    c.in.brk = .6f;
+    c.siren = c.mission = false;
+    if (v < 1 && traffic.adopt(m.car)) {
+      m.on = false;
+      return;
+    }
+    c.mission = true;
+  }
+}
+
+// somebody has rung up: there with the siren, out for a look round, and off again
+void Police::toCaller(int i, float v, int st, float dt) {
+  Squad &m = u[i];
+  Vehicle &c = cars.v[m.car];
+  if (st > 0) {
+    m.task = Squad::CHASE;
+    m.pilot.reset();
+    return;
+  }
+  const float D = len(flat(c.p - m.to));
+  m.still = v < 1 ? m.still + dt : 0;
+  if (D < 15 || (D < 45 && m.still > 2) || m.still > 9 || m.t > 50) {
+    c.in = VehCtl();
+    c.in.brk = 1;
+    c.siren = false;
+    if (v < .7f) {
+      if (D < 45) getOut(i);
+      m.task = Squad::LEAVE;
+      m.t = 0;
+      m.pilot.reset();
+    }
+    return;
+  }
+  c.in = m.pilot.drive(c, m.to, {0, 0, 0}, std::min(21.f, 5 + D * .35f), true, dt);
+}
+
+void Police::onTheRun(int i, float v, float dt) {
+  Squad &m = u[i];
+  Vehicle &c = cars.v[m.car];
+  m.still = v < 1.5f ? m.still + dt : 0;
+  if (m.still > 4 || (m.t > 40 && m.still > .5f)) {
+    getOut(i);
+    m.on = false;
+    c.mission = false;
+    traffic.stray.push_back({m.car, m.gen, gTime});
+    return;
+  }
+  if ((m.toT -= dt) <= 0 || len(flat(c.p - m.to)) < 40) {
+    m.toT = 60;
+    vec3 e = norm(flat(m.to - c.p) + vec3{.01f, 0, 0}) * 420.f;
+    static std::vector<int> ln;
+    gMap.around(c.p + e, 90, ln);
+    if (!ln.empty()) {
+      int l = ln[(size_t)r.i((int)ln.size())];
+      m.to = gMap.at(l, gMap.lane[l].len * .5f);
+    }
+  }
+  c.in = m.pilot.drive(c, m.to, {0, 0, 0}, 25, true, dt);
+}
+
+void Police::afterFoe(int i, float d, int st, float dt) {
+  Squad &m = u[i];
+  Vehicle &c = cars.v[m.car];
+  const Vehicle &f = cars.v[m.foe];
+  if (!f.on || (m.law && st > 0)) {
+    m.foe = -1;
+    return;
+  }
+  if (f.driver != DR_GANG) {
+    m.over = 0;
+    if (d > 40 || (m.toT -= dt) < -5) {
+      m.foe = -1;
+      m.toT = 0;
+      return;
+    }
+    c.in = VehCtl();
+    c.in.brk = 1;
+    return;
+  }
+  m.pilot.way = Pilot::BEHIND;
+  m.pilot.prey = m.foe;
+  c.in = m.pilot.drive(c, f.p, f.v, 27, true, dt);
+}
+
+// after the player
+void Police::afterPlayer(int i, float d, float v, int st, float dt) {
+  Squad &m = u[i];
+  Vehicle &c = cars.v[m.car];
+  const float hv = len(hero.v);
+  const bool car = hero.riding() && hero.veh >= 0;
+  vec3 goal = hero.p, gv = hero.v;
+  float top = 26;
   static const float cap[] = {20, 21, 25, 29, 33, 42};
   top = clampf(hv * (st > 4 ? 1.12f : 1.f) + 3 + std::min(d, 110.f) * (st > 4 ? .18f : .07f), 16, cap[st]);
   if (!m.law) top = clampf(hv + 5, 18, 34);
@@ -388,59 +407,17 @@ void Police::drive(int i, float dt) {
     const bool odd = car && known != cars.v[hero.veh].gen + 1;
     if (m.law && (!odd || d < 16) && W.clear(c.p + vec3{0, 1.3f, 0}, hero.p + vec3{0, 1.1f, 0})) spotted();
   }
-  if (!hot) {  // searching: from one road inside the circle to the next
-    if ((m.toT -= dt) <= 0 || len(flat(c.p - m.to)) < 14) {
-      m.toT = 11;
-      static std::vector<int> ln;
-      gMap.around(last, gDash.searchR * .8f, ln);
-      m.to = last;
-      if (!ln.empty() && (m.rank > 0 || m.t > 6))
-        for (int q = 0; q < 6; q++) {
-          int l = ln[(size_t)r.i((int)ln.size())];
-          if (gMap.lane[l].link) continue;
-          m.to = gMap.at(l, gMap.lane[l].len * r.f());
-          break;
-        }
-    }
+  if (!hot) {
+    search(i, dt);
     goal = m.to;
     gv = {0, 0, 0};
     top = 17;
   } else
     m.toT = 0;
   const bool slow = !car || hv < 2.6f;
-  if (hot && !slow) {  // on wheels: the closest stays on him, the others come alongside or get in front
-    m.pilot.prey = hero.veh;
-    m.pilot.side = i & 1 ? 1.f : -1.f;
-    const float g = fmodf(m.t, 9);
-    m.pilot.way = m.law && st <= 2        ? (m.rank == 0 && g > 6.5f ? Pilot::RAM
-                                             : m.rank == 1           ? Pilot::BESIDE
-                                                                     : Pilot::BEHIND)
-                  : m.rank == 0           ? (g > 3 ? Pilot::RAM : Pilot::BEHIND)
-                  : m.rank == 1           ? (g < 6 ? Pilot::BESIDE : Pilot::RAM)
-                  : m.rank == 2 && st > 4 ? Pilot::AHEAD
-                  : g < 4.5f              ? Pilot::RAM
-                                          : Pilot::BEHIND;
-    m.still = 0;
-    // whoever sits beside the driver shoots from the window
-    if (m.crew > 1 && m.weapon >= WP_PISTOL && st >= 3 && d < 24 && (m.fire -= dt) <= 0 && shooters < st - 1 && !hero.dead && hero.mode != PM_RAGDOLL) {
-      shooters++;
-      const bool tyre = st >= 4 && m.law;
-      float s = c.local(hero.p).z > 0 ? 1.f : -1.f;
-      vec3 o = c.at({.25f, c.s().cy + c.s().half.y * .55f, s * (c.s().half.z + .32f)}), to = mark(tyre);
-      m.fire = m.weapon == WP_SMG ? r.r(.12f, .5f) : r.r(1.0f, 2.2f);
-      if (r.chance(m.weapon == WP_SMG ? .22f : .12f)) m.fire += 1.8f;
-      if (lineFree(o, to, -1)) {
-        vec3 e = norm(to - o + r.dir() * .85f);
-        fx.flash(o + e * .3f, e);
-        noiseAt(m.weapon == WP_SMG ? SX_SMG : SX_SHOT, o, .7f, r.r(.9f, 1));
-        gEvents.push(EV_SHOT, o, 1, m.car, m.law ? DR_COP : DR_GANG);
-        float t = player.bullet(o, e, 60, m.weapon == WP_SMG ? .055f : .10f, m.law ? DR_COP : DR_GANG, -1);
-        if (tyre && car)
-          for (int w = 0; w < 4; w++)
-            if (len(o + e * t - cars.v[hero.veh].at(wheelHub(cars.v[hero.veh].kind, w, .4f, nullptr))) < .5f && r.chance(.25f)) puncture(hero.veh, w);
-      }
-    }
-  } else if (hot) {
+  if (hot && !slow)
+    tactics(i, d, st, dt);
+  else if (hot) {
     const float gap = car ? 7.5f : 9;
     top = std::min(top, 5 + sqrtf(2 * 5.f * std::max(0.f, d - gap)));
     m.still = v < 2.2f && (d < 24 || m.pilot.jams > 1) && d < 60 ? m.still + dt : 0;
@@ -461,6 +438,68 @@ void Police::drive(int i, float dt) {
   } else if (len(flat(c.p - goal)) < 60 && v < 1.5f && m.pilot.jams > 2)
     m.toT = 0;
   c.in = m.pilot.drive(c, goal, gv, top, true, dt);
+}
+
+// searching: from one road inside the circle to the next
+void Police::search(int i, float dt) {
+  Squad &m = u[i];
+  Vehicle &c = cars.v[m.car];
+  if ((m.toT -= dt) <= 0 || len(flat(c.p - m.to)) < 14) {
+    m.toT = 11;
+    static std::vector<int> ln;
+    gMap.around(last, gDash.searchR * .8f, ln);
+    m.to = last;
+    if (!ln.empty() && (m.rank > 0 || m.t > 6))
+      for (int q = 0; q < 6; q++) {
+        int l = ln[(size_t)r.i((int)ln.size())];
+        if (gMap.lane[l].link) continue;
+        m.to = gMap.at(l, gMap.lane[l].len * r.f());
+        break;
+      }
+  }
+}
+
+// on wheels: the closest stays on him, the others come alongside or get in front
+void Police::tactics(int i, float d, int st, float dt) {
+  Squad &m = u[i];
+  m.pilot.prey = hero.veh;
+  m.pilot.side = i & 1 ? 1.f : -1.f;
+  const float g = fmodf(m.t, 9);
+  m.pilot.way = m.law && st <= 2        ? (m.rank == 0 && g > 6.5f ? Pilot::RAM
+                                           : m.rank == 1           ? Pilot::BESIDE
+                                                                   : Pilot::BEHIND)
+                : m.rank == 0           ? (g > 3 ? Pilot::RAM : Pilot::BEHIND)
+                : m.rank == 1           ? (g < 6 ? Pilot::BESIDE : Pilot::RAM)
+                : m.rank == 2 && st > 4 ? Pilot::AHEAD
+                : g < 4.5f              ? Pilot::RAM
+                                        : Pilot::BEHIND;
+  m.still = 0;
+  fromWindow(i, d, st, dt);
+}
+
+// whoever sits beside the driver shoots from the window
+void Police::fromWindow(int i, float d, int st, float dt) {
+  Squad &m = u[i];
+  Vehicle &c = cars.v[m.car];
+  const bool car = hero.riding() && hero.veh >= 0;
+  if (m.crew > 1 && m.weapon >= WP_PISTOL && st >= 3 && d < 24 && (m.fire -= dt) <= 0 && shooters < st - 1 && !hero.dead && hero.mode != PM_RAGDOLL) {
+    shooters++;
+    const bool tyre = st >= 4 && m.law;
+    float s = c.local(hero.p).z > 0 ? 1.f : -1.f;
+    vec3 o = c.at({.25f, c.s().cy + c.s().half.y * .55f, s * (c.s().half.z + .32f)}), to = mark(tyre);
+    m.fire = m.weapon == WP_SMG ? r.r(.12f, .5f) : r.r(1.0f, 2.2f);
+    if (r.chance(m.weapon == WP_SMG ? .22f : .12f)) m.fire += 1.8f;
+    if (lineFree(o, to, -1)) {
+      vec3 e = norm(to - o + r.dir() * .85f);
+      fx.flash(o + e * .3f, e);
+      noiseAt(m.weapon == WP_SMG ? SX_SMG : SX_SHOT, o, .7f, r.r(.9f, 1));
+      gEvents.push(EV_SHOT, o, 1, m.car, m.law ? DR_COP : DR_GANG);
+      float t = player.bullet(o, e, 60, m.weapon == WP_SMG ? .055f : .10f, m.law ? DR_COP : DR_GANG, -1);
+      if (tyre && car)
+        for (int w = 0; w < 4; w++)
+          if (len(o + e * t - cars.v[hero.veh].at(wheelHub(cars.v[hero.veh].kind, w, .4f, nullptr))) < .5f && r.chance(.25f)) puncture(hero.veh, w);
+    }
+  }
 }
 
 // Cruisers across the road where he is heading, barriers in the gaps, a spike strip on the open lane.

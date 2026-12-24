@@ -133,6 +133,15 @@ struct Police {
   vec3 mark(bool tyre = false);
   int unit(int kind, vec3 p, float yaw, int crew, int task);
   void drive(int i, float dt);
+  // What a car does by its task. d: how far it is from the player, v: its speed, st: his stars
+  void cruise(int i, float v, int st, float dt);
+  void toCaller(int i, float v, int st, float dt);
+  void onTheRun(int i, float v, float dt);  // crooks with the police behind them
+  void afterFoe(int i, float d, int st, float dt);
+  void afterPlayer(int i, float d, float v, int st, float dt);
+  void search(int i, float dt);
+  void tactics(int i, float d, int st, float dt);
+  void fromWindow(int i, float d, int st, float dt);
   void getOut(int i);
   void dispatch(float dt);
   bool spot(float r0, float r1, int side, vec3 &p, float &yaw);
