@@ -41,5 +41,21 @@ struct ModeCam {
   static float room(vec3 o, vec3 d, float L);
   float parked(vec3 o, vec3 d, float L, int skip) const;
   View update(const Snap &s, float dt);
+
+  // ---- the parts of update() ----
+  void comeFrom(const Snap &s, vec3 o, int kind, float dt);  // starts from where the camera before this one stood. o: the new pivot
+  void behindCar(const Snap &s, float dt);                   // where it would like to be: at the wheel,
+  void behindHim(const Snap &s, float dt);                   // on foot and in the water
+  void onBonnet(const Snap &s, View &v);                     // where it ends up: looking out of the car,
+  void onBoom(const Snap &s, float dt, View &v);             // or hanging behind him, as far off as there is room
+  void stepAside(float dt);
+  vec3 away(float p) const;  // from the pivot to the camera, p: pitch
+  float overTraffic(const Snap &s, float dt, vec3 p0, vec3 &d);
+  // What the parts share, worked out afresh by every update(). vs: what he drives; sp: his speed; big, tall: half the length and height of the vehicle;
+  // D: distance; vy: the heading it looks along; hood: from the bonnet; at: the point it looks at
+  const VehS *vs = nullptr;
+  bool ended = false, bike = false, hood = false;
+  float sp = 0, big = 0, tall = 0, D = 0, wantFov = 1.05f, wantSide = 0, wantRoll = 0, vy = 0;
+  vec3 at;
 };
 inline ModeCam mcam;
