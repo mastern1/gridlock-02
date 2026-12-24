@@ -69122,7 +69122,7 @@ void Missions::step(float dt) {
   if (cur >= 0 && (hero.dead || hero.busted)) {
     fail(hero.dead ? "You got flattened. Clean the sidewalk later." : "You got arrested. The trial took four minutes.");
   }
-  if (failT > 0 && cur < 0 && !hero.dead && !hero.busted) {
+  if (failT > 0 && failed >= 0 && cur < 0 && !hero.dead && !hero.busted) {
     failT -= dt;
     gDash.hint(save.m == failed ? "T: try again from the last stop" : "T: try again", .2f);
     if (gKeys.retry) {

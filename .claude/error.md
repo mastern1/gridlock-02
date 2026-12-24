@@ -17,3 +17,12 @@
 - Symptom: the harness looks stuck when four copies run at once with large pictures.
 - Cause: software OpenGL needs about 0.7 s for a 960x540 picture on 4 cores. The simulation itself is fast.
 - Fix: 640x360 for comparisons, `--no-draw` when only the world state matters.
+
+## "T: try again" starts job number -1 (also in the original)
+- Symptom: UBSan in `Missions::begin`: index -1 out of bounds for `Def[12]`. Found by `harness --monkey 600 --seed 4`.
+- Cause: a job fails (25 s to retry), another one is started and finished; that cleared `failed` but not `failT`.
+- Fix: the retry is only offered while `failed >= 0`. A crash fix, nothing else in the game changes.
+
+## ThreadSanitizer warnings inside libcairo and libgallium
+- Cause: both libraries are built without TSan, so it cannot see their locks. No warning is in the game's own code.
+- Do not try: "fixing" them, or a lock around all painting.
