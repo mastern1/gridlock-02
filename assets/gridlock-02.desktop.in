@@ -6,3 +6,4 @@ Exec="@CMAKE_INSTALL_PREFIX@/bin/gridlock"
 Icon=gridlock-02
 Categories=Game;ActionGame;
 StartupWMClass=gridlock-02
+PrefersNonDefaultGPU=true

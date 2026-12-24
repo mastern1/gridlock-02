@@ -11,6 +11,8 @@
 - Not testable here: real graphics chip and its speed, screens above 60 Hz, sound by ear, feel, GNOME itself.
 - The user's cloud environment "gridlock-02" installs the tools and SDL3 at the start of a session (script tested on an empty
   Ubuntu 24.04, not yet by a real new session) and may reach dl.fedoraproject.org.
+- On the user's laptop (Fedora 45, GNOME on Wayland, Intel + RTX 3050, driver 620.85): builds in 17 s, starts and draws on the
+  NVIDIA card (seen in nvidia-smi); menu entry installed in ~/.local. Not yet judged by the user: smoothness, sound, feel.
 - For the user to decide: a grind on the BMX does not count for the second stage of the first job, although the original
   code looks as if it should (`Missions::blockParty`, `story.cpp`). Left as in the original.
 - **Next step:** what the user reports from playing.

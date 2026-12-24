@@ -64,3 +64,5 @@ tests in CLAUDE.md, in builds with exact rounding.
   only show what is in view, and random play reached 61% of the job scripts.
 - **Sound may differ by 1/65536** in a few samples after the split: the compiler rounds what it works out beforehand
   differently. With that switched off (`-fno-builtin`) the sound is the same to the last bit.
+- **The menu entry asks for the stronger graphics card** (`PrefersNonDefaultGPU=true`; the user wants NVIDIA, not Intel).
+  Started from a terminal the game uses the default card, unless run with `switcherooctl launch -g 1`.
