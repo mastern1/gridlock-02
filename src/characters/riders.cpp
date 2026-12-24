@@ -5,11 +5,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <utility>
+#include <vector>
 
 #include "characters/poses.h"
 #include "characters/ragdoll.h"
 #include "physics/bike_sim.h"
 #include "render/fx.h"
+#include "traffic/traffic_draw.h"
 #include "vehicles/bike_art.h"
 #include "vehicles/bike_models.h"
 #include "vehicles/car_skin.h"

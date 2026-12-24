@@ -1,8 +1,6 @@
 // People in seats and saddles, helmets, and drawing all vehicles.
 #pragma once
 
-#include <vector>
-
 #include "characters/person.h"
 #include "core/math.h"
 #include "game/snap.h"
@@ -32,6 +30,3 @@ inline void drawHelmet(const Skel &s, vec3 col, bool far) {
 Look driverLook(const VehS &o);
 // Draws everybody on two wheels except the player. b is the frame's dynamic mesh.
 void drawRiders(MB &b, const Snap &s, const View &v);
-
-const std::vector<VehS> &farTraffic(const Snap &s,
-                                    const View &v);  // vehicles that are not in the pool: distant traffic and parked cars, from the traffic module
