@@ -198,6 +198,7 @@ struct Kit {
   void shops_(Sheet &A);
   // What each shop puts in its window: goods on a shelf, painted once and hung just inside the glass.
   void paintWindows(Sheet &A);
+  struct ShopWindow;
   MB facade(vec3 o, vec3 r, vec3 n);
 
   void windowAt(MB &m, float x, float y, float w, float h, int kind, unsigned trim, int bay, float floorY, Rng &r,
