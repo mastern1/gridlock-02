@@ -1,9 +1,10 @@
 // Plays short scripted scenes without a window and without a clock: every picture advances the game by exactly 1/60 s, so two runs of the same program can be
 // compared. It writes a screenshot per scene, a line of numbers that sums up the state of the world, and what OpenGL complained about.
 //
-//   harness [--out DIR] [--size WxH] [--frames-scale K] [--no-draw] [--audio FILE.wav] [scene ...]
+//   harness [--out DIR] [--size WxH] [--no-draw] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
 //
-// Without scene names all of them are played, always in the same order.
+// Without scene names all of them are played, always in the same order. --monkey plays nothing but presses keys at random for so many seconds of game time, in
+// all vehicles, all over the map and through all the jobs; the same seed presses the same keys. It is there to find crashes, together with the sanitizers.
 #define GAME_TEST
 #include "../gridlock.cpp"
 
@@ -292,10 +293,92 @@ static void audio(Stage &s, const char *file) {
   wav(file, x, 44100);
 }
 
+// Every fifteen seconds another place, another vehicle or another job; in between, keys at random. Half of the time a job is helped along: he is put where it
+// wants him, otherwise nobody would ever see the second half of one.
+static void monkey(Stage &s, float seconds, int seed) {
+  Rng r((uint32_t)seed);
+  s.play({-33, 0, -1}, 0, 16);
+  const int n = (int)(seconds * 60), TURN = 15 * 60;
+  float l[735], q[735];
+  int bad = 0, job = seed * 5, jobs = 0, most = 0, since = 0;
+  bool help = false;
+  for (int f = 0; f < n; f++) {
+    if (f % TURN == 0) {
+      if (game.mode == Game::REPLAY) game.endReplay();
+      const bool on = missions.cur >= 0 && missions.story && ++since < 5;
+      if (!on) {
+        since = 0;
+        for (int k = 0; k < K_COUNT; k++) s.hold((Key)k, false);
+        const vec3 at{r.r(MAP_X0 + 60, MAP_X1 - 60), 0, r.r(MAP_Z0 + 60, MAP_Z1 - 60)};
+        const float hour = r.r(0, 24);
+        const int what = r.i(10);
+        if (what < 5) {
+          s.play(at, 0, hour);
+          missions.begin(job % DEF_N, true);
+          missions.done |= 1;
+          job++, jobs++;
+          help = true;
+        } else if (what < 9) {
+          s.drive(r.i(VK_N), at, hour);
+        } else if (r.chance(.6f))
+          s.board(at, r.r(-PI, PI), hour);
+        else
+          s.play(at, r.r(-PI, PI), hour);
+        gEnv.rain = r.chance(.3f) ? r.f() : 0;
+        hero.hp = 1;
+        hero.cash += 500;
+        for (int k = 0; k < WP_N; k++) hero.has[k] = true, hero.ammo[k] = 60;
+        if (r.chance(.4f)) hero.heat = r.r(0, 5);
+      }
+    }
+    if (f % 12 == 0) {
+      static const Key MOVE[] = {K_UP, K_UP, K_UP, K_UP, K_DOWN, K_LEFT, K_RIGHT, K_MANUAL, K_OLLIE, K_FIRE, K_AIM};
+      for (int k = 0; k < 3; k++) s.hold(MOVE[r.i(11)], r.chance(.6f));
+      if (r.chance(.5f)) {
+        const Key k = (Key)r.i(K_COUNT);
+        if (k != K_FULL) s.hold(k, true);
+      }
+      for (int k = K_KICK; k < K_COUNT; k++)
+        if (r.chance(.6f)) s.hold((Key)k, false);
+      if (r.chance(.3f)) s.hold(K_OK, true);
+      if (game.mode == Game::PAUSE && r.chance(.3f)) s.hold(K_PAUSE, true);
+      if (game.mode == Game::TITLE) s.play(hero.p, 0, 12);
+    }
+    if (r.chance(.2f)) game.in.mx = r.r(-60, 60), game.in.my = r.r(-20, 20);
+    if (help && f % 180 == 179 && gDash.goalOn && game.mode == Game::PLAY && r.chance(.6f)) {
+      const vec3 to = gDash.goal;
+      W.stream(to, {0, 0, 0}, true);
+      if (hero.riding() && hero.veh >= 0) {
+        cars.v[hero.veh].p = onLand(to) + vec3{0, .5f, 0};
+        cars.v[hero.veh].v = {0, 0, 0};
+      } else
+        player.toFoot(Player::freeNear(onLand(to), to.y + .5f), 0);
+    }
+    s.step(f % 240 == 0);
+    snd.Mixer::render(l, q, 735);
+    for (float v : l) bad += !std::isfinite(v);
+    most = std::max(most, missions.st);
+    if (f % (60 * 60) == 60 * 60 - 1) s.shot(fmt("monkey%d_%02d", seed, f / 3600).c_str());
+  }
+  printf("monkey       seed %d, %d jobs begun, %d done, furthest stage %d, sound: not numbers %d\n", seed, jobs, __builtin_popcount(missions.done), most, bad);
+  // What was reached must come back from the disk word for word.
+  unlink((s.out + "/save.txt").c_str());
+  saves.open(s.out);
+  saves.start(true);
+  const std::string was = Saves::text(saves.take());
+  saves.quit();
+  Saves other;
+  other.open(s.out);
+  printf("save         %zu bytes, %s\n", was.size(), Saves::text(other.held) == was ? "comes back the same" : "COMES BACK DIFFERENT");
+  other.off = true;
+}
+
 int main(int argc, char **argv) {
   Stage s;
   std::vector<std::string> want;
   const char *sound = nullptr;
+  float ape = 0;
+  int seed = 1;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
     if (a == "--out" && i + 1 < argc)
@@ -304,6 +387,10 @@ int main(int argc, char **argv) {
       sscanf(argv[++i], "%dx%d", &s.w, &s.h);
     else if (a == "--audio" && i + 1 < argc)
       sound = argv[++i];
+    else if (a == "--monkey" && i + 1 < argc)
+      ape = (float)atof(argv[++i]);
+    else if (a == "--seed" && i + 1 < argc)
+      seed = atoi(argv[++i]);
     else if (a == "--no-draw")
       s.draw = false;
     else
@@ -335,10 +422,11 @@ int main(int argc, char **argv) {
   if (s.draw) game.warm(s.fb, s.w, s.h, 1);
   printf("started in %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
   for (auto &c : SCENES) {
-    if (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end()) continue;
+    if ((ape > 0 && want.empty()) || (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end())) continue;
     c.play(s);
     s.shot(c.name);
   }
+  if (ape > 0) monkey(s, ape, seed);
   if (sound) audio(s, sound);
   printf("%d pictures, %.1f s, OpenGL errors %d\n", s.frames, s.spent, glErrors);
   snd.stop();
