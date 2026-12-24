@@ -10,10 +10,15 @@ if [ ! -f $W/base.pkl ]; then
 fi
 CUT=$(python3 -c "import sys; sys.path.insert(0, '$T'); from config import SECTIONS as S; print(next((l for l, n, t in S if n == $N + 1), 0))")
 python3 $T/split.py $W/base.cpp $W/base.pkl $R $CUT
-cd $R; rm -rf $W/asm; mkdir -p $W/asm
-F="$FL -I$R/src"
-(find src -name '*.cpp'; ls gridlock.cpp 2>/dev/null || true) | xargs -P 4 -I{} sh -c "CCACHE_NOHASHDIR=1 ccache clang++-18 $F {} -o $W/asm/\$(echo {} | tr / _).s"
-python3 $T/asmcmp.py $W/base.s $W/asm/*.s | tee $W/asm.txt; [ ${PIPESTATUS[0]} = 0 ] || grep -q "different 0, missing 0" $W/asm.txt
-cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache > /dev/null; ninja -C build | tail -1
 [ -d $W/ref ] || { echo "no reference in $W/ref"; exit 1; }
-rm -rf $W/now; tests/scenes.sh build/harness $W/now; tests/same.sh $W/ref $W/now
+cd $R; rm -rf $W/asm $W/now; mkdir -p $W/asm
+F="$FL -I$R/src"
+compare() {
+  (find src -name '*.cpp'; ls gridlock.cpp 2>/dev/null || true) | xargs -P 2 -I{} sh -c "ccache clang++-18 $F {} -o $W/asm/\$(echo {} | tr / _).s" || return 1
+  python3 $T/asmcmp.py $W/base.s $W/asm/*.s > $W/asm.txt; cat $W/asm.txt; grep -q "different 0, missing 0" $W/asm.txt
+}
+compare & C=$!
+cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache > /dev/null; ninja -j3 -C build > $W/build.txt || { grep -A5 "error" $W/build.txt | head -40; exit 1; }
+if grep -q "warning:" $W/build.txt; then grep "warning:" $W/build.txt | sort | uniq -c | head; fi
+wait $C || { echo "the machine code differs"; exit 1; }
+tests/scenes.sh build/harness $W/now; tests/same.sh $W/ref $W/now
