@@ -268,6 +268,21 @@ struct Missions {
   uint32_t beaten = 0, raced = 0;
   std::string where;
   void script(float dt);
+  // the twelve jobs, in the order of DEF (story.cpp)
+  void blockParty();
+  void yellowHeart();
+  void tenderChrome();
+  void zoomZoom(float dt);
+  void noParking(float dt);
+  void thunderAvenue(float dt);
+  void bumperCrop(float dt);
+  void bridgeClub(float dt);
+  void nineTons(float dt);
+  void crosstown(float dt);
+  void waterLanding(float dt);
+  void theLot(float dt);
+  void theLotChase(float dt);
+  void theLotEnd();
   void side(float dt);
   void offers(float dt);
   void idle(float dt);
