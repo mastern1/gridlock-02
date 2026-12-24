@@ -10,7 +10,10 @@
 #include "paint/atlas.h"
 #include "render/mesh.h"
 #include "render/renderer.h"
+#include "vehicles/bike_art.h"
 #include "vehicles/car_signs.h"
+
+// ---- the loaded city ---------------------------------------------------------
 
 float Tile::dist(vec3 p) const {
   float dx = std::max({x0 - p.x, 0.f, p.x - x1}), dz = std::max({z0 - p.z, 0.f, p.z - z1});

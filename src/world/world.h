@@ -20,8 +20,6 @@
 #include "world/kit.h"
 #include "world/world_types.h"
 
-// ---- the loaded city ---------------------------------------------------------
-void paintBikes();
 void paintPlaces();
 enum TileKind { TK_BLOCK, TK_SHORE, TK_EAST, TK_PARK, TK_EDGE_N, TK_EDGE_S, TK_BRIDGE, TK_JERSEY, TK_WATER };
 struct Tile {
