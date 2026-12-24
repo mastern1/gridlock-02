@@ -3,7 +3,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <string>
 
 #include "audio/audio.h"
 #include "core/math.h"
@@ -11,20 +10,6 @@
 #include "vehicles/bike_art.h"
 #include "vehicles/vehicle.h"
 #include "world/world_types.h"
-
-// ---- two wheels --------------------------------------------------------------
-// Motorcycles and the BMX. On the ground a bike is a sprung body on two rolling wheels that steers by leaning; in the air it is heading, pitch and lean about
-// its centre of mass; quarter pipes, rails and walls have their own ways of moving; once it has thrown its rider it is a rigid body like any other.
-
-// Scoring lives with the other tricks in the stunts module, which comes later in the file.
-void bikeTrick(const std::string &name, float pts, bool fresh = true);  // adds a trick to the running combo; one that is not fresh adds no multiplier
-bool bikeAgain(int rail);
-void bikeDown();
-void bikeHold(float ptsPerSec, float dt);  // keeps the combo alive and growing: wheelies, grinds, burnouts
-void bikeCue(int ev);                      // marks the replay: 0 take-off, 1 trick, 2 grind or wheelie, 3 landing, 5 end of a grind. See TrickRec
-void bikeLand(bool clean);
-void bikeBail(const char *why);
-void bikeNote(const char *s);  // a small message that scores nothing
 
 inline const float BG = 11.2f;  // gravity, the same as the skateboard's
 enum BikeMode { BM_ROLL, BM_QUARTER, BM_AIR, BM_GRIND, BM_WALL, BM_TUMBLE };

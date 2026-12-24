@@ -9,6 +9,7 @@
 #include "core/math.h"
 #include "physics/bike_sim.h"
 #include "render/fx.h"
+#include "replay/stunts.h"
 #include "vehicles/bike_art.h"
 #include "vehicles/vehicle.h"
 #include "world/world.h"

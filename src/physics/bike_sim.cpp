@@ -9,8 +9,15 @@
 #include "physics/damage.h"
 #include "render/environment.h"
 #include "render/fx.h"
+#include "replay/stunts.h"
 #include "vehicles/garage.h"
 #include "world/world.h"
+
+// ---- two wheels --------------------------------------------------------------
+// Motorcycles and the BMX. On the ground a bike is a sprung body on two rolling wheels that steers by leaning; in the air it is heading, pitch and lean about
+// its centre of mass; quarter pipes, rails and walls have their own ways of moving; once it has thrown its rider it is a rigid body like any other.
+
+// Scoring lives with the other tricks in the stunts module, which comes later in the file.
 
 VehCtl bikeCtl(const Input &in, const Vehicle &c) {
   VehCtl k;
