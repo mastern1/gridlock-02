@@ -15,7 +15,7 @@ cd $R; rm -rf $W/asm $W/now; mkdir -p $W/asm
 F="$FL -I$R/src"
 compare() {
   (find src -name '*.cpp'; ls gridlock.cpp 2>/dev/null || true) | xargs -P 2 -I{} sh -c "ccache clang++-18 $F {} -o $W/asm/\$(echo {} | tr / _).s" || return 1
-  python3 $T/asmcmp.py $W/base.s $W/asm/*.s > $W/asm.txt; cat $W/asm.txt; grep -q "different 0, missing 0" $W/asm.txt
+  python3 $T/asmcmp.py $W/base.s $W/asm/*.s > $W/asm.txt || true; cat $W/asm.txt; grep -q "different 0, missing 0" $W/asm.txt
 }
 compare & C=$!
 cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache > /dev/null; ninja -j3 -C build > $W/build.txt || { grep -A5 "error" $W/build.txt | head -40; exit 1; }
