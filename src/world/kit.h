@@ -289,6 +289,14 @@ struct Kit {
       tNoPark, tOneWayL, tNewsTop, tCoffee, tMags, tStation[ST_HI - ST_LO + 1], tShed, tHoist, tAutoBody, tMenuBoard, tNumber[6];
   void paintCity() { pack(&Kit::city_); }
   void city_(Sheet &A);
+  // Its parts, in the order their pictures go onto the sheet.
+  static void paintFascias(Sheet &A);
+  static void paintStreetNames(Sheet &A);     // and the numbers over the office doors
+  static void paintSidewalkSigns(Sheet &A);   // railings, gratings, kerb signs, the newsstand, subway stations
+  static void paintPlacards(Sheet &A);        // builders, menu, freight door, fire house, body shop, bank
+  static void paintMarquees(Sheet &A);        // and everything that is read from top to bottom
+  static void paintArrowsAndRates(Sheet &A);  // paint on the road, hotel names, parking rates
+  static void paintBoards(Sheet &A);
   // Shops that suit a trade list, dealt without repeats: the same order for a block every time, different next door.
   static int dealShop(const char *trades, int &hand, int salt);
   // ---- the street: kerbs, paint on the road, corner posts and everything that stands on the sidewalk ----

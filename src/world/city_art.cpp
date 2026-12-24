@@ -132,8 +132,7 @@ const char *Kit::face(int k) {
   return f[k];
 }
 
-void Kit::city_(Sheet &A) {
-  for (auto *v : {&tFascia, &tShow, &tHouse, &tInn, &tInnUp, &tAvName}) v->clear();
+void Kit::paintFascias(Sheet &A) {
   for (auto &s : fascias())
     tFascia.push_back(A.add(504, 63, [&](Paint &p) {
       p.g->scale(504 / 640.f, 504 / 640.f);
@@ -163,6 +162,9 @@ void Kit::city_(Sheet &A) {
       p.text(s.name, f, 60, tx, 50, s.fg, mw, 0, s.trim, s.look == 0 && s.font < 3 ? 2.f : 0.f);
       p.text(s.sub, F_HELV, 17, tx, 13, s.look == 2 ? s.bg : s.fg, mw);
     }));
+}
+
+void Kit::paintStreetNames(Sheet &A) {
   const char *av[AV_N] = {"12 AV", "11 AV", "10 AV", "9 AV", "8 AV", "7 AV", "6 AV", "5 AV", "MADISON AV", "PARK AV", "LEXINGTON AV", "3 AV", "2 AV", "1 AV"};
   auto blade = [&](const char *t) {
     return A.add(244, 50, [&](Paint &p) {
@@ -183,6 +185,9 @@ void Kit::city_(Sheet &A) {
       const char *t[] = {"1185", "340 WEST", "555", "ONE EAST", "228", "777 THIRD"};
       p.text(t[k], F_COPPER, 48, 122, 25, 0xd8b060, 236);
     });
+}
+
+void Kit::paintSidewalkSigns(Sheet &A) {
   tRail = A.add(256, 100, [](Paint &p) {
     for (int i = 0; i <= 12; i++) p.fill(0x1d2322, i * 20.7f, 0, 7, 100);
     p.fill(0x1d2322, 0, 88, 256, 12);
@@ -253,6 +258,9 @@ void Kit::city_(Sheet &A) {
         p.text(d, F_HELV, 36, 340 + i * 56.f, 44, 0xffffff);
       }
     });
+}
+
+void Kit::paintPlacards(Sheet &A) {
   tShed = A.add(420, 100, [](Paint &p) {
     p.all(0x2f5a8a);
     p.text("POST NO BILLS", F_COND, 44, 130, 50, 0xffffff, 230);
@@ -298,7 +306,9 @@ void Kit::city_(Sheet &A) {
     star(p, 0xf0d070, 40, 36, 24, 8, .5f);
     p.text("HUDSON & EAST BANK", F_COPPER, 42, 270, 38, 0xf0dcb0, 390);
   });
-  // the big page: marquees, hotels, hoardings, paint on the road
+}
+
+void Kit::paintMarquees(Sheet &A) {
   for (auto &s : shows())
     tShow.push_back(A.add(500, 150, [&](Paint &p) {
       p.all(s.bg);
@@ -336,6 +346,9 @@ void Kit::city_(Sheet &A) {
         upright(strstr(s.name, "HOTEL") || strstr(s.name, "INN") ? "HOTEL" : strrchr(s.name, ' ') + 1, s.bg, s.fg, s.font == 5 ? 2 : s.font, 76, 400));
   tPark = upright("PARK", 0xf5c518, 0x141414, 0, 100, 400);
   tGarage = upright("GARAGE", 0xd8301f, 0xffffff, 0, 76, 400);
+}
+
+void Kit::paintArrowsAndRates(Sheet &A) {
   tArrow[0] = A.add(90, 400, [](Paint &p) {
     p.poly(0xe8e6de, {{45, 390}, {82, 270}, {8, 270}});
     p.fill(0xe8e6de, 33, 14, 24, 260);
@@ -369,6 +382,9 @@ void Kit::city_(Sheet &A) {
     p.text("LANE", F_HELV, 62, 125, 98, 0xe8e6de, 236);
     p.text("BUS", F_HELV, 62, 125, 32, 0xe8e6de, 236);
   });
+}
+
+void Kit::paintBoards(Sheet &A) {
   const char *big[6][3] = {{"VOLT COLA", "WAKE UP, NEW YORK", ""},
                            {"AIR MERIDIAN", "LONDON $299", "every way."},
                            {"NIGHTHAWK", "THE NEW 2003 COUPE", "0-60 before the light changes"},
@@ -444,4 +460,16 @@ void Kit::city_(Sheet &A) {
       p.text(big[k][1], F_COND, 34, k == 2 ? 130 : 210, k == 2 ? 178 : 116, k == 4 ? a : b, k == 2 ? 230 : 380);
       p.text(big[k][2], F_MARK, 26, k == 2 ? 160 : 210, k == 2 ? 28 : 74, a, 360);
     });
+}
+
+void Kit::city_(Sheet &A) {
+  for (auto *v : {&tFascia, &tShow, &tHouse, &tInn, &tInnUp, &tAvName}) v->clear();
+  paintFascias(A);
+  paintStreetNames(A);
+  paintSidewalkSigns(A);
+  paintPlacards(A);
+  // the big page: marquees, hotels, hoardings, paint on the road
+  paintMarquees(A);
+  paintArrowsAndRates(A);
+  paintBoards(A);
 }
