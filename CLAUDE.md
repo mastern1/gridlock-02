@@ -46,7 +46,8 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
   (`cmake -B build-exact -G Ninja -DGRIDLOCK_TESTS=ON -DGRIDLOCK_EXACT=ON`), run
   `tests/scenes.sh build-exact/harness /tmp/before` and `/tmp/after`, then `tests/same.sh /tmp/before /tmp/after`. One run
   takes 3 minutes and 5 GB of memory: never two at once. It runs 92% of all lines. Without GRIDLOCK_EXACT the compiler
-  rounds some numbers differently when code moves. `tests/moved.py . COMMIT` lists what did not just move.
+  rounds some numbers differently when code moves. Compare only runs from the same machine: another system's maths library
+  gives other hashes. `tests/moved.py . COMMIT` lists what did not just move.
 - **After a change that is meant to change the game:** run `tests/scenes.sh` once, it must end with exit code 0, and look
   at the pictures. The hashes will differ (they cover player, board, vehicles and passers-by).
 - Memory checks: a folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`), run with

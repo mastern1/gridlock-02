@@ -68,3 +68,14 @@
 ## AddressSanitizer ends with "2792 bytes leaked"
 - Cause: the software OpenGL driver never frees them (first seen under `glGenerateMipmap`). Not the game's memory.
 - Fix: run with `ASAN_OPTIONS=detect_leaks=0`.
+
+## The game quit by itself in a very slow test (exit code 0, no save)
+- Cause: the menu reads keys once per picture. With two games at once a picture took seconds, so the test's ENTER and W fell
+  into the same one: W moves from PLAY up to QUIT, ENTER confirms. The original menu does the same. Not a crash.
+- Fix: run one game at a time on a virtual screen. Nothing to change in the game.
+
+## Trying the README on Fedora
+- `docker run --network host fedora:45` with the proxy variables and the CA file; dnf needs a repo file with
+  `baseurl=https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/` (and `updates/45/...`), because the
+  normal mirror list sends it to hosts all over the world. The cloud environment "gridlock-02" allows this one host.
+- World hashes differ from Ubuntu's: another maths library. Pictures look the same.
