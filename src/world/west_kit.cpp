@@ -636,7 +636,7 @@ void Kit::wFace(Paint &p, float x, float y, float s, unsigned skin, unsigned hai
   for (float q : {-32.f, 32.f}) p.disc(lip, x + q * s, y - 14 * s, 9 * s, 7 * s, .22f);
 }
 
-void Kit::paintWest() {
+void Kit::paintWestPosters() {
   const char *F = F_FUTURA;
   int k = 0;
   auto T = [&](const std::function<void(Paint &)> &f) { twTall[k++] = gAtlas.add(246, 500, f); };
@@ -784,6 +784,9 @@ void Kit::paintWest() {
     p.text("ON WHEELS", F_COPPER, 34, 123, 422, 0xffffff, 200);
     p.text("HOLIDAY SEASON 2002", F_COND, 24, 123, 40, 0xffffff, 226);
   });
+}
+
+void Kit::paintWestBlades() {
   static const char *BL[8] = {"ORPHEON", "BELVOIR", "MAJESTA", "HALCYON", "HOTEL", "PARKING", "VANDERLYN", "STEAKS"};
   static const unsigned BC[8][2] = {{0x8a1a1a, 0xffe8a0}, {0x14305a, 0xffffff}, {0x2a0a3a, 0xf5c8f0}, {0x0c3a2a, 0xffe04a},
                                     {0x101014, 0xff5040}, {0x1f4fae, 0xffffff}, {0x3a2408, 0xf5c050}, {0x7a1008, 0xfff0d0}};
@@ -797,7 +800,11 @@ void Kit::paintWest() {
         p.text(s, i == 4 ? F_IMPACT : F_ROCK, std::min(66.f, 440.f / n), 59, 500 - 34 - (c + .5f) * 432 / n, BC[i][1], 92);
       }
     });
-  k = 0;
+}
+
+void Kit::paintWestBillboards() {
+  const char *F = F_FUTURA;
+  int k = 0;
   auto Wd = [&](const std::function<void(Paint &)> &f) { twWide[k++] = gAtlas.add(500, 250, f); };
   Wd([&](Paint &p) {
     p.all(0xc8101c);
@@ -925,6 +932,10 @@ void Kit::paintWest() {
     p.text("TRUST", F_COPPER, 52, 336, 104, 0xf0e0b0, 250);
     p.text("YOUR MONEY. OUR VAULT.", F_HELV, 18, 336, 60, 0xf0e0b0, 260);
   });
+}
+
+void Kit::paintWestShows() {
+  const char *F = F_FUTURA;
   static const char *SH[16][2] = {{"RIVETS!", "THE HIGH STEEL MUSICAL * 6TH YEAR"},    {"MIDNIGHT ON MERCER", "\"SMOKY AND SPLENDID\""},
                                   {"THE PAPER HEIRESS", "WINNER * 4 GOLDEN CURTAINS"}, {"HELLO, HOBOKEN!", "A NEW OLD-FASHIONED MUSICAL"},
                                   {"COPPER & LACE", "A DRAMA IN THREE ACTS"},          {"LAST CALL AT LUIGI'S", "THE LONG-RUNNING COMEDY"},
@@ -951,6 +962,10 @@ void Kit::paintWest() {
     p.text("* CABS SCARCE IN RAIN, SAYS EVERYONE * FIZZWELL UP 1 1/4 * TELESTAR DOWN 3/8 * CITY FIVE 98, JERSEY 97 IN OVERTIME * TOMORROW: SUNNY, HIGH 58 *",
            F_COND, 38, 1020, 22, 0xffa820, 2020);
   });
+}
+
+void Kit::paintWestNames() {
+  const char *F = F_FUTURA;
   auto carve = [&](const char *s, unsigned bg, unsigned hi) {
     return gAtlas.add(2040, 60, [&](Paint &p) {
       p.all(bg);
@@ -981,6 +996,9 @@ void Kit::paintWest() {
   name(7, "EMPIRE", F_COPPER, 0x2a2620, 0xe8d8a8, true);
   name(8, "MEGASTORE", F_IMPACT, 0xd8101c, 0xffffff, false);
   name(9, "MAIL TRUCKS ONLY", F_COND, 0xf5c518, 0x141414, false);
+}
+
+void Kit::paintWestDisplays() {
   for (int i = 0; i < 4; i++)
     twWin[i] = gAtlas.add(500, 250, [&](Paint &p) {
       static const unsigned a[] = {0x6a1a2a, 0x1a3a5a, 0x3a5a2a, 0x5a3a6a}, b[] = {0xf5d0a0, 0xe0f0ff, 0xf5e8a0, 0xffd8e8};
@@ -1016,6 +1034,9 @@ void Kit::paintWest() {
         p.fill(0xf5d890, x + (d & 1 ? 14 : 62), 78, 7, 66);
       }
     });
+}
+
+void Kit::paintWestNotices() {
   twWork[0] = gAtlas.add(246, 120, [&](Paint &p) {
     p.all(0xf0641a);
     p.frame(0x141414, 6, 4);
@@ -1053,6 +1074,9 @@ void Kit::paintWest() {
       p.text(t[i], F_VCR, 17, 10, 102 - i * 21, 0xffa820, 226, -1);
     }
   });
+}
+
+void Kit::paintWestFittings() {
   twYear = gAtlas.add(500, 200, [&](Paint &p) { p.text("2003", F_IMPACT, 210, 250, 100, 0xffe8b0, 480, 0, 0x5a3a10, 22); });
   twClock = gAtlas.add(246, 246, [&](Paint &p) {
     p.disc(0x3a3020, 123, 123, 122);
@@ -1091,7 +1115,12 @@ void Kit::paintWest() {
     p.frame(0xe8d8a8, 5, 5);
     p.text("Halloran's", F_BRUSH, 76, 60, 235, 0xf5d890, 400, 0, 0, 0, PI / 2);
   });
-  k = 12;
+}
+
+void Kit::paintWestSmallAds() {
+  const char *F = F_FUTURA;
+  int k = 12;
+  auto Wd = [&](const std::function<void(Paint &)> &f) { twWide[k++] = gAtlas.add(500, 250, f); };
   Wd([&](Paint &p) {
     p.all(0xb8e02a);
     for (int i = 0; i < 40; i++) p.disc(0xa4cc1c, (i * 137) % 500, (i * 71) % 250, 16);
@@ -1160,6 +1189,18 @@ void Kit::paintWest() {
                               "HALSTED & SONS SHOES", "CORTLAND CAMERA",  "BARTLEBY BOOKS",    "PENNINGTON'S OYSTER BAR"};
   for (int i = 0; i < 8; i++)
     twPosh[i] = gAtlas.add(500, 57, [&](Paint &p) { p.text(PO[i], i & 1 ? F_HELV : F_COPPER, 40, 250, 28, i % 3 ? 0xf0dca0 : 0xf4f0e8, 486); });
+}
+
+void Kit::paintWest() {
+  paintWestPosters();
+  paintWestBlades();
+  paintWestBillboards();
+  paintWestShows();
+  paintWestNames();
+  paintWestDisplays();
+  paintWestNotices();
+  paintWestFittings();
+  paintWestSmallAds();
   Mesh g;
   MB m(&g);
   wCrown(m, true);

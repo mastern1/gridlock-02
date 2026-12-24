@@ -606,6 +606,16 @@ struct Kit {
   static void wShoe(Paint &p, float x, float y, float s, unsigned a, unsigned b);
   static void wFace(Paint &p, float x, float y, float s, unsigned skin, unsigned hair, unsigned lip);
   void paintWest();
+  // Its parts, in the order their pictures go onto the sheet.
+  static void paintWestPosters();     // the upright ones
+  static void paintWestBlades();      // hotel and theatre signs read from top to bottom
+  static void paintWestBillboards();  // twelve of the sixteen wide ones
+  static void paintWestShows();       // boards over the theatre doors, running news
+  static void paintWestNames();       // carved into stone and over the big entrances
+  static void paintWestDisplays();    // dressed shop windows, theatre doors
+  static void paintWestNotices();     // garage and bus terminal
+  static void paintWestFittings();    // the year on the tower, clock, roller gate, the big store's bag and flag
+  static void paintWestSmallAds();    // the last four wide ones, convention hall, noodle cup, names of the smart shops
   // ---- Times Square: ten blocks around the crossing of Broadway and 7th Avenue ----
   enum WLotKind { WL_SIGN, WL_OLD, WL_OFFICE, WL_THEATER_N, WL_THEATER_S, WL_HOTEL, WL_CLOCK, WL_FINS, WL_CORNER };
   struct WLot {
