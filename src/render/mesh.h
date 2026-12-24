@@ -37,7 +37,7 @@ enum Mat : uint8_t {
   M_RIVER,
   M_CURTAIN,
   M_FACADE,
-  M_SCREEN  // see the renderer notes: M_FACADE and M_CURTAIN draw a whole wall of windows on one quad, M_SCREEN is a moving video billboard
+  M_SCREEN  // M_FACADE and M_CURTAIN draw a whole wall of windows on one quad, M_SCREEN is a moving video billboard
 };
 
 inline const int LX = 7, LY = 3, LZ = 4, LN = LX * LY * LZ;  // soft-body lattice: nodes along the length, height and width of a vehicle

@@ -1,4 +1,4 @@
-// Life: moving, falling, being drawn.
+// Life: pigeons, the crowd far away, the tick of everybody, and how they are drawn.
 
 #include <algorithm>
 #include <cmath>

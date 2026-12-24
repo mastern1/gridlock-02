@@ -43,6 +43,7 @@ struct ArmTo {
 };
 
 // What the picture is heading for in this tick: first the board, then the pose t of the body and how quickly it follows, k.
+// The parts unpack it by position (auto &[...] = now): do not reorder; a new member goes last, and into every one of those lists.
 struct Skater::Want {
   const float s, sg;  // the speed, and 1 for a regular or -1 for a goofy skater
   const bool air;

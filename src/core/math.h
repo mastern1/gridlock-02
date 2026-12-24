@@ -292,7 +292,7 @@ enum Key {
   K_MUSIC,
   K_PAUSE,
   K_FULL,
-  K_HELP,  // Z C R B P/ESC cmd-F TAB
+  K_HELP,  // Z C R B P/ESC F11 TAB
   K_ENTER,
   K_BOARD,
   K_HORN,

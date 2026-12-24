@@ -1,4 +1,6 @@
 // Everybody on foot.
+//
+// The crowd: who is about at this hour, where they are going, what they stop for, and what they make of the player. Pigeons and dogs.
 #pragma once
 
 #include <cmath>

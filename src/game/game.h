@@ -34,7 +34,7 @@ struct Game {
   void nobodys();
   // One 120 Hz step of the whole world.
   void tick(bool control);
-  // Hands the audio thread everything that can be heard from the camera at this moment (45h_ears).
+  // Hands the audio thread everything that can be heard from the camera at this moment (audio/ears).
   void mix();
   float wantRep = 0;
   void startReplay();

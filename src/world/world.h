@@ -1,4 +1,5 @@
-// The World keeps the tiles around the player loaded and answers every question about the ground and the walls.
+// The World keeps the tiles around the player loaded and answers every question about the ground and the walls. Also gEvents, the news of the last tick, with
+// which the parts of the game tell each other things.
 #pragma once
 
 #include <algorithm>

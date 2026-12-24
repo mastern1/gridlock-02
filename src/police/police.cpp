@@ -79,7 +79,7 @@ Look bootLook(Rng &r) {
 
 void lawHit(int i, vec3 at, vec3 dv, float dmg) { police.hit(i - NPC_N, at, dv, dmg); }
 
-// ---- police and gangsters: how they act (what they are is in 53_police.inc) ----
+// ---- police and gangsters: how they act ----
 float pilotRisk(int slot, vec3 &p, vec3 &v) {
   if (slot > NPC_ALL) return -1;
   if (slot == NPC_ALL) {

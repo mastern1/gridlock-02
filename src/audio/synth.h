@@ -1,4 +1,4 @@
-// Every sound is made while the game starts. The list of sounds, filters and the Foley artist.
+// The list of sounds, filters, and the Foley artist who makes the one-shots while the game starts.
 #pragma once
 
 #include <cmath>

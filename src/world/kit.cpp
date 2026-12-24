@@ -179,7 +179,6 @@ void Kit::prop(int kind, vec3 p, float yaw) {
   props.push_back(q);
 }
 
-// ---- street furniture (local frame: +x forward, +z right, y up) ----
 // ---- shape helpers ----
 void Kit::patch(MB &m, int nu, int nv, const Fuv &f, vec4 r) {
   const float e = .01f;

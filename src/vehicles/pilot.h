@@ -1,4 +1,6 @@
-// Computer drivers find a way and drive it.
+// Computer drivers who chase, flee or race: they find a way and drive it.
+//
+// Anyone chasing, fleeing or racing in a VM_SIM vehicle has a Pilot, which works the same pedals as the player. Ordinary traffic runs on rails, see traffic/.
 #pragma once
 
 #include <cstddef>

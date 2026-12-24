@@ -1,4 +1,6 @@
 // Draws one picture of the world: sun shadow cascades, the mirrored scene (puddles, water), the HDR scene, fog, bloom and grading.
+//
+// Frame: sun shadow cascades -> mirrored scene (puddles, water) -> HDR MSAA scene -> ambient occlusion, bloom, sun shafts -> grade (or VHS look).
 #pragma once
 
 #include <cstddef>

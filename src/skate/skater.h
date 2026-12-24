@@ -1,4 +1,7 @@
 // Skateboarding: rolling, tricks, grinding and the score.
+//
+// 120 Hz simulation. The skater is a point on the ground with a heading; speed lives along the wheels, so ramps, carving and grinds all follow from
+// projecting gravity and velocity onto whatever is underneath.
 #pragma once
 
 #include <algorithm>
@@ -223,7 +226,7 @@ struct Skater {
   void grind_(const Input &in);
   void step(const Input &in);
 
-  void animate();  // poses board and body, defined below
+  void animate();  // poses board and body, in skater_pose.cpp
   struct Want;     // the parts of animate(), in their order
   void poseBoard(Want &now);
   void bodyTargets(Want &now);

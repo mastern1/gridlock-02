@@ -1,4 +1,8 @@
-// Where bodies touch and how they push each other away.
+// Where bodies touch and how they push each other away. Also how each car drives (FEEL) and bends (Hull).
+//
+// Rigid bodies on four sprung wheels, wrapped in a lattice of nodes that bends. A contact is a point with a depth: while the metal can still give it only
+// resists with the force the sheet yields at and the lattice takes the depth; once it has folded up the contact turns hard. That is what makes a crash take
+// time and stop a car over half a metre of crumple.
 #pragma once
 
 #include <cstdint>

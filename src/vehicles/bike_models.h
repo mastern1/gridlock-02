@@ -1,4 +1,4 @@
-// BikeArt: the sport bike, the chopper, the scooter and the BMX.
+// drawBike: draws one motorcycle, scooter or BMX.
 #pragma once
 
 #include "render/environment.h"

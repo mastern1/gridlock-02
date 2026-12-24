@@ -317,9 +317,7 @@ void Mixer::chunk(float *L, float *Rr, int n) {
   }
 }
 
-// ---- the skateboard ----
-// ---- water, steam and people that stand somewhere ----
-// ---- the city, the weather, the park, the river ----
+// ---- the city, the weather, the park, the river: board, places and air are templates in mixer.h ----
 void Mixer::copter(float *x, int n) {
   const float d = rotD, near = rotN;
   fh[0].set(290 * d, .9f);
@@ -448,8 +446,7 @@ void Mixer::vehicles(int n) {
   }
 }
 
-// ---- boom box and car radio ----
-// ---- one-shots ----
+// ---- one-shots ---- (boom box and car radio: tunes, a template in mixer.h)
 void Mixer::shots(int n) {
   for (int i = 0; i < n; i++) {
     float dl = popL, dr = popR;

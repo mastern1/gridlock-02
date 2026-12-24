@@ -1,4 +1,6 @@
 // The jobs: who gives them, where, for how much; and what their scripts are written with.
+//
+// Twelve jobs that lead into one another, and the machinery they share: the cast, talking scenes, mission cars, computer rivals and races.
 #pragma once
 
 #include <cstddef>

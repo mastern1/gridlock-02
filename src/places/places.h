@@ -1,4 +1,6 @@
 // Things to find and places to go: beacons, shops, tapes, jumps.
+//
+// Pick-ups, lost tapes, stunt jumps, the spray shops, the surplus stall and the safehouse, and the light that marks a spot in the street.
 #pragma once
 
 #include <cmath>
@@ -53,7 +55,7 @@ struct Pick {
   long price;
 };  // price 0: free, comes back after a while. p.y: highest ground
 // ---- where everything is ----
-// y is always the highest ground a thing may stand on: it is put down on whatever lies below that. `placescheck` walks to every one of these.
+// y is always the highest ground a thing may stand on: it is put down on whatever lies below that.
 inline const Pick PICKS[] = {
     {PU_FOOD, {30, 1, 40}, 0},
     {PU_ARMOR, {-291, 1, -62}, 0},

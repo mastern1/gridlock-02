@@ -7,4 +7,4 @@
 #include "render/environment.h"
 #include "vehicles/vehicle.h"
 
-const std::vector<VehS> &farTraffic(const Snap &s, const View &v);
+const std::vector<VehS> &farTraffic(const Snap &s, const View &v);  // vehicles that are not in the pool: distant traffic and parked cars

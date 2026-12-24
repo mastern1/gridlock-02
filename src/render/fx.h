@@ -105,8 +105,8 @@ struct Fx {
     mark(a, b, w, k, surf, 0);
   }  // tyre mark from a to b on the ground, k 0..1 darkness; joins onto the one that ended at a
 
-  // ---- contact shadows: the dark right under a thing that stands on the ground, whatever the light. Filled while people and vehicles are drawn, emptied by
-  // emitQuads ----
+  // ---- contact shadows ----
+  // The dark right under a thing that stands on the ground, whatever the light. Filled while people and vehicles are drawn, emptied by emitQuads.
   struct Shade {
     vec3 c, a, b;
     float rim, k;

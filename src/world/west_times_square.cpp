@@ -675,7 +675,7 @@ void Kit::westLive(MB &b, vec3 eye) {
   if (gEnv.lamps() && wGlowMesh.n) R.inst(&wGlowMesh, mTrans({WE_X, CURB, WE_Z}));
 }
 
-// ---- 34th Street: the store on Herald Square, the arena, the post office, the Empire State; and the bus terminal ----
+// ---- the tall tower on 34th Street; the rest of that street is in west_34th.cpp ----
 const std::vector<Kit::WStage> &Kit::empireStages() {
   static const std::vector<WStage> s = {
       {61, 25, 0, 23.8f},         {51, 20.5f, 23.8f, 78.2f}, {44, 20.5f, 78.2f, 91.8f}, {36.5f, 20.5f, 91.8f, 112.2f}, {28.5f, 17.5f, 112.2f, 265.2f},

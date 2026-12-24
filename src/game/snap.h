@@ -46,13 +46,14 @@ struct NpcS {
   float petYaw = 0, petPh = 0;
   int16_t item = 0;
 };  // id: which person (stable while they exist), -1 empty. pose: PoseKind, a and b its parameters. look: index into gWardrobe. hold, kit: what the hands do
-    // and carry (HD_ and KT_ in 50c_hands.inc). pet: the dog on the leash
+    // and carry (HD_ and KT_ in life/people_art.h). pet: the dog on the leash
 struct FarS {
   int16_t link = -1, look = 0, id = 0;
   int8_t lat = 0;
   uint8_t kit = 0;
   float s = 0;
-};  // somebody too far off to matter: s metres along a link of life.net, lat sixteenths of a metre to the right. kit: KT_ and FG_ bits in 50h_far.inc
+};  // somebody too far off to matter: s metres along a link of life.net, lat sixteenths of a metre to the right. kit: KT_ and FG_ bits, see life/people_art.h
+    // and life/life.h
 struct BirdS {
   vec3 p;
   float yaw = 0, flap = 0, fly = 0, peck = 0;

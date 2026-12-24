@@ -1,4 +1,7 @@
 // Title, pause menu, options, controls and credits.
+//
+// The title over a flight through the city, the pause menu with its pages, the options and the count of what the player has been up to. Everything works from
+// the keyboard and with the mouse.
 #pragma once
 
 #include <cstdint>

@@ -13,7 +13,7 @@
 
 // Joints of someone riding o. effort 0..1 leans the rider into it: pedalling hard, tucking down.
 Skel bikeSkel(const VehS &o, const Look &L, float effort);
-// Joints of whoever drives or rides o; passengerSkel for anyone else on board.
+// Joints of whoever drives or rides o.
 inline Skel riderSkel(const VehS &o, const Look &L, float effort) { return VEH[o.kind].cls == VC_CAR ? driverSkel(o) : bikeSkel(o, L, effort); }
 
 // ---- helmets, and the riders of traffic --------------------------------------

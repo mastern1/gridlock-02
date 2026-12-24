@@ -1,4 +1,6 @@
 // Painting with a pen, on Cairo: typefaces (read with FreeType), the Canvas and Paint, the brush of all sign painters.
+//
+// Cairo paints every shop sign, poster and tag into one atlas at start-up, and bakes the HUD typefaces. FreeType only reads the shapes of letters.
 #pragma once
 
 #include <cairo.h>

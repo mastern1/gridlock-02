@@ -11,12 +11,12 @@
 #include "skate/skater.h"
 #include "vehicles/vehicle.h"
 
-void bikeNote(const char *s);
-void bikeCue(int ev);
-void bikeTrick(const std::string &name, float pts, bool fresh = true);
-bool bikeAgain(int rail);  // the same edge twice in one combo
-void bikeDown();           // back on the ground after a small drop: nothing gained, but the tape knows
-void bikeHold(float ptsPerSec, float dt);
+void bikeNote(const char *s);  // a small message that scores nothing
+void bikeCue(int ev);          // marks the replay: 0 take-off, 1 trick, 2 grind or wheelie, 3 landing, 5 end of a grind. See TrickRec
+void bikeTrick(const std::string &name, float pts, bool fresh = true);  // adds a trick to the running combo; one that is not fresh adds no multiplier
+bool bikeAgain(int rail);                                               // the same edge twice in one combo
+void bikeDown();                                                        // back on the ground after a small drop: nothing gained, but the tape knows
+void bikeHold(float ptsPerSec, float dt);                               // keeps the combo alive and growing: wheelies, grinds, burnouts
 void bikeLand(bool clean);
 void bikeBail(const char *why);
 void stuntStep(float dt);

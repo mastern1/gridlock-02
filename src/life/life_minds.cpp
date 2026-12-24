@@ -383,6 +383,7 @@ void Life::heel(Npc &n, float dt) {
 }
 
 // What goes on with one person in this tick: how he stands to the player, and then what his mind asks of his body.
+// The parts unpack it by position (auto &[...] = now): do not reorder; a new member goes last, and into every one of those lists.
 struct Life::Now {
   const vec3 to, at0;  // to: from the player to him
   const float d, dy;

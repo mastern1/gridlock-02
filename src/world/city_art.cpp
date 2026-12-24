@@ -13,7 +13,6 @@
 #include "paint/canvas.h"
 #include "world/kit.h"
 
-// ---- city blocks: streets, sidewalks, lots, buildings --------------------
 // ---- printed matter for the wider city: shop fascias, marquees, street names, road markings ----
 const std::vector<Kit::Fascia> &Kit::fascias() {
   static const std::vector<Fascia> f = {{'d', "MIKE & TONY'S DELI", "HEROS * SALADS * COLD BEER", 0x0d5c36, 0xffffff, 0xf5c518, 0, 0},

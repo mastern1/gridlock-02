@@ -1,4 +1,8 @@
 // The map: street grid, bridge, ramps, New Jersey, the height of the land. Positions are in metres, x east, z south, y up.
+//
+// Midtown on its real grid: 34th to 60th Street, 12th Avenue to 1st, with Broadway cutting across it, the Hudson, the bridge and the Palisades. x runs east,
+// z runs south, y up, metres. 47th Street is z = 0. This folder holds the numbers everything else agrees on: where roads, lanes, signals, blocks, land and
+// water are. No geometry is made here.
 #pragma once
 
 #include <cmath>

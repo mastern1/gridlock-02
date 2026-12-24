@@ -18,7 +18,7 @@
 
 // ---- the game's side of the sound --------------------------------------------
 // Runs on the main thread. Every sound the simulation asks for is written into a diary with its time and place; once a picture the new entries are placed
-// around the camera and handed to the mixer (45h_ears). A replay reads the same entries again at its own pace.
+// around the camera and handed to the mixer (audio/ears). A replay reads the same entries again at its own pace.
 struct Audio : Mixer {
   enum Where { AT_HERO, AT_PLACE, AT_SCREEN };
   struct Note {

@@ -1,5 +1,5 @@
 // The city is cut into tiles. Worker threads build a tile's mesh, solids, grindable edges and props with a Kit.
-// The methods are spread over the kit_*, city_*, west_*, east_*, jersey_* files, central_park.cpp, bridge.cpp and waterfront.cpp.
+// The methods are spread over the kit_*, city_*, west_*, east_*, jersey_* files, central_park.cpp, park_places.cpp, bridge.cpp and waterfront.cpp.
 #pragma once
 
 #include <cmath>
@@ -51,7 +51,6 @@ struct Kit {
   // A fixture that can be hit: drawn as an instance of its prototype. y is the ground it stands on.
   void prop(int kind, vec3 p, float yaw = 0);
 
-  // ---- street furniture (local frame: +x forward, +z right, y up) ----
   // ---- shape helpers ----
   using Fuv = std::function<vec3(float, float)>;
   // Smooth surface sampled from f(u,v) over the unit square, normals from finite differences; r maps u,v to texture space.
@@ -102,6 +101,7 @@ struct Kit {
   static void paintBanners(Sheet &A);       // sides of van and truck, banners across the street
   static void paintLabels(Sheet &A);        // small lettering on mailbox, subway, carts, cars, meters
 
+  // ---- street furniture (local frame: +x forward, +z right, y up) ----
   void lamp(float x, float z, float yaw);
   void hydrant(float x, float z, float yaw);
   void mailbox(float x, float z, float yaw);
@@ -168,7 +168,8 @@ struct Kit {
     sign({c.x - (r.x + u.x) * .5f, c.y + y, c.z - (r.z + u.z) * .5f}, r, u, uv, 0, {.92f, .92f, .92f});
   }
 
-  // ---- vehicles ----  Parked and moving ones share these meshes. Local +x is the nose; origin on the ground.
+  // ---- vehicles that are scenery ----  Only box trucks are used, at a pier; the vehicles of the game are in vehicles/. Local +x is the nose; origin on the
+  // ground.
   struct CarSpec {
     std::vector<vec2> top, wid;
     float y0, wf, wr, r, ra, belt, zb, roof, zr, a0, a1, c0, c1, bulge, crown;
@@ -478,8 +479,8 @@ struct Kit {
   void pocket(const Lot &l);
   void parkingLot(const Lot &l, int salt);
   static std::vector<Spot> stalls(const Lot &l);  // two rows of cars nose to the side walls
-  // Steel frame going up behind a plywood fence, with a tower crane.
   static Finish yelRail() { return S(0xe0a818, M_METAL, .5f); }
+  // Steel frame going up behind a plywood fence, with a tower crane.
   void site(const Lot &l);
   // ---- the layout of every sidewalk: driveways, stops, posts, trees, parking ----
   enum { IT_SUBWAY = PR_COUNT, IT_VENT, IT_STEAM };
@@ -505,7 +506,7 @@ struct Kit {
   void roads(float x0, float x1, float z0, float z1);
   void median(vec3 c, float hl, float w);  // Park Avenue's planted strip
   // ---- the block party's own block: what surrounds the old street, and how it looks from far away ----
-  // Buildings of 33_block as lots, so that the far version has the same outlines and colours.
+  // The buildings of kit_oldblock.cpp as lots, so that the far version has the same outlines and colours.
   static std::vector<Lot> skateOld(int n);
   // The rest of the two blocks: a row on 48th Street, thin fronts on 46th against the backs of the plaza's buildings, and the avenue corners.
   static std::vector<Lot> skateLots(int n);
@@ -536,11 +537,10 @@ struct Kit {
   void edge(bool north, int i, float x0, float x1, float z0, float z1);
   void edgeNear(bool north, int i, float x0, float x1, float z0, float z1) { edge(north, i, x0, x1, z0, z1); }
   void edgeFar(bool north, int i, float x0, float x1, float z0, float z1);
-  // ---- landmarks and the park ----------------------------------------------
-  // Return true when a block is one of ours, false to leave it to the ordinary city builder.
-  // ---- the west side: Times Square and its theatres, Herald Square, the arena, the post office, the bus terminal, the Empire State, Bryant Park and the
-  // library, the convention center ---- Every builder makes the near and the far version from the same numbers, so the swap between them cannot be seen; `nr`
-  // adds solids, ledges, props and relief.
+  // ---- the west side ----
+  // Times Square and its theatres, Herald Square, the arena, the post office, the bus terminal, the Empire State, Bryant Park and the library, the
+  // convention center. Every builder makes the near and the far version from the same numbers, so the swap between them cannot be seen; `nr` adds solids,
+  // ledges, props and relief.
   struct WWall {
     vec3 o, r, n;
     float w;
@@ -700,6 +700,7 @@ struct Kit {
   void convention(const Block &b, bool nr);
   bool westNear(const Block &b) { return west(b, true); }
   bool westFar(const Block &b) { return west(b, false); }
+  // Returns true when a block is one of ours, false to leave it to the ordinary city builder. block() of the east side does the same.
   bool west(const Block &b, bool nr);
   // ---- the East Side landmarks and Central Park ----------------------------
   // Every landmark is one function that draws both versions. `nr` (near) adds relief, street-level detail, props and solids; outline, heights and colours are
@@ -1210,12 +1211,12 @@ struct Kit {
   void yard(const Rect &t, bool fine);
   void lowBank(const Rect &t, bool fine);
   void boxcar(vec3 p, unsigned c, int name);
-  // Everything past the edge of play: more plateau, refinery flares, ridge lines, the far shores up and down the river. One call for the whole map.
   // A house of the towns nobody can reach: four walls, a pitched roof.
   void gabled(MB &m, Rng &r, vec3 p);
   // The Jersey side ends at a highway noise wall: concrete panels between posts that step with the ground, creeper and paint on some of them. The two roads
   // that meet it are closed off.
   void noiseWall(const Rect &t, bool fine);
+  // Everything past the edge of play: more plateau, refinery flares, ridge lines, the far shores up and down the river. One call for the whole map.
   void horizon();
 
   // ---- the East River front ----

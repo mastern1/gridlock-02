@@ -1,4 +1,7 @@
 // Everything on the screen while playing.
+//
+// Everything over the picture while the game runs. Crate stencil for figures and titles, marker pen for tricks, road-sign letters for places, taxi yellow for
+// what matters. Each corner lays itself out from top to bottom or bottom to top, so nothing lands on anything else.
 #pragma once
 
 #include <cstdint>

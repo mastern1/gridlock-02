@@ -1,4 +1,8 @@
 // Saved progress.
+//
+// What a player would hate to lose, in one small text file a person can read. The text is put together between two pictures, which takes microseconds, and a
+// thread of its own takes it to the disk: first under another name, then moved into place, so that there is always a whole one. Whatever a file says, every
+// number is brought back into its range on the way in, and what makes no sense is left out.
 #pragma once
 
 #include <array>
@@ -109,7 +113,7 @@ struct Saves {
   void keep(SaveData &d) const;
   void options() const;
   void apply(const SaveData &d);
-  std::array<long, 10> marks() const;  // 83_progress.inc, once the menus are known
+  std::array<long, 10> marks() const;
   void resume();
   void anew();
   void start(bool o);

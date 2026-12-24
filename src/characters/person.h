@@ -1,4 +1,7 @@
 // The skeleton, what somebody looks like and how a person is drawn.
+//
+// A person is 23 joint positions. The same representation is posed by the animator, simulated by the bail ragdoll, recorded for replays and skinned every
+// frame, so all of those blend freely.
 #pragma once
 
 #include "core/math.h"

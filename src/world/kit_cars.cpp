@@ -1,4 +1,4 @@
-// Kit: parked cars.
+// Kit: box trucks that are scenery. The vehicles of the game are in vehicles/.
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include "world/kit.h"
 #include "world/world_types.h"
 
-// ---- vehicles ----  Parked and moving ones share these meshes. Local +x is the nose; origin on the ground.
+// ---- vehicles that are scenery ----  Local +x is the nose; origin on the ground.
 const Kit::CarSpec &Kit::carSpec(int kind) {
   static const CarSpec sedan{
       {{-2.64f, .80f}, {-2.60f, .90f}, {-2.45f, .965f}, {-1.7f, .985f}, {0, .97f}, {1.0f, .965f}, {1.9f, .905f}, {2.35f, .85f}, {2.55f, .79f}, {2.64f, .70f}},

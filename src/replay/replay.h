@@ -1,4 +1,7 @@
-// Plays them again, seen through cameras that choose their own places.
+// The replay: plays the recording again, seen through cameras that choose their own places.
+//
+// Every simulation tick is recorded. Z turns the last trick into a short edit: the run is split into beats, each beat gets the clearest of many planned
+// camera moves, and time ramps in and out of slow motion.
 #pragma once
 
 #include <algorithm>

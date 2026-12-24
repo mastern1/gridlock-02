@@ -1,4 +1,7 @@
 // Lettering and flat drawing for menus and the HUD, sharp at any size.
+//
+// Everything flat is drawn with this: lettering, icons, plates, brush strokes. Glyphs and icons are kept as distance fields and shapes are worked out per
+// pixel, so edges stay sharp at any window size. Units are those of a canvas 720 high.
 #pragma once
 
 #include <algorithm>
@@ -153,7 +156,7 @@ struct Ink {
 
   // ---- small parts used everywhere ----
   char label[27] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  std::string mark(std::string k) const;  // label: what the letter keys of this keyboard have printed on them (90_main asks the system)
+  std::string mark(std::string k) const;  // label: what the letter keys of this keyboard have printed on them (set by Window::labels)
   float keyW(const std::string &k, float s) const { return std::max(s * 1.72f, width(FN_CAPS, s, mark(k)) + s * .95f); }
   float key(float x, float y, const std::string &k, float s = 13, unsigned face = PAPER);  // a keycap; returns its width
   float keysW(const std::string &l, float s) const;

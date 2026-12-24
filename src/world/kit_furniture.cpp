@@ -1,4 +1,4 @@
-// Kit: the signs on street furniture, the furniture itself and the block party.
+// Kit: the signs on street furniture, and the furniture itself.
 
 #include <algorithm>
 #include <cmath>

@@ -1,4 +1,7 @@
 // The player off the board: walking, swimming, fighting, getting into cars and driving them.
+//
+// On foot, in the water, climbing, fighting, getting into and out of things, being knocked over. Owns every mode except skating itself, and every change from
+// one mode to another.
 #pragma once
 
 #include <algorithm>

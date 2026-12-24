@@ -1,4 +1,7 @@
 // The radar and the big city map, with the way to the goal.
+//
+// One drawing of the whole city as soft-edged polygons, built once from gMap, turned and scaled on the GPU. The radar is a round window onto it, the big map
+// the same drawing with names, a legend and a pin.
 #pragma once
 
 #include <algorithm>

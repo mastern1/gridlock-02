@@ -1,4 +1,6 @@
 // Police, helicopter, gangsters and everybody else who is armed.
+//
+// Wanted stars, officers on foot and in cars, roadblocks, a helicopter, and the gangsters that missions call in.
 #pragma once
 
 #include <algorithm>
@@ -161,9 +163,8 @@ inline Police police;
 Look thugLook(Rng &r, int gang = 0);
 // Lott's men: helmet, reflective vest, big yellow boots.
 Look bootLook(Rng &r);
-void lawHit(int i, vec3 at, vec3 dv, float dmg);
-// ---- police and gangsters: how they act (what they are is in 53_police.inc) ----
-float pilotRisk(int slot, vec3 &p, vec3 &v);
+void lawHit(int i, vec3 at, vec3 dv, float dmg);  // an officer or gangster is struck
+float pilotRisk(int slot, vec3 &p, vec3 &v);      // person number slot for drivers to watch out for; returns his radius, 0 when there is nobody
 inline vec3 slower(vec3 v, float most) {
   float l = len(v);
   return l > most ? v * (most / l) : v;

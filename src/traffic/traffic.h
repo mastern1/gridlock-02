@@ -1,4 +1,6 @@
 // The cars on the road and the drivers in them.
+//
+// Who is on the road, where they appear and which of them are real cars. How they drive is in traffic_drivers.cpp, what is drawn in traffic_draw.cpp.
 #pragma once
 
 #include <cstdint>
@@ -14,7 +16,7 @@
 // Everybody who drives in the neighbourhood is an Agent that follows the lanes of gMap. The ones close to the player also hold a slot in `cars`, on rails, so
 // that they can be hit, stolen and heard; the rest exist only here and are handed to the vehicle renderer as extra VehS, so a car looks the same on both sides
 // of that border and the streets stay full as far as one can see. Parked cars work the same way: every legal space has its car for good, and only the nearest
-// ones are real. The code is in 73_traffic.inc.
+// ones are real.
 struct Traffic {
   static const int AG = 560, KEEP = 14,
                    FAR_N = 30 * 29;  // agents; slots of `cars` left to others; far records kept, 30 a second for as long as a replay can reach back
@@ -52,7 +54,7 @@ struct Traffic {
     vec3 fear;  // at: tick of the last move    // ticket: order of entering the junction; run: going through on this yellow; late: the brakes are on
     float cd[3] = {};
     char why = 0;  // why: what the junction in front makes him wait for: l the light, x no room beyond it, c somebody crossing, y right of way (for tests).
-                   // held: distance to the car ahead, the junction, anything else (for tests)
+                   // cd: distance to the car ahead, the junction, anything else
   };
   struct Ob {
     vec3 p, f, v;

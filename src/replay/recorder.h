@@ -1,4 +1,4 @@
-// Remembers the last seconds.
+// Records the last thirty seconds of play for the replays.
 #pragma once
 
 #include <algorithm>

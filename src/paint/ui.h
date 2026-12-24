@@ -1,4 +1,4 @@
-// Text and simple shapes on the screen.
+// Simple text and shapes on the screen: cross hairs, billboard lettering. The menus and the HUD are drawn with ui/ink.
 #pragma once
 
 #include <string>

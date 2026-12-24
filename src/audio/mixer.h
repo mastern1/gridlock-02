@@ -1,4 +1,8 @@
 // Mixes everything that can be heard into two channels.
+//
+// Every sound is synthesised by the program. One-shots, voices and the 48-bar boom-bap tape are rendered into memory by worker threads at start-up; engines,
+// tyres, sirens, wheels, grinds, water, weather and the city are generated live in the callback of the sound device, which never locks, allocates or does
+// unbounded work. The radio stations are played by a small studio on a thread of its own, a bar ahead of what is heard.
 #pragma once
 
 #include <SDL3/SDL.h>
@@ -54,7 +58,7 @@ struct Radio {
   void read(float *l, float *r, int n, float step);
 };
 // ---- everything the ear needs to know ----------------------------------------
-// Filled once a picture from the Snap on screen (45g_ears) and handed to the audio thread whole.
+// Filled once a picture from the Snap on screen (audio/ears) and handed to the audio thread whole.
 struct Scene {
   // on the board: speed over the ground, which ground, grinding, flying
   float roll = 0, grind = 0, grindMetal = 1, air = 0;

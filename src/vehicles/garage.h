@@ -71,6 +71,6 @@ struct Garage {
   void people(float dt);
   void explode(int i, int by = -1);
   void hurt(int i, vec3 p, vec3 dir, float amount, int by = -1);
-  void draw(const Snap &s, const View &v);  // below, once Snap is known
+  void draw(const Snap &s, const View &v);  // in characters/riders.cpp
 };
 inline Garage cars;

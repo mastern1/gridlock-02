@@ -1,4 +1,4 @@
-// Limp bodies, and rays that meet vehicles.
+// Limp bodies, rays that meet vehicles, and the pose of everybody in a Snap (npcSkel).
 #pragma once
 
 #include <cmath>
