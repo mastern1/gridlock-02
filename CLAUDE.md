@@ -35,8 +35,9 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 
 ## Build, run, test
 
-- Build: `cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON && ninja -C build` (packages: README.md; clang, not gcc). Ubuntu
-  24.04, which the cloud machines run, has no SDL3: build it first, see the first entry of error.md.
+- Build: `cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON && ninja -C build` (packages: README.md; clang, not gcc). The
+  cloud environment "gridlock-02" sets up its machines by itself; on any other Ubuntu 24.04 build SDL3 first, see the
+  first entry of error.md.
 - Play: `./build/gridlock`. Save file: `~/.local/share/gridlock-02/save.txt`.
 - Test without a window: `./build/harness --out DIR [--size 480x270] [--no-draw] SCENE...` saves a picture and
   prints a hash of the whole world per scene. `--monkey SECONDS --seed N` plays at random, `--jobs` plays every stage

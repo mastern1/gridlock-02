@@ -9,6 +9,8 @@
 - README tried word for word on a real Fedora 45 (Docker image, Clang 23.1.8, SDL 3.4.22, Mesa 26.3.2): all packages exist,
   both branches build without warnings, the program plays on Fedora's Wayland and X11 (virtual screens).
 - Not testable here: real graphics chip and its speed, screens above 60 Hz, sound by ear, feel, GNOME itself.
+- The user's cloud environment "gridlock-02" installs the tools and SDL3 at the start of a session (script tested on an empty
+  Ubuntu 24.04, not yet by a real new session) and may reach dl.fedoraproject.org.
 - For the user to decide: a grind on the BMX does not count for the second stage of the first job, although the original
   code looks as if it should (`Missions::blockParty`, `story.cpp`). Left as in the original.
 - **Next step:** what the user reports from playing.
