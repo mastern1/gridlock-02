@@ -5,6 +5,22 @@
 //
 // Without scene names all of them are played, always in the same order. --monkey plays nothing but presses keys at random for so many seconds of game time, in
 // all vehicles, all over the map and through all the jobs; the same seed presses the same keys. It is there to find crashes, together with the sanitizers.
+#include <SDL3/SDL.h>
+#include <cairo.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <thread>
+#include <vector>
+
 #define GAME_TEST
 #include "../gridlock.cpp"
 

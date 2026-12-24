@@ -3529,13 +3529,15 @@ struct Type {
     float adv = 0, x = 0, y = 0, w = 0, h = 0;
   };  // x, y, w, h: the box around the ink
   Letter g[96];
+  std::vector<float> kern;  // how much closer two letters stand, 95 x 95 of them, or nothing. Only signs use it: the HUD sets its letters one by one
   float cap = .7f;
   const Letter &of(int c) const { return g[c < 32 || c > 126 ? '?' - 32 : c - 32]; }
   float width(const char *s) const {
     float x = 0;
-    for (; *s; s++) x += of((uint8_t)*s).adv;
+    for (; *s; s++) x += of((uint8_t)*s).adv + pair(s);
     return x;
   }
+  float pair(const char *s) const { return kern.empty() || *s < 32 || *s > 126 || s[1] < 32 || s[1] > 126 ? 0 : kern[(*s - 32) * 95 + s[1] - 32]; }
   // Sizes in the game were chosen for the typefaces of a Mac. k makes a stand-in as tall as the one it replaces.
   static float scale(const char *name) {
     static const std::pair<const char *, float> K[] = {{"Anton-Regular", .92f},      {"BarlowCondensed-Black", 1.07f}, {"Cinzel-Bold", .92f},
@@ -3600,6 +3602,15 @@ struct Type {
       FT_Outline_Decompose(&l, &fn, &t);
     }
     cap = g['H' - 32].y + g['H' - 32].h;
+    if (FT_HAS_KERNING(face)) {
+      kern.resize(95 * 95);
+      for (int a = 0; a < 95; a++)
+        for (int b = 0; b < 95; b++) {
+          FT_Vector d;
+          if (!FT_Get_Kerning(face, FT_Get_Char_Index(face, (FT_ULong)a + 32), FT_Get_Char_Index(face, (FT_ULong)b + 32), FT_KERNING_UNSCALED, &d))
+            kern[a * 95 + b] = d.x * k;
+        }
+    }
     FT_Done_Face(face);
   }
   static const Type &get(const char *name) {
@@ -3779,7 +3790,7 @@ struct Paint {  // thin drawing helper around a Canvas, y up, pixels
       for (const char *q = s; *q; q++) {
         const Type::Letter &l = f.of((uint8_t)*q);
         g->letter(l, size, at, -f.cap * size * .5f);
-        at += l.adv * size;
+        at += (l.adv + f.pair(q)) * size;
       }
     };
     if (outline > 0) {
@@ -42134,8 +42145,9 @@ struct Band : Studio {
       K = 38;
       const float beat = S * 4;
       for (int i = 0; i < 4; i++) hit(D_SWISH, i * beat, .25f, i & 1 ? .3f : -.3f, 1, beat);
+      static const int RH[2][4] = {{15, 19, 22, 26}, {17, 20, 23, 26}};
       for (int i = 0; i < 4; i++)
-        rhodes(i * .02f, beat * 3.6f, K + (float)(b & 1 ? (int[]){17, 20, 23, 26} : (int[]){15, 19, 22, 26})[i], .28f, -.3f + i * .2f);
+        rhodes(i * .02f, beat * 3.6f, K + (float)RH[b & 1][i], .28f, -.3f + i * .2f);
       bass(B_UPRIGHT, 0, beat * 3, b & 1 ? 33 : 38, .7f);
     }
     const float d = n * bl;
