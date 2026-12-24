@@ -224,6 +224,16 @@ struct Skater {
   void step(const Input &in);
 
   void animate();  // poses board and body, defined below
+  struct Want;     // the parts of animate(), in their order
+  void poseBoard(Want &now);
+  void bodyTargets(Want &now);
+  void rolling(Want &now);
+  void flying(Want &now);
+  void flipping(Want &now);
+  void grinding(Want &now);
+  void pushFoot(Want &now);
+  void springs(Want &now);
+  void balance(Want &now);
   void write(Snap &s) const;
 };
 inline Skater sk8;
