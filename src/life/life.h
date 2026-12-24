@@ -276,6 +276,16 @@ struct Life {
 
   // Returns true when the player ran into him.
   bool person(int i, float dt, bool bailed);
+  struct Now;  // the parts of person(), in their order
+  void sinkIn(Npc &n, int i, float dt, float d, bool slot_);
+  void decide(Npc &n, int i, float dt, Now &now);
+  void stroll(Npc &n, int i, float dt, Now &now);
+  void busy(Npc &n, int i, Now &now);
+  void chase(Npc &n, float dt, Now &now);
+  void fight(Npc &n, float dt, Now &now);
+  bool meet(Npc &n, int i, bool bailed, Now &now);
+  void move(Npc &n, int i, float dt, Now &now);
+  void poise(Npc &n, int i, float dt, bool bailed, Now &now);
   // No progress for a while: turn round, or give up on what he was heading for.
   void unstick(Npc &n, int i);
   // ---- pigeons ----
