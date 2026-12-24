@@ -1,11 +1,11 @@
 // Plays short scripted scenes without a window and without a clock: every picture advances the game by exactly 1/60 s, so two runs of the same program can be
 // compared. It writes a screenshot per scene, a line of numbers that sums up the state of the world, and what OpenGL complained about.
 //
-//   harness [--out DIR] [--size WxH] [--no-draw] [--parts] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
+//   harness [--out DIR] [--size WxH] [--no-draw] [--parts] [--jobs] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
 //
 // Without scene names all of them are played, always in the same order. --monkey plays nothing but presses keys at random for so many seconds of game time, in
 // all vehicles, all over the map and through all the jobs; the same seed presses the same keys. It is there to find crashes, together with the sanitizers.
-// --parts sums up everything the program makes by itself: sounds, city, signs, vehicles, people.
+// --parts sums up everything the program makes by itself: sounds, city, signs, vehicles, people. --jobs plays every stage of every job for a few seconds.
 #include <SDL3/SDL.h>
 #include <cairo.h>
 #include <sys/stat.h>
@@ -422,6 +422,42 @@ static void monkey(Stage &s, float seconds, int seed) {
   other.off = true;
 }
 
+// Every stage of every job, one after the other, whether the one before is done or not: he is set down in the car it is about and at the goal, and random keys
+// do the rest. The world's hash after each job shows whether the scripts still do the same.
+static void jobs(Stage &s) {
+  Rng r{77};
+  for (int m = 0; m < DEF_N; m++) {
+    s.play({-33, 0, -1}, 0, 10 + (float)m);
+    missions.begin(m, true);
+    for (int st = 0; st < 10; st++) {
+      if (missions.cur != m) missions.begin(m, true);
+      missions.scene.clear();
+      if ((m == 4 || m == 9) && missions.race.gate.empty()) missions.raceStart(m == 4 ? RUN_BIKES : RUN_CARS, 1, 12);
+      missions.next(st);
+      for (int half = 0; half < 4; half++) {
+        s.run(.4f, 0);
+        if (missions.cur != m) break;
+        if (Vehicle *c = missions.veh(half / 2); c && !hero.riding() && r.chance(.8f)) player.enter(missions.car[half / 2].i);
+        if (gDash.goalOn && r.chance(.8f)) {
+          const vec3 to = gDash.goal;
+          W.stream(to, {0, 0, 0}, true);
+          if (hero.riding() && hero.veh >= 0) {
+            cars.v[hero.veh].p = onLand(to) + vec3{0, .5f, 0};
+            cars.v[hero.veh].v = {0, 0, 0};
+          } else
+            player.toFoot(Player::freeNear(onLand(to), to.y + .5f), 0);
+        }
+        for (Key k : {K_UP, K_DOWN, K_LEFT, K_RIGHT, K_FIRE, K_KICK, K_OLLIE, K_OK}) s.hold(k, r.chance(.35f));
+        s.run(r.r(.5f, 2.5f), 0);
+      }
+      hero.hp = 1;
+    }
+    for (int k = 0; k < K_COUNT; k++) s.hold((Key)k, false);
+    printf("job %-2d       stage %d, done %x, world %016llx\n", m, missions.st, missions.done, (unsigned long long)worldHash());
+    if (missions.cur >= 0) missions.fail("test");
+  }
+}
+
 // Fingerprints of everything the program makes at the start or in the background, seen in the scenes or not: every sound, every tile of the city near and far,
 // what lies in the memory of the graphics card (signs, vehicles, props) and a crowd of people dressed at random. One line for each kind of thing; the single
 // ones go to parts.txt, so that two lists show what has changed.
@@ -530,7 +566,7 @@ int main(int argc, char **argv) {
   std::vector<std::string> want;
   const char *sound = nullptr;
   float ape = 0;
-  bool all = false;
+  bool all = false, work = false;
   int seed = 1;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
@@ -546,6 +582,8 @@ int main(int argc, char **argv) {
       seed = atoi(argv[++i]);
     else if (a == "--parts")
       all = true;
+    else if (a == "--jobs")
+      work = true;
     else if (a == "--no-draw")
       s.draw = false;
     else
@@ -577,11 +615,12 @@ int main(int argc, char **argv) {
   if (s.draw) game.warm(s.fb, s.w, s.h, 1);
   printf("started in %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
   for (auto &c : SCENES) {
-    if (((ape > 0 || all) && want.empty()) || (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end())) continue;
+    if (((ape > 0 || all || work) && want.empty()) || (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end())) continue;
     c.play(s);
     s.shot(c.name);
   }
   if (all) parts(s);
+  if (work) jobs(s);
   if (ape > 0) monkey(s, ape, seed);
   if (sound) audio(s, sound);
   printf("%d pictures, %.1f s, OpenGL errors %d\n", s.frames, s.spent, glErrors);

@@ -2,7 +2,7 @@
 # same.sh DIR DIR: did two runs of scenes.sh give the same worlds, pictures, saves and sound? (Sound may differ by one step of 65536: what the compiler
 # works out beforehand is rounded differently from what the program works out.)
 bad=0; n=0
-for t in a b m1 m2 s p; do
+for t in a b m1 m2 s p j; do
   diff <(grep "^part\|world\|audio\|^monkey\|^save\|^exit" "$1/$t.txt") <(grep "^part\|world\|audio\|^monkey\|^save\|^exit" "$2/$t.txt") || { echo "the state differs in $t"; bad=1; }
   grep -q "^exit 0" "$2/$t.txt" || { echo "$t failed"; bad=1; }
 done

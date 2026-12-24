@@ -1,7 +1,7 @@
 #!/bin/bash
 # scenes.sh HARNESS DIR: plays everything the test program can play (one to two minutes) and puts pictures, sound, the save file and the state of the
 # world into DIR. same.sh compares two such folders.
-P=$(realpath "$1"); D=$(realpath -m "$2"); mkdir -p "$D"/{a,b,m1,m2,s,p}
+P=$(realpath "$1"); D=$(realpath -m "$2"); mkdir -p "$D"/{a,b,m1,m2,s,p,j}
 export LP_NUM_THREADS=1 SDL_AUDIO_DRIVER=dummy XDG_DATA_HOME="$D/xdg"
 S="--size 480x270"
 { "$P" --out "$D/a" $S title skate ollie walk drive crash > "$D/a.txt" 2>&1; echo "exit $?" >> "$D/a.txt"; } &
@@ -9,5 +9,6 @@ S="--size 480x270"
 { "$P" --out "$D/m1" --no-draw --monkey 300 --seed 1 > "$D/m1.txt" 2>&1; echo "exit $?" >> "$D/m1.txt"
   "$P" --out "$D/s" --no-draw --audio "$D/s/x.wav" title > "$D/s.txt" 2>&1; echo "exit $?" >> "$D/s.txt"; } &
 { "$P" --out "$D/m2" --no-draw --monkey 300 --seed 2 > "$D/m2.txt" 2>&1; echo "exit $?" >> "$D/m2.txt"
+  "$P" --out "$D/j" --no-draw --jobs > "$D/j.txt" 2>&1; echo "exit $?" >> "$D/j.txt"
   "$P" --out "$D/p" --size 480x270 --parts > "$D/p.txt" 2>&1; echo "exit $?" >> "$D/p.txt"; } &
 wait
