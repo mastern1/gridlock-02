@@ -1,0 +1,100 @@
+From 99036b0af9e1020d91c35b6fa4598efef164841a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 08:47:48 +0000
+Subject: [PATCH 4/7] Break up Kit::East::paint: uprights, pictures, names,
+ notices
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0177L7DFw19HaLdZm5skFYnc
+---
+ src/world/east_kit.cpp | 28 ++++++++++++++++++++++------
+ src/world/kit.h        |  5 +++++
+ 2 files changed, 27 insertions(+), 6 deletions(-)
+
+diff --git a/src/world/east_kit.cpp b/src/world/east_kit.cpp
+index 1a77ba8..e671903 100644
+--- a/src/world/east_kit.cpp
++++ b/src/world/east_kit.cpp
+@@ -699,12 +699,7 @@ void Kit::East::plain(float x0, float x1, float z0, float z1, float h, unsigned
+ }
+ 
+ // ---- printed art: signs, reliefs, clocks, stained glass, flags. Two atlas pages ----
+-void Kit::East::paint() {
+-  auto disc = [](Paint &p, unsigned c, float x, float y, float r, float rx = 1) { p.disc(c, x, y, r * rx, r); };
+-  auto letters = [](Paint &p, const char *s, const char *f, float size, unsigned c, unsigned shade) {
+-    p.text(s, f, size, p.w * .5f + size * .035f, p.h * .5f - size * .035f, shade, p.w * .96f);
+-    p.text(s, f, size, p.w * .5f, p.h * .5f, c, p.w * .96f);
+-  };
++void Kit::East::paintUprights() {
+   tHall = gAtlas.add(200, 980, [](Paint &p) {
+     p.all(0x16161c);
+     p.fill(0x7a1420, 8, 8, p.w - 16, p.h - 16);
+@@ -768,6 +763,10 @@ void Kit::East::paint() {
+     p.fill(0x14100a, 162, 0, 6, p.h);
+     for (float x : {146.f, 184.f}) p.disc(0xc8a050, x, 330, 7);
+   });
++}
++
++void Kit::East::paintPictures() {
++  auto disc = [](Paint &p, unsigned c, float x, float y, float r, float rx = 1) { p.disc(c, x, y, r * rx, r); };
+   tRelief = gAtlas.add(500, 500, [disc](Paint &p) {  // gilded relief: a bearded mason with compasses in a sunburst
+     p.all(0xb8a888);
+     for (int i = 0; i < 24; i++) {
+@@ -881,7 +880,13 @@ void Kit::East::paint() {
+     for (int i = 0; i < 5; i++) p.ring(0xe0c070, 40 + i * 62.f, 408, 25, 5);
+     p.frame(0xc8a050, 5, 8);
+   });
++}
+ 
++void Kit::East::paintNames() {
++  auto letters = [](Paint &p, const char *s, const char *f, float size, unsigned c, unsigned shade) {
++    p.text(s, f, size, p.w * .5f + size * .035f, p.h * .5f - size * .035f, shade, p.w * .96f);
++    p.text(s, f, size, p.w * .5f, p.h * .5f, c, p.w * .96f);
++  };
+   tMarq = gAtlas.add(1300, 140, [](Paint &p) {
+     p.all(0x14141a);
+     p.frame(0xf0b040, 6, 5);
+@@ -988,6 +993,10 @@ void Kit::East::paint() {
+     for (int i = 0; i < 11; i++)
+       for (int j = 0; j < 3; j++) p.disc((i + j) & 1 ? 0xd8a03a : 0xd8d0b8, 15 + i * 30.f, 18 + j * 32.f, 11);
+   });
++}
++
++void Kit::East::paintNotices() {
++  auto disc = [](Paint &p, unsigned c, float x, float y, float r, float rx = 1) { p.disc(c, x, y, r * rx, r); };
+   tBill = gAtlas.add(880, 240, [](Paint &p) {
+     p.all(0xf8f2e0);
+     p.fill(0xd8301f, 0, 236, 880, 4);
+@@ -1036,6 +1045,13 @@ void Kit::East::paint() {
+     });
+ }
+ 
++void Kit::East::paint() {
++  paintUprights();
++  paintPictures();
++  paintNames();
++  paintNotices();
++}
++
+ // ---- shared bits of plaza furniture ----
+ void Kit::East::hoop(vec3 c, vec3 u, vec3 v, float R, float r, int seg) {
+   vec3 w = norm(cross(u, v));
+diff --git a/src/world/kit.h b/src/world/kit.h
+index 31af973..692a342 100644
+--- a/src/world/kit.h
++++ b/src/world/kit.h
+@@ -825,6 +825,11 @@ struct Kit {
+ 
+     // ---- printed art: signs, reliefs, clocks, stained glass, flags. Two atlas pages ----
+     static void paint();
++    // Its parts, in the order their pictures go onto the sheet.
++    static void paintUprights();  // music hall sign, museum banners, tower and church doors
++    static void paintPictures();  // relief, clock, stained glass, mosaic, the ice of the rink, bronze entrance
++    static void paintNames();     // names over doors and on roofs
++    static void paintNotices();   // show bill, map of the park, concert posters, flags
+     // ---- shared bits of plaza furniture ----
+     void hoop(vec3 c, vec3 u, vec3 v, float R, float r, int seg = 28);
+     void umbrella(vec3 p, unsigned c, float r = 1.3f);
+-- 
+2.43.0
+

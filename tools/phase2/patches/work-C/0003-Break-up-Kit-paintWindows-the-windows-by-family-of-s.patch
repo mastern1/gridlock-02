@@ -1,0 +1,864 @@
+From 8e5e66b13d9a0afee6081e4fb95327d6fd22f92f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 08:40:56 +0000
+Subject: [PATCH 3/7] Break up Kit::paintWindows: the windows by family of
+ shops
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0177L7DFw19HaLdZm5skFYnc
+---
+ src/world/kit.h          |   1 +
+ src/world/kit_facade.cpp | 819 ++++++++++++++++++++-------------------
+ 2 files changed, 431 insertions(+), 389 deletions(-)
+
+diff --git a/src/world/kit.h b/src/world/kit.h
+index 15f79d9..31af973 100644
+--- a/src/world/kit.h
++++ b/src/world/kit.h
+@@ -198,6 +198,7 @@ struct Kit {
+   void shops_(Sheet &A);
+   // What each shop puts in its window: goods on a shelf, painted once and hung just inside the glass.
+   void paintWindows(Sheet &A);
++  struct ShopWindow;
+   MB facade(vec3 o, vec3 r, vec3 n);
+ 
+   void windowAt(MB &m, float x, float y, float w, float h, int kind, unsigned trim, int bay, float floorY, Rng &r,
+diff --git a/src/world/kit_facade.cpp b/src/world/kit_facade.cpp
+index d1cc8f3..c535cc9 100644
+--- a/src/world/kit_facade.cpp
++++ b/src/world/kit_facade.cpp
+@@ -63,401 +63,442 @@ void Kit::shops_(Sheet &A) {
+     }));
+ }
+ 
++// The picture of one shop window. Each family of shops paints its own and says so by returning true.
++struct Kit::ShopWindow {
++  Paint &p;
++  Rng r;
++  unsigned hot[8] = {0xd8301f, 0xf5c518, 0x1f5fae, 0x1a7a3c, 0xe5186f, 0xf28a30, 0x7a50e0, 0xf4f0e4};
++  unsigned H() { return hot[r.i(8)]; }
++  const unsigned K = 0x17151a;
++  void shelf(unsigned c, float y = 0) {
++    p.fill(c, 0, y, 480, 12);
++    p.fill(0x00, 0, y, 480, 3, .4f);
++  }
++  void crate(float x, float y, float w, float h, unsigned c) {
++    p.fill(c, x, y, w, h);
++    p.fill(0x0, x, y, w, 4, .35f);
++    p.fill(0xffffff, x, y + h - 3, w, 3, .3f);
++  }
++  void word(const char *t, const char *f, float s, float x, float y, unsigned c, float mw) { p.text(t, f, s, x, y, c, mw, 0, K, 7); }
++  void paint(int k) {
++    if (!food(k) && !media(k) && !services(k)) goods(k);
++  }
++  bool food(int k);      // deli, pizza, take-out, liquor, donuts
++  bool media(int k);     // records, internet, video, pagers, photo, comics
++  bool services(int k);  // laundromat, barber, checks, nails, tattoo
++  void goods(int k);     // skateboards, hardware, toys, sneakers, pawn, fabrics
++};
++
++bool Kit::ShopWindow::food(int k) {
++  switch (k) {
++    case 0:
++      shelf(0x6a4a2c);
++      for (int i = 0; i < 12; i++)
++        for (int j = 0; j < 3 - i % 3; j++) {
++          crate(8 + i * 26.f, 12 + j * 34.f, 22, 32, H());
++          p.fill(0xf4f0e4, 8 + i * 26.f, 22 + j * 34.f, 22, 9);
++        }
++      p.disc(0xd8a860, 400, 46, 64, 26);
++      p.fill(0x7ab040, 340, 44, 120, 9);
++      p.fill(0xd84a3a, 344, 36, 112, 9);
++      p.disc(0xc89850, 400, 28, 62, 14);
++      word("HEROS $4.50", F_MARK, 40, 380, 112, 0xf7e04a, 180);
++      break;
++    case 2:
++      shelf(0xd8d8d8);
++      for (int i = 0; i < 4; i++) {
++        float x = 62 + i * 118.f, y = 34 + (i % 2) * 48;
++        p.fill(0xb8bcc0, x - 6, 12, 12, y - 20);
++        p.disc(0xb0803c, x, y, 54, 15);
++        p.disc(0xf0c050, x, y + 3, 47, 11);
++        for (int j = 0; j < 7; j++) p.disc(0xb83020, x + r.r(-36, 36), y + 3 + r.r(-6, 6), 6, 3);
++      }
++      word("$1.50 A SLICE", F_IMPACT, 50, 240, 158, 0xffe04a, 420);
++      break;
++    case 8:
++      p.fill(0x9aa0a4, 0, 184, 480, 6);
++      for (int i = 0; i < 7; i++) {
++        float x = 32 + i * 40.f;
++        p.line(0x9aa0a4, x, 186, x, 160, 3);
++        p.disc(0x9a4a1c, x, 124, 15, 34);
++        p.disc(0xb8602a, x - 4, 130, 7, 24);
++        p.line(0x8a3e18, x, 160, x + 3, 148, 7);
++      }
++      shelf(0xb3141b);
++      for (int i = 0; i < 6; i++) {
++        float x = 12 + i * 48.f;
++        p.poly(0xf4f0e4, {{x + 5, 12}, {x + 35, 12}, {x + 40, 48}, {x, 48}});
++        p.fill(0xb3141b, x + 12, 22, 16, 14);
++      }
++      p.disc(0xf4f0e4, 400, 52, 34, 40);
++      p.disc(0xf4f0e4, 400, 104, 32, 27);
++      p.poly(0xf4f0e4, {{372, 112}, {374, 142}, {394, 126}});
++      p.poly(0xf4f0e4, {{428, 112}, {426, 142}, {406, 126}});
++      p.disc(K, 389, 106, 4);
++      p.disc(K, 411, 106, 4);
++      p.fill(0xb3141b, 372, 78, 56, 7);
++      p.disc(0xf5c518, 400, 72, 9);
++      p.disc(0xf4f0e4, 438, 122, 11, 24);
++      break;
++    case 14:
++      shelf(0x3a2418);
++      shelf(0x3a2418, 100);
++      for (int j = 0; j < 2; j++)
++        for (int i = 0; i < 17; i++) {
++          float x = 14 + i * 28.f, y = 12 + j * 100.f, h = r.r(38, 52);
++          unsigned c[] = {0x2a5a2c, 0x7a3a14, 0xb8c8c0, 0x4a1018, 0xc88a2a};
++          unsigned q = c[r.i(5)];
++          p.fill(q, x - 9, y, 18, h);
++          p.poly(q, {{x - 9, y + h}, {x + 9, y + h}, {x + 4, y + h + 11}, {x - 4, y + h + 11}});
++          p.fill(q, x - 4, y + h + 9, 8, 18);
++          p.fill(H(), x - 4, y + h + 24, 8, 6);
++          p.fill(0xf0e6cc, x - 9, y + 12, 18, 16);
++        }
++      break;
++    case 15:
++      for (int j = 0; j < 2; j++) {
++        shelf(0xc8ccd0, j * 84.f);
++        for (int i = 0; i < 8; i++) {
++          float x = 34 + i * 59.f, y = 30 + j * 84.f;
++          unsigned c[] = {0xf28ab0, 0x6a3a1c, 0xf4e8c8, 0xe0a050};
++          p.disc(0xf4f0e4, x, y - 14, 28, 6);
++          if ((i + j) % 4 == 3) {
++            p.disc(0xf4e8d8, x, y + 4, 25, 20);
++            p.disc(0xd8306a, x, y + 26, 6);
++          } else {
++            p.disc(0xc88a44, x, y, 24, 17);
++            p.disc(c[(i + j) % 4], x, y + 3, 23, 14);
++            p.disc(0x5a3a20, x, y + 3, 7, 4);
++            for (int q = 0; q < 6; q++) p.fill(H(), x + r.r(-18, 16), y + 3 + r.r(-8, 9), 4, 2);
++          }
++        }
++      }
++      word("HOT COFFEE 60c", F_ROCK, 38, 240, 180, 0xffffff, 420);
++      break;
++    default:
++      return false;
++  }
++  return true;
++}
++
++bool Kit::ShopWindow::media(int k) {
++  switch (k) {
++    case 1:
++      shelf(0x2a2a30);
++      for (int i = 0; i < 6; i++) {
++        float x = 12 + i * 78.f;
++        unsigned c = H();
++        p.disc(K, x + 48, 58, 34);
++        p.disc(H(), x + 48, 58, 11);
++        crate(x, 12, 62, 74, c);
++        p.disc(0xf4f0e4, x + 31, 52, 19);
++        p.fill(K, x + 8, 18, 46, 7);
++      }
++      for (int i = 0; i < 5; i++) {
++        p.disc(K, 60 + i * 90.f, 146, 36);
++        p.ring(0x4a4a52, 60 + i * 90.f, 146, 26, 2);
++        p.disc(H(), 60 + i * 90.f, 146, 12);
++      }
++      break;
++    case 3:
++      shelf(0x3a3a44);
++      for (int i = 0; i < 5; i++) {
++        float x = 10 + i * 94.f;
++        crate(x, 30, 78, 66, 0xd8d0b8);
++        p.fill(0x143a6a, x + 8, 42, 62, 46);
++        p.fill(0x7ad0f0, x + 12, 70, 40, 5);
++        p.fill(0x7ad0f0, x + 12, 58, 52, 4);
++        p.fill(0xc8c0a8, x + 14, 12, 50, 18);
++      }
++      word("56K = OLD NEWS   DSL HERE", F_COND, 40, 240, 148, 0x60ff90, 450);
++      break;
++    case 4:
++      shelf(0x26264a);
++      for (int i = 0; i < 15; i++) {
++        crate(8 + i * 31.f, 12, 27, 48, H());
++        p.fill(0xf4f0e4, 12 + i * 31.f, 22, 19, 9);
++      }
++      for (int i = 0; i < 6; i++) {
++        unsigned c = H();
++        crate(14 + i * 78.f, 72, 60, 88, c);
++        star(p, 0xffe9a8, 44 + i * 78.f, 124, 20, 5 + i % 3);
++        p.fill(K, 20 + i * 78.f, 82, 48, 12);
++      }
++      word("NEW RELEASES", F_IMPACT, 34, 240, 180, 0xffe04a, 440);
++      break;
++    case 6:
++      shelf(0x1f3f9a);
++      for (int i = 0; i < 11; i++) {
++        float x = 12 + i * 42.f;
++        crate(x, 14, 24, 56, i & 1 ? 0x2a2c34 : 0xa8b0b8);
++        p.fill(0x9ad0a0, x + 4, 44, 16, 18);
++        for (int j = 0; j < 9; j++) p.fill(0xf4f0e4, x + 4 + (j % 3) * 6, 20 + (j / 3) * 7.f, 4, 4);
++        p.line(K, x + 20, 70, x + 20, 84, 4);
++      }
++      for (int i = 0; i < 7; i++) {
++        crate(16 + i * 66.f, 100, 46, 28, 0x24262c);
++        p.fill(0xa8c890, 22 + i * 66.f, 112, 26, 11);
++      }
++      word("FREE BEEPER W/ PLAN", F_IMPACT, 42, 240, 164, 0xffffff, 440);
++      break;
++    case 9:
++      shelf(0x2a2a2a);
++      for (int i = 0; i < 9; i++) {
++        crate(10 + i * 34.f, 12, 28, 34, i & 1 ? 0xf5c518 : 0x1a7a3c);
++        p.fill(0xd8301f, 10 + i * 34.f, 24, 28, 9);
++      }
++      for (int i = 0; i < 5; i++) {
++        crate(12 + i * 62.f, 60, 52, 66, 0x5a3a22);
++        p.fill(0x9ac8e0, 18 + i * 62.f, 66, 40, 54);
++        p.disc(0xe0b088, 38 + i * 62.f, 98, 11);
++        p.fill(H(), 26 + i * 62.f, 66, 24, 20);
++      }
++      crate(340, 20, 124, 76, 0x24262a);
++      p.disc(0x8a9096, 402, 56, 32);
++      p.disc(0x18283a, 402, 56, 23);
++      p.disc(0x6a90b0, 394, 64, 7);
++      p.fill(0x24262a, 372, 96, 50, 16);
++      word("2 FOR 1 PRINTS", F_HELV, 38, 240, 160, 0xffffff, 440);
++      break;
++    case 19:
++      for (int j = 0; j < 2; j++) {
++        shelf(0x26264a, j * 98.f);
++        for (int i = 0; i < 8; i++) {
++          float x = 8 + i * 59.f, y = 12 + j * 98.f;
++          crate(x, y, 50, 74, H());
++          star(p, 0xffe04a, x + 25, y + 32, 22, 8, .6f);
++          p.fill(0xf4f0e4, x + 3, y + 58, 44, 12);
++          p.fill(0xd8301f, x + 7, y + 61, 36, 6);
++          p.disc(K, x + 25, y + 32, 9, 12);
++        }
++      }
++      break;
++    default:
++      return false;
++  }
++  return true;
++}
++
++bool Kit::ShopWindow::services(int k) {
++  switch (k) {
++    case 7:
++      for (int i = 0; i < 6; i++) {
++        float x = 4 + i * 79.f;
++        crate(x, 0, 74, 104, 0xe8ecee);
++        p.disc(0x9aa4aa, x + 37, 46, 30);
++        p.disc(0x3a5a70, x + 37, 46, 23);
++        p.disc(H(), x + 31, 38, 12, 8);
++        p.disc(H(), x + 44, 42, 9, 7);
++        p.fill(0x6a747a, x + 8, 88, 58, 9);
++      }
++      word("WASH $1.25   DRY 25c", F_ROCK, 38, 240, 150, 0xffffff, 440);
++      break;
++    case 12:
++      for (float x : {24.f, 456.f}) {
++        p.fill(0xf4f0e4, x - 14, 10, 28, 150);
++        p.g->save();
++        p.g->clip(x - 14, 10, 28, 150);
++        for (int i = -2; i < 9; i++) {
++          p.line(i & 1 ? 0xc21d1d : 0x1f3f9a, x - 20, i * 22.f, x + 20, i * 22.f + 28, 8);
++        }
++        p.g->restore();
++        p.disc(0xc8ccd0, x, 164, 17, 11);
++        p.disc(0xc8ccd0, x, 8, 17, 8);
++      }
++      for (int i = 0; i < 5; i++) {
++        float x = 90 + i * 74.f;
++        crate(x - 28, 76, 56, 72, 0xe8d8b8);
++        p.disc(0x8a5a3a, x, 104, 15, 20);
++        p.disc(K, x, 122, 17, 11);
++        if (i & 1) p.fill(K, x - 17, 112, 34, 8);
++      }
++      word("FADES $8   SHAPE UP $5", F_COND, 42, 240, 38, 0xffffff, 370);
++      break;
++    case 13:
++      p.fill(0x1a7a3c, 0, 0, 480, 200);
++      p.frame(0xf5c518, 8, 6);
++      p.text("CHECKS CASHED", F_IMPACT, 60, 240, 150, 0xffffff, 430);
++      p.text("1.4%  OPEN LATE", F_IMPACT, 48, 240, 94, 0xf5c518, 430);
++      p.text("LOTTO * BUS PASS * PHONE CARDS", F_COND, 30, 240, 40, 0xffffff, 430);
++      break;
++    case 18:
++      shelf(0xf7b8d0);
++      for (int i = 0; i < 15; i++) {
++        float x = 18 + i * 32.f;
++        unsigned c = i % 3 == 0 ? 0xd8306a : i % 3 == 1 ? 0xb3141b : 0xe07ad0;
++        p.fill(c, x - 9, 12, 18, 24);
++        p.fill(K, x - 5, 36, 10, 26);
++      }
++      p.disc(0xe8b890, 240, 96, 60, 24);
++      for (int i = 0; i < 4; i++) {
++        p.line(0xe8b890, 280, 88 + i * 11.f, 366, 84 + i * 17.f, 13);
++        p.disc(0xd8306a, 370, 84 + i * 17.f, 12, 6);
++      }
++      p.fill(0xe8b890, 60, 82, 140, 30);
++      word("MANI PEDI $17", F_BRUSH, 52, 170, 164, 0xffffff, 300);
++      break;
++    case 20:
++      for (int i = 0; i < 6; i++) {
++        float x = 8 + i * 79.f;
++        crate(x, 24 + (i & 1) * 14.f, 70, 140, 0xf4ead0);
++        float cx = x + 35, cy = 124 + (i & 1) * 14.f;
++        unsigned red = 0xc21d1d, ink = 0x1f3a5a;
++        if (i % 3 == 0) {
++          p.disc(red, cx - 11, cy, 14);
++          p.disc(red, cx + 11, cy, 14);
++          p.poly(red, {{cx - 24, cy - 4}, {cx + 24, cy - 4}, {cx, cy - 34}});
++          p.fill(0xf5c518, cx - 30, cy - 16, 60, 11);
++          p.text("MOM", F_ROCK, 11, cx, cy - 10, K, 50);
++        } else if (i % 3 == 1) {
++          p.disc(0xf4f0e4, cx, cy - 6, 25, 24);
++          p.ring(K, cx, cy - 6, 25, 3);
++          p.disc(K, cx - 9, cy - 4, 7);
++          p.disc(K, cx + 9, cy - 4, 7);
++          p.fill(K, cx - 14, cy - 30, 28, 5);
++          p.fill(0xf4f0e4, cx - 13, cy - 36, 26, 10);
++        } else {
++          p.poly(ink, {{cx - 6, cy + 24}, {cx + 6, cy + 24}, {cx, cy - 40}});
++          p.fill(0xf5c518, cx - 18, cy + 18, 36, 7);
++          p.fill(red, cx - 5, cy + 24, 10, 16);
++        }
++        star(p, ink, cx - 16, cy - 64, 11);
++        star(p, red, cx + 16, cy - 64, 11, 4, .3f);
++      }
++      word("WALK-INS WELCOME", F_COPPER, 24, 240, 186, 0xff3030, 440);
++      break;
++    default:
++      return false;
++  }
++  return true;
++}
++
++void Kit::ShopWindow::goods(int k) {
++  switch (k) {
++    case 5:
++      shelf(0x4a3a2c);
++      for (int i = 0; i < 11; i++) {
++        float x = 26 + i * 28.f;
++        unsigned c = H();
++        p.disc(c, x, 176, 11);
++        p.disc(c, x, 84, 11);
++        p.fill(c, x - 11, 84, 22, 92);
++        p.fill(H(), x - 11, 114, 22, 26);
++        star(p, K, x, 152, 7);
++        for (float y : {96.f, 164.f}) p.disc(0xe8e4dc, x, y, 2);
++      }
++      for (int i = 0; i < 4; i++) {
++        float x = 340 + (i % 2) * 70.f, y = 12 + (i / 2) * 56.f;
++        unsigned c = H();
++        p.poly(c, {{x, y}, {x + 58, y}, {x + 56, y + 14}, {x + 30, y + 20}, {x + 18, y + 34}, {x, y + 32}});
++        p.fill(0xf4f0e4, x, y, 58, 6);
++      }
++      for (int i = 0; i < 9; i++) p.disc(i & 1 ? 0xf4f0e4 : 0xf5c518, 24 + i * 32.f, 40, 12);
++      for (int i = 0; i < 9; i++) p.disc(K, 24 + i * 32.f, 40, 4);
++      word("DECKS $45", F_MARK, 38, 408, 152, 0xffd040, 134);
++      break;
++    case 10:
++      shelf(0x5a3a24);
++      for (int i = 0; i < 7; i++) {
++        float x = 10 + i * 40.f;
++        crate(x, 12, 34, 38, 0xc8ccd0);
++        p.fill(H(), x, 20, 34, 20);
++      }
++      for (int i = 0; i < 6; i++) {
++        float x = 16 + i * 40.f;
++        crate(x, 52, 34, 34, 0xc8ccd0);
++        p.fill(H(), x, 58, 34, 18);
++      }
++      p.line(0xb07838, 330, 20, 330, 130, 9);
++      p.fill(0x6a7076, 306, 126, 50, 18);
++      p.poly(0xb8bcc0, {{370, 24}, {470, 60}, {470, 78}, {370, 78}});
++      p.fill(0x8a5a2a, 440, 78, 34, 40);
++      p.line(0xd8301f, 390, 110, 420, 176, 9);
++      p.disc(0x8a9096, 424, 182, 13);
++      word("KEYS MADE", F_ROCK, 40, 150, 142, 0xffb030, 270);
++      break;
++    case 11:
++      shelf(0xffe04a);
++      for (int i = 0; i < 9; i++) {
++        unsigned c = H();
++        if (i % 3 == 0) {
++          p.disc(c, 30 + i * 52.f, 40, 28);
++          p.fill(0xffffff, 4 + i * 52.f, 36, 52, 8);
++        } else if (i % 3 == 1) {
++          crate(6 + i * 52.f, 12, 44, 58, c);
++          star(p, 0xffffff, 28 + i * 52.f, 42, 17);
++        } else {
++          p.disc(c, 28 + i * 52.f, 32, 19, 21);
++          p.disc(c, 28 + i * 52.f, 66, 15);
++          p.disc(c, 16 + i * 52.f, 79, 6);
++          p.disc(c, 40 + i * 52.f, 79, 6);
++        }
++      }
++      for (int i = 0; i < 10; i++) {
++        float x = 26 + i * 47.f, y = 142 + 20 * sinf(i * 2.1f);
++        p.line(0xf4f0e4, x, y - 20, x + 3, y - 52, 1.5f);
++        p.disc(H(), x, y, 17, 21);
++      }
++      break;
++    case 16:
++      for (int j = 0; j < 3; j++) {
++        shelf(0x2a2a34, j * 62.f);
++        for (int i = 0; i < 7; i++) {
++          float x = 8 + i * 68.f, y = 12 + j * 62.f;
++          unsigned c = H();
++          if (j == 2) {
++            p.disc(c, x + 26, y + 14, 23, 20);
++            p.fill(c, x + 28, y + 6, 32, 6);
++            p.fill(0xffffff, x + 20, y + 14, 12, 9);
++          } else {
++            p.poly(c, {{x, y}, {x + 58, y}, {x + 56, y + 14}, {x + 32, y + 20}, {x + 18, y + 34}, {x, y + 32}});
++            p.fill(0xf4f0e4, x, y, 58, 7);
++            p.line(0xffffff, x + 14, y + 12, x + 40, y + 16, 4);
++          }
++        }
++      }
++      break;
++    case 17:
++      shelf(0x7a1a1a);
++      for (int i = 0; i < 4; i++) {
++        float x = 50 + i * 66.f;
++        unsigned c = H();
++        p.disc(c, x, 48, 27, 23);
++        p.disc(c, x, 84, 20, 18);
++        p.disc(K, x, 62, 8);
++        p.fill(0x7a4a24, x - 4, 84, 8, 80);
++        p.fill(0x3a2412, x - 8, 160, 16, 24);
++      }
++      for (int i = 0; i < 9; i++) {
++        p.ring(0xf5c518, 332 + (i % 3) * 52.f, 34 + (i / 3) * 36.f, 11, 5);
++      }
++      word("WE BUY GOLD", F_IMPACT, 40, 392, 166, 0xf5c518, 160);
++      break;
++    default:
++      shelf(0x6a4a2c);
++      for (int i = 0; i < 12; i++) {
++        float x = 10 + i * 39.f, h = r.r(110, 170);
++        unsigned c = H();
++        p.fill(c, x, 12, 32, h);
++        p.disc(c, x + 16, 12 + h, 16, 7);
++        p.disc(0xe8d8b8, x + 16, 12 + h, 6, 3);
++        for (int q = 0; q < 5; q++)
++          if (i % 3 == 0)
++            p.fill(0xffffff, x, 24 + q * 22.f, 32, 5, .5f);
++          else if (i % 3 == 1)
++            p.disc(0xffffff, x + 16, 28 + q * 22.f, 5, 5, .6f);
++      }
++      break;
++  }
++}
++
+ void Kit::paintWindows(Sheet &A) {
+   for (int k = 0; k < WIN_N; k++)
+     tWin[k] = A.add(400, 166, [&](Paint &p) {  // drawn on a 480 x 200 canvas
+       p.g->scale(400 / 480.f, .83f);
+       p.w = 480;
+       p.h = 200;
+-      Rng r(k * 13 + 3);
+-      unsigned hot[] = {0xd8301f, 0xf5c518, 0x1f5fae, 0x1a7a3c, 0xe5186f, 0xf28a30, 0x7a50e0, 0xf4f0e4};
+-      auto H = [&] { return hot[r.i(8)]; };
+-      const unsigned K = 0x17151a;
+-      auto shelf = [&](unsigned c, float y = 0) {
+-        p.fill(c, 0, y, 480, 12);
+-        p.fill(0x00, 0, y, 480, 3, .4f);
+-      };
+-      auto crate = [&](float x, float y, float w, float h, unsigned c) {
+-        p.fill(c, x, y, w, h);
+-        p.fill(0x0, x, y, w, 4, .35f);
+-        p.fill(0xffffff, x, y + h - 3, w, 3, .3f);
+-      };
+-      auto word = [&](const char *t, const char *f, float s, float x, float y, unsigned c, float mw) { p.text(t, f, s, x, y, c, mw, 0, K, 7); };
+-      switch (k) {
+-        case 0:
+-          shelf(0x6a4a2c);
+-          for (int i = 0; i < 12; i++)
+-            for (int j = 0; j < 3 - i % 3; j++) {
+-              crate(8 + i * 26.f, 12 + j * 34.f, 22, 32, H());
+-              p.fill(0xf4f0e4, 8 + i * 26.f, 22 + j * 34.f, 22, 9);
+-            }
+-          p.disc(0xd8a860, 400, 46, 64, 26);
+-          p.fill(0x7ab040, 340, 44, 120, 9);
+-          p.fill(0xd84a3a, 344, 36, 112, 9);
+-          p.disc(0xc89850, 400, 28, 62, 14);
+-          word("HEROS $4.50", F_MARK, 40, 380, 112, 0xf7e04a, 180);
+-          break;
+-        case 1:
+-          shelf(0x2a2a30);
+-          for (int i = 0; i < 6; i++) {
+-            float x = 12 + i * 78.f;
+-            unsigned c = H();
+-            p.disc(K, x + 48, 58, 34);
+-            p.disc(H(), x + 48, 58, 11);
+-            crate(x, 12, 62, 74, c);
+-            p.disc(0xf4f0e4, x + 31, 52, 19);
+-            p.fill(K, x + 8, 18, 46, 7);
+-          }
+-          for (int i = 0; i < 5; i++) {
+-            p.disc(K, 60 + i * 90.f, 146, 36);
+-            p.ring(0x4a4a52, 60 + i * 90.f, 146, 26, 2);
+-            p.disc(H(), 60 + i * 90.f, 146, 12);
+-          }
+-          break;
+-        case 2:
+-          shelf(0xd8d8d8);
+-          for (int i = 0; i < 4; i++) {
+-            float x = 62 + i * 118.f, y = 34 + (i % 2) * 48;
+-            p.fill(0xb8bcc0, x - 6, 12, 12, y - 20);
+-            p.disc(0xb0803c, x, y, 54, 15);
+-            p.disc(0xf0c050, x, y + 3, 47, 11);
+-            for (int j = 0; j < 7; j++) p.disc(0xb83020, x + r.r(-36, 36), y + 3 + r.r(-6, 6), 6, 3);
+-          }
+-          word("$1.50 A SLICE", F_IMPACT, 50, 240, 158, 0xffe04a, 420);
+-          break;
+-        case 3:
+-          shelf(0x3a3a44);
+-          for (int i = 0; i < 5; i++) {
+-            float x = 10 + i * 94.f;
+-            crate(x, 30, 78, 66, 0xd8d0b8);
+-            p.fill(0x143a6a, x + 8, 42, 62, 46);
+-            p.fill(0x7ad0f0, x + 12, 70, 40, 5);
+-            p.fill(0x7ad0f0, x + 12, 58, 52, 4);
+-            p.fill(0xc8c0a8, x + 14, 12, 50, 18);
+-          }
+-          word("56K = OLD NEWS   DSL HERE", F_COND, 40, 240, 148, 0x60ff90, 450);
+-          break;
+-        case 4:
+-          shelf(0x26264a);
+-          for (int i = 0; i < 15; i++) {
+-            crate(8 + i * 31.f, 12, 27, 48, H());
+-            p.fill(0xf4f0e4, 12 + i * 31.f, 22, 19, 9);
+-          }
+-          for (int i = 0; i < 6; i++) {
+-            unsigned c = H();
+-            crate(14 + i * 78.f, 72, 60, 88, c);
+-            star(p, 0xffe9a8, 44 + i * 78.f, 124, 20, 5 + i % 3);
+-            p.fill(K, 20 + i * 78.f, 82, 48, 12);
+-          }
+-          word("NEW RELEASES", F_IMPACT, 34, 240, 180, 0xffe04a, 440);
+-          break;
+-        case 5:
+-          shelf(0x4a3a2c);
+-          for (int i = 0; i < 11; i++) {
+-            float x = 26 + i * 28.f;
+-            unsigned c = H();
+-            p.disc(c, x, 176, 11);
+-            p.disc(c, x, 84, 11);
+-            p.fill(c, x - 11, 84, 22, 92);
+-            p.fill(H(), x - 11, 114, 22, 26);
+-            star(p, K, x, 152, 7);
+-            for (float y : {96.f, 164.f}) p.disc(0xe8e4dc, x, y, 2);
+-          }
+-          for (int i = 0; i < 4; i++) {
+-            float x = 340 + (i % 2) * 70.f, y = 12 + (i / 2) * 56.f;
+-            unsigned c = H();
+-            p.poly(c, {{x, y}, {x + 58, y}, {x + 56, y + 14}, {x + 30, y + 20}, {x + 18, y + 34}, {x, y + 32}});
+-            p.fill(0xf4f0e4, x, y, 58, 6);
+-          }
+-          for (int i = 0; i < 9; i++) p.disc(i & 1 ? 0xf4f0e4 : 0xf5c518, 24 + i * 32.f, 40, 12);
+-          for (int i = 0; i < 9; i++) p.disc(K, 24 + i * 32.f, 40, 4);
+-          word("DECKS $45", F_MARK, 38, 408, 152, 0xffd040, 134);
+-          break;
+-        case 6:
+-          shelf(0x1f3f9a);
+-          for (int i = 0; i < 11; i++) {
+-            float x = 12 + i * 42.f;
+-            crate(x, 14, 24, 56, i & 1 ? 0x2a2c34 : 0xa8b0b8);
+-            p.fill(0x9ad0a0, x + 4, 44, 16, 18);
+-            for (int j = 0; j < 9; j++) p.fill(0xf4f0e4, x + 4 + (j % 3) * 6, 20 + (j / 3) * 7.f, 4, 4);
+-            p.line(K, x + 20, 70, x + 20, 84, 4);
+-          }
+-          for (int i = 0; i < 7; i++) {
+-            crate(16 + i * 66.f, 100, 46, 28, 0x24262c);
+-            p.fill(0xa8c890, 22 + i * 66.f, 112, 26, 11);
+-          }
+-          word("FREE BEEPER W/ PLAN", F_IMPACT, 42, 240, 164, 0xffffff, 440);
+-          break;
+-        case 7:
+-          for (int i = 0; i < 6; i++) {
+-            float x = 4 + i * 79.f;
+-            crate(x, 0, 74, 104, 0xe8ecee);
+-            p.disc(0x9aa4aa, x + 37, 46, 30);
+-            p.disc(0x3a5a70, x + 37, 46, 23);
+-            p.disc(H(), x + 31, 38, 12, 8);
+-            p.disc(H(), x + 44, 42, 9, 7);
+-            p.fill(0x6a747a, x + 8, 88, 58, 9);
+-          }
+-          word("WASH $1.25   DRY 25c", F_ROCK, 38, 240, 150, 0xffffff, 440);
+-          break;
+-        case 8:
+-          p.fill(0x9aa0a4, 0, 184, 480, 6);
+-          for (int i = 0; i < 7; i++) {
+-            float x = 32 + i * 40.f;
+-            p.line(0x9aa0a4, x, 186, x, 160, 3);
+-            p.disc(0x9a4a1c, x, 124, 15, 34);
+-            p.disc(0xb8602a, x - 4, 130, 7, 24);
+-            p.line(0x8a3e18, x, 160, x + 3, 148, 7);
+-          }
+-          shelf(0xb3141b);
+-          for (int i = 0; i < 6; i++) {
+-            float x = 12 + i * 48.f;
+-            p.poly(0xf4f0e4, {{x + 5, 12}, {x + 35, 12}, {x + 40, 48}, {x, 48}});
+-            p.fill(0xb3141b, x + 12, 22, 16, 14);
+-          }
+-          p.disc(0xf4f0e4, 400, 52, 34, 40);
+-          p.disc(0xf4f0e4, 400, 104, 32, 27);
+-          p.poly(0xf4f0e4, {{372, 112}, {374, 142}, {394, 126}});
+-          p.poly(0xf4f0e4, {{428, 112}, {426, 142}, {406, 126}});
+-          p.disc(K, 389, 106, 4);
+-          p.disc(K, 411, 106, 4);
+-          p.fill(0xb3141b, 372, 78, 56, 7);
+-          p.disc(0xf5c518, 400, 72, 9);
+-          p.disc(0xf4f0e4, 438, 122, 11, 24);
+-          break;
+-        case 9:
+-          shelf(0x2a2a2a);
+-          for (int i = 0; i < 9; i++) {
+-            crate(10 + i * 34.f, 12, 28, 34, i & 1 ? 0xf5c518 : 0x1a7a3c);
+-            p.fill(0xd8301f, 10 + i * 34.f, 24, 28, 9);
+-          }
+-          for (int i = 0; i < 5; i++) {
+-            crate(12 + i * 62.f, 60, 52, 66, 0x5a3a22);
+-            p.fill(0x9ac8e0, 18 + i * 62.f, 66, 40, 54);
+-            p.disc(0xe0b088, 38 + i * 62.f, 98, 11);
+-            p.fill(H(), 26 + i * 62.f, 66, 24, 20);
+-          }
+-          crate(340, 20, 124, 76, 0x24262a);
+-          p.disc(0x8a9096, 402, 56, 32);
+-          p.disc(0x18283a, 402, 56, 23);
+-          p.disc(0x6a90b0, 394, 64, 7);
+-          p.fill(0x24262a, 372, 96, 50, 16);
+-          word("2 FOR 1 PRINTS", F_HELV, 38, 240, 160, 0xffffff, 440);
+-          break;
+-        case 10:
+-          shelf(0x5a3a24);
+-          for (int i = 0; i < 7; i++) {
+-            float x = 10 + i * 40.f;
+-            crate(x, 12, 34, 38, 0xc8ccd0);
+-            p.fill(H(), x, 20, 34, 20);
+-          }
+-          for (int i = 0; i < 6; i++) {
+-            float x = 16 + i * 40.f;
+-            crate(x, 52, 34, 34, 0xc8ccd0);
+-            p.fill(H(), x, 58, 34, 18);
+-          }
+-          p.line(0xb07838, 330, 20, 330, 130, 9);
+-          p.fill(0x6a7076, 306, 126, 50, 18);
+-          p.poly(0xb8bcc0, {{370, 24}, {470, 60}, {470, 78}, {370, 78}});
+-          p.fill(0x8a5a2a, 440, 78, 34, 40);
+-          p.line(0xd8301f, 390, 110, 420, 176, 9);
+-          p.disc(0x8a9096, 424, 182, 13);
+-          word("KEYS MADE", F_ROCK, 40, 150, 142, 0xffb030, 270);
+-          break;
+-        case 11:
+-          shelf(0xffe04a);
+-          for (int i = 0; i < 9; i++) {
+-            unsigned c = H();
+-            if (i % 3 == 0) {
+-              p.disc(c, 30 + i * 52.f, 40, 28);
+-              p.fill(0xffffff, 4 + i * 52.f, 36, 52, 8);
+-            } else if (i % 3 == 1) {
+-              crate(6 + i * 52.f, 12, 44, 58, c);
+-              star(p, 0xffffff, 28 + i * 52.f, 42, 17);
+-            } else {
+-              p.disc(c, 28 + i * 52.f, 32, 19, 21);
+-              p.disc(c, 28 + i * 52.f, 66, 15);
+-              p.disc(c, 16 + i * 52.f, 79, 6);
+-              p.disc(c, 40 + i * 52.f, 79, 6);
+-            }
+-          }
+-          for (int i = 0; i < 10; i++) {
+-            float x = 26 + i * 47.f, y = 142 + 20 * sinf(i * 2.1f);
+-            p.line(0xf4f0e4, x, y - 20, x + 3, y - 52, 1.5f);
+-            p.disc(H(), x, y, 17, 21);
+-          }
+-          break;
+-        case 12:
+-          for (float x : {24.f, 456.f}) {
+-            p.fill(0xf4f0e4, x - 14, 10, 28, 150);
+-            p.g->save();
+-            p.g->clip(x - 14, 10, 28, 150);
+-            for (int i = -2; i < 9; i++) {
+-              p.line(i & 1 ? 0xc21d1d : 0x1f3f9a, x - 20, i * 22.f, x + 20, i * 22.f + 28, 8);
+-            }
+-            p.g->restore();
+-            p.disc(0xc8ccd0, x, 164, 17, 11);
+-            p.disc(0xc8ccd0, x, 8, 17, 8);
+-          }
+-          for (int i = 0; i < 5; i++) {
+-            float x = 90 + i * 74.f;
+-            crate(x - 28, 76, 56, 72, 0xe8d8b8);
+-            p.disc(0x8a5a3a, x, 104, 15, 20);
+-            p.disc(K, x, 122, 17, 11);
+-            if (i & 1) p.fill(K, x - 17, 112, 34, 8);
+-          }
+-          word("FADES $8   SHAPE UP $5", F_COND, 42, 240, 38, 0xffffff, 370);
+-          break;
+-        case 13:
+-          p.fill(0x1a7a3c, 0, 0, 480, 200);
+-          p.frame(0xf5c518, 8, 6);
+-          p.text("CHECKS CASHED", F_IMPACT, 60, 240, 150, 0xffffff, 430);
+-          p.text("1.4%  OPEN LATE", F_IMPACT, 48, 240, 94, 0xf5c518, 430);
+-          p.text("LOTTO * BUS PASS * PHONE CARDS", F_COND, 30, 240, 40, 0xffffff, 430);
+-          break;
+-        case 14:
+-          shelf(0x3a2418);
+-          shelf(0x3a2418, 100);
+-          for (int j = 0; j < 2; j++)
+-            for (int i = 0; i < 17; i++) {
+-              float x = 14 + i * 28.f, y = 12 + j * 100.f, h = r.r(38, 52);
+-              unsigned c[] = {0x2a5a2c, 0x7a3a14, 0xb8c8c0, 0x4a1018, 0xc88a2a};
+-              unsigned q = c[r.i(5)];
+-              p.fill(q, x - 9, y, 18, h);
+-              p.poly(q, {{x - 9, y + h}, {x + 9, y + h}, {x + 4, y + h + 11}, {x - 4, y + h + 11}});
+-              p.fill(q, x - 4, y + h + 9, 8, 18);
+-              p.fill(H(), x - 4, y + h + 24, 8, 6);
+-              p.fill(0xf0e6cc, x - 9, y + 12, 18, 16);
+-            }
+-          break;
+-        case 15:
+-          for (int j = 0; j < 2; j++) {
+-            shelf(0xc8ccd0, j * 84.f);
+-            for (int i = 0; i < 8; i++) {
+-              float x = 34 + i * 59.f, y = 30 + j * 84.f;
+-              unsigned c[] = {0xf28ab0, 0x6a3a1c, 0xf4e8c8, 0xe0a050};
+-              p.disc(0xf4f0e4, x, y - 14, 28, 6);
+-              if ((i + j) % 4 == 3) {
+-                p.disc(0xf4e8d8, x, y + 4, 25, 20);
+-                p.disc(0xd8306a, x, y + 26, 6);
+-              } else {
+-                p.disc(0xc88a44, x, y, 24, 17);
+-                p.disc(c[(i + j) % 4], x, y + 3, 23, 14);
+-                p.disc(0x5a3a20, x, y + 3, 7, 4);
+-                for (int q = 0; q < 6; q++) p.fill(H(), x + r.r(-18, 16), y + 3 + r.r(-8, 9), 4, 2);
+-              }
+-            }
+-          }
+-          word("HOT COFFEE 60c", F_ROCK, 38, 240, 180, 0xffffff, 420);
+-          break;
+-        case 16:
+-          for (int j = 0; j < 3; j++) {
+-            shelf(0x2a2a34, j * 62.f);
+-            for (int i = 0; i < 7; i++) {
+-              float x = 8 + i * 68.f, y = 12 + j * 62.f;
+-              unsigned c = H();
+-              if (j == 2) {
+-                p.disc(c, x + 26, y + 14, 23, 20);
+-                p.fill(c, x + 28, y + 6, 32, 6);
+-                p.fill(0xffffff, x + 20, y + 14, 12, 9);
+-              } else {
+-                p.poly(c, {{x, y}, {x + 58, y}, {x + 56, y + 14}, {x + 32, y + 20}, {x + 18, y + 34}, {x, y + 32}});
+-                p.fill(0xf4f0e4, x, y, 58, 7);
+-                p.line(0xffffff, x + 14, y + 12, x + 40, y + 16, 4);
+-              }
+-            }
+-          }
+-          break;
+-        case 17:
+-          shelf(0x7a1a1a);
+-          for (int i = 0; i < 4; i++) {
+-            float x = 50 + i * 66.f;
+-            unsigned c = H();
+-            p.disc(c, x, 48, 27, 23);
+-            p.disc(c, x, 84, 20, 18);
+-            p.disc(K, x, 62, 8);
+-            p.fill(0x7a4a24, x - 4, 84, 8, 80);
+-            p.fill(0x3a2412, x - 8, 160, 16, 24);
+-          }
+-          for (int i = 0; i < 9; i++) {
+-            p.ring(0xf5c518, 332 + (i % 3) * 52.f, 34 + (i / 3) * 36.f, 11, 5);
+-          }
+-          word("WE BUY GOLD", F_IMPACT, 40, 392, 166, 0xf5c518, 160);
+-          break;
+-        case 18:
+-          shelf(0xf7b8d0);
+-          for (int i = 0; i < 15; i++) {
+-            float x = 18 + i * 32.f;
+-            unsigned c = i % 3 == 0 ? 0xd8306a : i % 3 == 1 ? 0xb3141b : 0xe07ad0;
+-            p.fill(c, x - 9, 12, 18, 24);
+-            p.fill(K, x - 5, 36, 10, 26);
+-          }
+-          p.disc(0xe8b890, 240, 96, 60, 24);
+-          for (int i = 0; i < 4; i++) {
+-            p.line(0xe8b890, 280, 88 + i * 11.f, 366, 84 + i * 17.f, 13);
+-            p.disc(0xd8306a, 370, 84 + i * 17.f, 12, 6);
+-          }
+-          p.fill(0xe8b890, 60, 82, 140, 30);
+-          word("MANI PEDI $17", F_BRUSH, 52, 170, 164, 0xffffff, 300);
+-          break;
+-        case 19:
+-          for (int j = 0; j < 2; j++) {
+-            shelf(0x26264a, j * 98.f);
+-            for (int i = 0; i < 8; i++) {
+-              float x = 8 + i * 59.f, y = 12 + j * 98.f;
+-              crate(x, y, 50, 74, H());
+-              star(p, 0xffe04a, x + 25, y + 32, 22, 8, .6f);
+-              p.fill(0xf4f0e4, x + 3, y + 58, 44, 12);
+-              p.fill(0xd8301f, x + 7, y + 61, 36, 6);
+-              p.disc(K, x + 25, y + 32, 9, 12);
+-            }
+-          }
+-          break;
+-        case 20:
+-          for (int i = 0; i < 6; i++) {
+-            float x = 8 + i * 79.f;
+-            crate(x, 24 + (i & 1) * 14.f, 70, 140, 0xf4ead0);
+-            float cx = x + 35, cy = 124 + (i & 1) * 14.f;
+-            unsigned red = 0xc21d1d, ink = 0x1f3a5a;
+-            if (i % 3 == 0) {
+-              p.disc(red, cx - 11, cy, 14);
+-              p.disc(red, cx + 11, cy, 14);
+-              p.poly(red, {{cx - 24, cy - 4}, {cx + 24, cy - 4}, {cx, cy - 34}});
+-              p.fill(0xf5c518, cx - 30, cy - 16, 60, 11);
+-              p.text("MOM", F_ROCK, 11, cx, cy - 10, K, 50);
+-            } else if (i % 3 == 1) {
+-              p.disc(0xf4f0e4, cx, cy - 6, 25, 24);
+-              p.ring(K, cx, cy - 6, 25, 3);
+-              p.disc(K, cx - 9, cy - 4, 7);
+-              p.disc(K, cx + 9, cy - 4, 7);
+-              p.fill(K, cx - 14, cy - 30, 28, 5);
+-              p.fill(0xf4f0e4, cx - 13, cy - 36, 26, 10);
+-            } else {
+-              p.poly(ink, {{cx - 6, cy + 24}, {cx + 6, cy + 24}, {cx, cy - 40}});
+-              p.fill(0xf5c518, cx - 18, cy + 18, 36, 7);
+-              p.fill(red, cx - 5, cy + 24, 10, 16);
+-            }
+-            star(p, ink, cx - 16, cy - 64, 11);
+-            star(p, red, cx + 16, cy - 64, 11, 4, .3f);
+-          }
+-          word("WALK-INS WELCOME", F_COPPER, 24, 240, 186, 0xff3030, 440);
+-          break;
+-        default:
+-          shelf(0x6a4a2c);
+-          for (int i = 0; i < 12; i++) {
+-            float x = 10 + i * 39.f, h = r.r(110, 170);
+-            unsigned c = H();
+-            p.fill(c, x, 12, 32, h);
+-            p.disc(c, x + 16, 12 + h, 16, 7);
+-            p.disc(0xe8d8b8, x + 16, 12 + h, 6, 3);
+-            for (int q = 0; q < 5; q++)
+-              if (i % 3 == 0)
+-                p.fill(0xffffff, x, 24 + q * 22.f, 32, 5, .5f);
+-              else if (i % 3 == 1)
+-                p.disc(0xffffff, x + 16, 28 + q * 22.f, 5, 5, .6f);
+-          }
+-          break;
+-      }
++      ShopWindow w{p, Rng(k * 13 + 3)};
++      w.paint(k);
+     });
+ }
+ 
+-- 
+2.43.0
+
