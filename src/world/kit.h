@@ -176,6 +176,7 @@ struct Kit {
   static const CarSpec &carSpec(int kind);
   // pane receives see-through glass; without it (moving traffic) the windows are opaque mirrors. tint overrides the paint.
   void car(MB &m, int kind, MB *pane = nullptr, unsigned tint = 0);  // 0 cab, 1 sedan, 2 police, 3 van, 4 box truck
+  struct CarShape;                                                   // the parts of car(), see kit_cars.cpp
   static void gapRear(MB &m, float x0, bool sd);
   void truckBody(MB &m);                                                  // cargo box, roll door, rails, step bumper and lamps
   void parked(float x, float z, float yaw, int kind, unsigned tint = 0);  // collision follows the hood, screens, roof and trunk
