@@ -1,17 +1,16 @@
 # Progress
 
 **Branch:** `claude/phase-2-modules`. Phase 1 is finished on `claude/relaxed-pascal-dbarek` and stays as it is.
-**Phase:** 2, moving the sections of gridlock.cpp into `src/`.
+**Phase:** 2, all code is in place; last checks.
 
-- Phase 1: done and pushed, including sanitizer runs, save round trip, sound to a file, compilers and two independent
-  reviews (findings fixed). Not testable here: real graphics chip and speed, screens above 60 Hz, sound by ear, feel, a
-  real Fedora.
-- Trial: the Clang tool (`tools/split/`) split the whole file at once in a copy. All 19,238 functions are the same machine
-  code as in the one file, and pictures, worlds, saves and sound are the same.
-- For real, one section per commit:
-- Sections moved: 1 to 24 of 24 (last: game loop + window); every step compared with phase 1, all the same.
-- How: `WORK=/some/folder tools/split/step.sh N` moves sections 1..N, builds and compares with phase 1. The reference is
-  made once from phase 1's harness: `tests/scenes.sh build/harness $WORK/ref`.
-- In place: final build file, README, code map in CLAUDE.md, `--parts` and `--jobs` in the test program (92% of all lines are run).
-- 25 very large functions are broken up, in separate commits; joined version: full check and memory checks clean.
-- **Next step:** full check of the branch, speed against phase 1, independent review, then remove `tools/`.
+- Phase 1: done and pushed, two independent reviews, findings fixed.
+- Phase 2: all 24 sections moved out of gridlock.cpp (the file is gone), one commit each, every step the same as phase 1:
+  machine code of 19,238 functions, pictures, worlds, saves, sound. Then 25 very large functions broken up, one commit each.
+- Checked on the branch as it is now: full check (`scenes.sh` + `same.sh`: 14 files, 35 world states, sound, 4,985 built
+  parts the same); AddressSanitizer + UBSan clean, start-up order included; clang 23 (Fedora 45's) without warnings and
+  with the same worlds and pictures as clang 18; gcc 13 and 16 compile; same speed as phase 1; the real program on
+  virtual X11 and Wayland screens: menu, play, mouse look, full screen, pause, clean exit.
+- Running: two independent reviews of phase 2 (code the tests do not reach; structure and documentation).
+- Not testable here: real graphics chip and its speed, screens above 60 Hz, sound by ear, feel. A real Fedora 45 only if
+  the user allows this machine to reach dl.fedoraproject.org.
+- **Next step:** fix what the reviews find, remove `tools/`, try README on Fedora 45 if possible, final push.
