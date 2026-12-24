@@ -29,7 +29,8 @@ measured; save file written and read back. Not testable here: a real GPU, speed,
    who uses what; it copies the code unchanged and writes the headers. `tools/split/step.sh N` = sections 1..N.
 2. One commit per section, in file order. The big `Kit` is spread over about 25 .cpp files in the step for section 5.
 3. When gridlock.cpp is empty: remove the tool, tidy the build file, README, map in CLAUDE.md.
-4. Only then break up the very large functions, in separate commits.
+4. Only then break up the very large functions, in separate commits: 25 of them, by four workers in separate copies
+   (rules: `tools/phase2/GUIDE.md`). Cut only where a function already has seams, move code without rewriting it.
 
 **Verified by, after each step:** (a) every one of the 19,000 functions compiled without optimization is the same
 machine code as in phase 1 (`asmcmp.py`); (b) `tests/scenes.sh` + `tests/same.sh`: 12 pictures, 23 world states, two
@@ -59,5 +60,10 @@ random plays of 5 minutes, save files and 10 s of sound are the same as in phase
   as a whole, and can start again after every correction.
 - **Shared objects** (`W`, `life`, `snd` ...) are `inline` variables in headers: C++17 then guarantees one copy and the
   same order of creation as in the one file. Checked with three different link orders.
+- **Comparing needs exact rounding** (`-DGRIDLOCK_EXACT=ON`, for tests only, it is slower): otherwise the compiler rounds
+  some numbers differently as soon as code moves, up to half a micrometre in a wall. With it, one file and modules
+  give the same bits everywhere, so any difference is a mistake.
+- **Tests fingerprint everything the program builds** (`--parts`) and force every stage of every job (`--jobs`): pictures
+  only show what is in view, and random play reached 61% of the job scripts.
 - **Sound may differ by 1/65536** in a few samples after the split: the compiler rounds what it works out beforehand
   differently. With that switched off (`-fno-builtin`) the sound is the same to the last bit.

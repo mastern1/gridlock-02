@@ -12,10 +12,12 @@
 - Sections moved: 1 to 16 of 24 (last: traffic); every step compared with phase 1, all the same.
 - How: `WORK=/some/folder tools/split/step.sh N` moves sections 1..N, builds and compares with phase 1. The reference is
   made once from phase 1's harness: `tests/scenes.sh build/harness $WORK/ref`.
-- In copies on this machine only, NOT pushed yet (lost if it is reclaimed; goes in once section 24 is moved):
+- Ready, but not in place yet (saved as patches in `tools/phase2/`, its README says how to go on):
   - more tests: `--parts` (every sound, city tile, sign, vehicle, person), `--jobs` (every stage of every job); they run
     92% of all lines, one file and modules give the same results;
-  - final build file, README, code map;
-  - four workers breaking up the 25 largest functions (started, none finished).
+  - final build file, README, code map.
+- In copies on this machine only: four workers breaking up 25 very large functions (started, none finished). Who has
+  what: `tools/phase2/README.md`. Each finished one is saved there as a patch.
 - **Next step:** section 17.
-- After that: put in the tests and the tidy-up, remove the tool, check and put in the broken-up functions, a review.
+- After section 24: `git am tools/phase2/patches/*.patch`, CLAUDE.new.md becomes CLAUDE.md, full check; then the workers'
+  patches, a full check, memory checks, an independent review; then remove `tools/`.

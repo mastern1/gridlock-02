@@ -40,3 +40,22 @@
 
 ## GCC 13 rejects `(int[]){...}[i]` inside `?:`
 - Fix: a named table. GCC 16 accepts it, so this only shows on older compilers.
+
+## Same code, but a wall or a sound differs in the last digits after moving code
+- Symptom: `--parts` differs in city tiles (3.16000009 instead of 3.16000056), 151 of 882,000 sound samples off by one step.
+- Cause: what the compiler can work out beforehand it rounds differently: `a * b + c` in one go, sines with its own
+  library. What it can work out changes when code moves to another file. No C++ mistake in the code.
+- Fix: compare builds made with `-ffp-contract=off -fno-builtin` on both sides (`GRIDLOCK_EXACT`).
+- Do not try: searching for a changed function. All functions are the same machine code without optimization.
+
+## Drawing people on several threads crashes (double free)
+- Cause: `drawPerson` keeps ready-made shapes in static variables; the game only calls it on one thread. Not a bug of the game.
+- Fix: the test program draws people on one thread, sounds and tiles on four.
+
+## The jobs test divided by zero in `Race::g`
+- Cause: the test jumped into a race that no stage before had set up. Cannot happen in the game.
+- Fix: the test calls `raceStart` first for jobs 4 and 9.
+
+## Section 9 did not link: `Garage::people` undefined
+- Cause: a method written outside its class was still marked `inline` in the rest of gridlock.cpp while a module called it.
+- Fix: `split.py` removes `static`/`inline` there too.
