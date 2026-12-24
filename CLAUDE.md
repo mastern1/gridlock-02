@@ -39,6 +39,9 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
   cloud environment "gridlock-02" sets up its machines by itself; on any other Ubuntu 24.04 build SDL3 first, see the
   first entry of error.md.
 - Play: `./build/gridlock`. Save file: `~/.local/share/gridlock-02/save.txt`.
+- The user's laptop (Fedora 45, GNOME on Wayland, Intel + RTX 3050): the menu icon starts an installed copy on the NVIDIA
+  card, so after a change `cmake --build build && cmake --install build --prefix ~/.local`. From a terminal:
+  `switcherooctl launch -g 1 ~/.local/bin/gridlock`. When testing there, use another `XDG_DATA_HOME` to spare the user's save.
 - Test without a window: `./build/harness --out DIR [--size 480x270] [--no-draw] SCENE...` saves a picture and
   prints a hash of the whole world per scene. `--monkey SECONDS --seed N` plays at random, `--jobs` plays every stage
   of every job, `--parts` sums up every sound, city tile, sign, vehicle and person, `--audio FILE.wav` records.
