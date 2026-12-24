@@ -219,18 +219,20 @@ void Ink::bake() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
-void Ink::paintIcon(int i, Paint &p) {
+// Paints one icon. Each family paints its own and says so by returning true.
+struct IconPen {
+  Paint &p;
   const unsigned W_ = 0xffffff, K = 0;
-  auto star = [&](float x, float y, float R0, float r, int n, unsigned c) {
+  void star(float x, float y, float R0, float r, int n, unsigned c) {
     std::vector<vec2> q;
     for (int k = 0; k < n * 2; k++) {
       float a = PI / 2 + PI * k / n, d = k & 1 ? r : R0;
       q.push_back({x + cosf(a) * d, y + sinf(a) * d});
     }
     p.poly(c, q);
-  };
-  auto bar = [&](float x0, float y0, float x1, float y1, float w, unsigned c = 0xffffff) { p.line(c, x0, y0, x1, y1, w); };
-  auto shield = [&](unsigned c, float s) {
+  }
+  void bar(float x0, float y0, float x1, float y1, float w, unsigned c = 0xffffff) { p.line(c, x0, y0, x1, y1, w); }
+  void shield(unsigned c, float s) {
     std::vector<vec2> q = {{0, 44}, {16, 36}, {36, 34}};
     for (int k = 0; k <= 8; k++) {
       float a = k / 8.f;
@@ -240,11 +242,21 @@ void Ink::paintIcon(int i, Paint &p) {
     for (vec2 v : q) o.push_back({48 + v.x * s, 46 + v.y * s});
     for (size_t k = q.size(); k-- > 1;) o.push_back({48 - q[k].x * s, 46 + q[k].y * s});
     p.poly(c, o);
-  };
-  auto wheels = [&](float a, float b, float y, float r, float w) {
+  }
+  void wheels(float a, float b, float y, float r, float w) {
     p.ring(W_, a, y, r, w);
     p.ring(W_, b, y, r, w);
-  };
+  }
+  void paint(int i) {
+    if (!marks(i) && !moves(i) && !weapons(i)) things(i);
+  }
+  bool marks(int i);  // pointers, signs, faces, weather
+  bool moves(int i);  // cars, bikes, board, on foot, in the water
+  bool weapons(int i);
+  void things(int i);
+};
+
+bool IconPen::marks(int i) {
   switch (i) {
     case IC_ARROW:
       p.poly(W_, {{48, 94}, {82, 8}, {48, 28}, {14, 8}});
@@ -262,63 +274,12 @@ void Ink::paintIcon(int i, Paint &p) {
       p.fill(K, 46, 53, 19, 14);
       p.fill(K, 65, 69, 19, 13);
       break;
-    case IC_PHONE:
-      for (int k = 0; k < 12; k++) {
-        float a = PI * (.15f + .7f * k / 11), b = PI * (.15f + .7f * (k + 1) / 11);
-        if (k < 11) bar(48 + 34 * cosf(a), 34 + 34 * sinf(a), 48 + 34 * cosf(b), 34 + 34 * sinf(b), 17);
-      }
-      bar(18, 44, 16, 30, 24);
-      bar(78, 44, 80, 30, 24);
-      break;
-    case IC_COP:
-      p.fill(W_, 12, 12, 72, 15);
-      p.fill(W_, 26, 27, 44, 22);
-      p.disc(W_, 48, 48, 22);
-      bar(48, 80, 48, 92, 7);
-      bar(19, 70, 10, 79, 7);
-      bar(77, 70, 86, 79, 7);
-      break;
-    case IC_CAR:
-      p.poly(W_, {{24, 82}, {72, 82}, {82, 54}, {90, 46}, {90, 18}, {6, 18}, {6, 46}, {14, 54}});
-      p.fill(W_, 12, 6, 16, 16);
-      p.fill(W_, 68, 6, 16, 16);
-      p.poly(K, {{31, 74}, {65, 74}, {71, 54}, {25, 54}});
-      p.disc(K, 22, 36, 7);
-      p.disc(K, 74, 36, 7);
-      p.fill(K, 38, 28, 20, 6);
-      break;
-    case IC_SPRAY:
-      p.fill(W_, 26, 4, 40, 54);
-      p.poly(W_, {{26, 58}, {66, 58}, {58, 70}, {34, 70}});
-      p.fill(W_, 38, 70, 16, 12);
-      p.fill(K, 26, 38, 40, 6);
-      p.disc(W_, 74, 80, 5);
-      p.disc(W_, 86, 88, 5);
-      p.disc(W_, 88, 74, 5);
-      break;
-    case IC_PISTOL:
-      p.poly(W_, {{6, 74}, {90, 74}, {90, 54}, {58, 54}, {54, 38}, {40, 38}, {32, 8}, {8, 12}, {17, 50}, {6, 56}});
-      p.poly(K, {{40, 53}, {51, 53}, {48, 44}, {38, 44}});
-      p.fill(K, 58, 62, 26, 3);
-      break;
     case IC_CROSS:
       p.fill(W_, 33, 6, 30, 84);
       p.fill(W_, 6, 33, 84, 30);
       break;
     case IC_SHIELD:
       shield(W_, 1);
-      break;
-    case IC_JOB:
-      p.fill(W_, 6, 12, 84, 56);
-      p.fill(W_, 30, 68, 36, 16);
-      p.fill(K, 38, 68, 20, 8);
-      p.fill(K, 6, 38, 84, 5);
-      p.fill(W_, 41, 34, 14, 14);
-      break;
-    case IC_RAMP:
-      p.poly(W_, {{4, 8}, {62, 8}, {62, 40}, {40, 32}, {20, 18}});
-      bar(26, 46, 62, 74, 10);
-      p.poly(W_, {{84, 90}, {50, 82}, {76, 54}});
       break;
     case IC_CASH:
       p.text("$", F_COND, 122, 48, 48, W_);
@@ -340,6 +301,67 @@ void Ink::paintIcon(int i, Paint &p) {
         float a = PI * (1.15f + .7f * k / 10), b = PI * (1.15f + .7f * (k + 1) / 10);
         bar(48 + 26 * cosf(a), 46 + 26 * sinf(a), 48 + 26 * cosf(b), 46 + 26 * sinf(b), 7, K);
       }
+      break;
+    case IC_HEART:
+      p.disc(W_, 29, 62, 23);
+      p.disc(W_, 67, 62, 23);
+      p.poly(W_, {{8.5f, 52}, {48, 6}, {87.5f, 52}, {66, 66}, {30, 66}});
+      break;
+    case IC_SUN:
+      p.disc(W_, 48, 48, 20);
+      for (int k = 0; k < 8; k++) {
+        float a = TAU * k / 8;
+        bar(48 + cosf(a) * 30, 48 + sinf(a) * 30, 48 + cosf(a) * 41, 48 + sinf(a) * 41, 8);
+      }
+      break;
+    case IC_MOON:
+      p.disc(W_, 44, 48, 38);
+      p.disc(K, 62, 58, 32);
+      break;
+    case IC_RAIN:
+      p.disc(W_, 32, 62, 18);
+      p.disc(W_, 54, 68, 22);
+      p.disc(W_, 72, 58, 16);
+      p.fill(W_, 30, 44, 44, 18);
+      for (int k = 0; k < 3; k++) bar(34 + k * 17.f, 32, 27 + k * 17.f, 10, 7);
+      break;
+    case IC_PIN:
+      p.disc(W_, 48, 62, 30);
+      p.poly(W_, {{21, 50}, {48, 2}, {75, 50}});
+      p.disc(K, 48, 62, 12);
+      break;
+    case IC_CHEV:
+      p.poly(W_, {{10, 22}, {48, 76}, {86, 22}});
+      break;
+    default:
+      return false;
+  }
+  return true;
+}
+
+bool IconPen::moves(int i) {
+  switch (i) {
+    case IC_COP:
+      p.fill(W_, 12, 12, 72, 15);
+      p.fill(W_, 26, 27, 44, 22);
+      p.disc(W_, 48, 48, 22);
+      bar(48, 80, 48, 92, 7);
+      bar(19, 70, 10, 79, 7);
+      bar(77, 70, 86, 79, 7);
+      break;
+    case IC_CAR:
+      p.poly(W_, {{24, 82}, {72, 82}, {82, 54}, {90, 46}, {90, 18}, {6, 18}, {6, 46}, {14, 54}});
+      p.fill(W_, 12, 6, 16, 16);
+      p.fill(W_, 68, 6, 16, 16);
+      p.poly(K, {{31, 74}, {65, 74}, {71, 54}, {25, 54}});
+      p.disc(K, 22, 36, 7);
+      p.disc(K, 74, 36, 7);
+      p.fill(K, 38, 28, 20, 6);
+      break;
+    case IC_RAMP:
+      p.poly(W_, {{4, 8}, {62, 8}, {62, 40}, {40, 32}, {20, 18}});
+      bar(26, 46, 62, 74, 10);
+      p.poly(W_, {{84, 90}, {50, 82}, {76, 54}});
       break;
     case IC_BOARD:
       bar(20, 50, 76, 50, 11);
@@ -381,11 +403,27 @@ void Ink::paintIcon(int i, Paint &p) {
       bar(48, 66, 32, 56, 9);
       bar(32, 56, 28, 42, 9);
       break;
-    case IC_TAPE:
-      p.fill(W_, 4, 24, 60, 48);
-      p.poly(W_, {{68, 44}, {92, 26}, {92, 70}, {68, 54}});
-      p.disc(K, 22, 50, 8);
-      p.disc(K, 46, 50, 8);
+    case IC_SWIM:
+      p.disc(W_, 72, 62, 12);
+      bar(18, 50, 52, 46, 14);
+      bar(52, 46, 40, 76, 10);
+      for (int k = 0; k < 3; k++) {
+        bar(6 + k * 28.f, 22, 20 + k * 28.f, 30, 7);
+        bar(20 + k * 28.f, 30, 34 + k * 28.f, 22, 7);
+      }
+      break;
+    default:
+      return false;
+  }
+  return true;
+}
+
+bool IconPen::weapons(int i) {
+  switch (i) {
+    case IC_PISTOL:
+      p.poly(W_, {{6, 74}, {90, 74}, {90, 54}, {58, 54}, {54, 38}, {40, 38}, {32, 8}, {8, 12}, {17, 50}, {6, 56}});
+      p.poly(K, {{40, 53}, {51, 53}, {48, 44}, {38, 44}});
+      p.fill(K, 58, 62, 26, 3);
       break;
     case IC_FIST:
       p.fill(W_, 22, 30, 60, 38);
@@ -408,10 +446,43 @@ void Ink::paintIcon(int i, Paint &p) {
       p.fill(W_, 2, 40, 6, 26);
       p.fill(K, 22, 63, 40, 3);
       break;
-    case IC_HEART:
-      p.disc(W_, 29, 62, 23);
-      p.disc(W_, 67, 62, 23);
-      p.poly(W_, {{8.5f, 52}, {48, 6}, {87.5f, 52}, {66, 66}, {30, 66}});
+    default:
+      return false;
+  }
+  return true;
+}
+
+void IconPen::things(int i) {
+  switch (i) {
+    case IC_PHONE:
+      for (int k = 0; k < 12; k++) {
+        float a = PI * (.15f + .7f * k / 11), b = PI * (.15f + .7f * (k + 1) / 11);
+        if (k < 11) bar(48 + 34 * cosf(a), 34 + 34 * sinf(a), 48 + 34 * cosf(b), 34 + 34 * sinf(b), 17);
+      }
+      bar(18, 44, 16, 30, 24);
+      bar(78, 44, 80, 30, 24);
+      break;
+    case IC_SPRAY:
+      p.fill(W_, 26, 4, 40, 54);
+      p.poly(W_, {{26, 58}, {66, 58}, {58, 70}, {34, 70}});
+      p.fill(W_, 38, 70, 16, 12);
+      p.fill(K, 26, 38, 40, 6);
+      p.disc(W_, 74, 80, 5);
+      p.disc(W_, 86, 88, 5);
+      p.disc(W_, 88, 74, 5);
+      break;
+    case IC_JOB:
+      p.fill(W_, 6, 12, 84, 56);
+      p.fill(W_, 30, 68, 36, 16);
+      p.fill(K, 38, 68, 20, 8);
+      p.fill(K, 6, 38, 84, 5);
+      p.fill(W_, 41, 34, 14, 14);
+      break;
+    case IC_TAPE:
+      p.fill(W_, 4, 24, 60, 48);
+      p.poly(W_, {{68, 44}, {92, 26}, {92, 70}, {68, 54}});
+      p.disc(K, 22, 50, 8);
+      p.disc(K, 46, 50, 8);
       break;
     case IC_RADIO:
       p.fill(W_, 4, 10, 88, 52);
@@ -420,29 +491,6 @@ void Ink::paintIcon(int i, Paint &p) {
       p.disc(W_, 28, 36, 8);
       p.fill(K, 52, 42, 32, 10);
       p.fill(K, 52, 22, 32, 6);
-      break;
-    case IC_SUN:
-      p.disc(W_, 48, 48, 20);
-      for (int k = 0; k < 8; k++) {
-        float a = TAU * k / 8;
-        bar(48 + cosf(a) * 30, 48 + sinf(a) * 30, 48 + cosf(a) * 41, 48 + sinf(a) * 41, 8);
-      }
-      break;
-    case IC_MOON:
-      p.disc(W_, 44, 48, 38);
-      p.disc(K, 62, 58, 32);
-      break;
-    case IC_RAIN:
-      p.disc(W_, 32, 62, 18);
-      p.disc(W_, 54, 68, 22);
-      p.disc(W_, 72, 58, 16);
-      p.fill(W_, 30, 44, 44, 18);
-      for (int k = 0; k < 3; k++) bar(34 + k * 17.f, 32, 27 + k * 17.f, 10, 7);
-      break;
-    case IC_PIN:
-      p.disc(W_, 48, 62, 30);
-      p.poly(W_, {{21, 50}, {48, 2}, {75, 50}});
-      p.disc(K, 48, 62, 12);
       break;
     case IC_FLAME:
       p.poly(W_, {{52, 94}, {44, 70}, {28, 54}, {20, 34}, {28, 12}, {48, 3}, {70, 12}, {78, 34}, {70, 56}, {64, 48}, {60, 66}});
@@ -454,18 +502,6 @@ void Ink::paintIcon(int i, Paint &p) {
       p.poly(K, {{66, 66}, {80, 100}, {100, 80}});
       p.disc(W_, 22, 22, 13);
       p.disc(K, 22, 22, 5);
-      break;
-    case IC_CHEV:
-      p.poly(W_, {{10, 22}, {48, 76}, {86, 22}});
-      break;
-    case IC_SWIM:
-      p.disc(W_, 72, 62, 12);
-      bar(18, 50, 52, 46, 14);
-      bar(52, 46, 40, 76, 10);
-      for (int k = 0; k < 3; k++) {
-        bar(6 + k * 28.f, 22, 20 + k * 28.f, 30, 7);
-        bar(20 + k * 28.f, 30, 34 + k * 28.f, 22, 7);
-      }
       break;
     case IC_MAP:
       p.poly(W_, {{4, 16}, {32, 6}, {32, 80}, {4, 90}});
@@ -479,6 +515,11 @@ void Ink::paintIcon(int i, Paint &p) {
       bar(86, 48, 86, 34, 10);
       break;
   }
+}
+
+void Ink::paintIcon(int i, Paint &p) {
+  IconPen pen{p};
+  pen.paint(i);
 }
 
 void Ink::init() {
