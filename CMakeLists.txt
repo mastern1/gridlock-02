@@ -23,6 +23,7 @@ if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 option(GRIDLOCK_TESTS "Build the test program (tests/harness.cpp)" OFF)
+option(GRIDLOCK_EXACT "For comparing two versions: the compiler may not round what it works out beforehand differently" OFF)
 set(GRIDLOCK_SANITIZE "" CACHE STRING "Sanitizers to build with, e.g. address,undefined or thread")
 
 find_package(PkgConfig REQUIRED)
@@ -43,6 +44,9 @@ add_custom_command(
 add_library(common INTERFACE)
 target_include_directories(common INTERFACE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(common INTERFACE SDL3::SDL3 OpenGL::OpenGL PkgConfig::CAIRO PkgConfig::FREETYPE Threads::Threads)
+if(GRIDLOCK_EXACT)
+  target_compile_options(common INTERFACE -ffp-contract=off -fno-builtin)
+endif()
 if(GRIDLOCK_SANITIZE)
   target_compile_options(common INTERFACE -fsanitize=${GRIDLOCK_SANITIZE} -fno-omit-frame-pointer -g)
   target_link_options(common INTERFACE -fsanitize=${GRIDLOCK_SANITIZE})

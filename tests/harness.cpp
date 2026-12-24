@@ -1,29 +1,35 @@
 // Plays short scripted scenes without a window and without a clock: every picture advances the game by exactly 1/60 s, so two runs of the same program can be
 // compared. It writes a screenshot per scene, a line of numbers that sums up the state of the world, and what OpenGL complained about.
 //
-//   harness [--out DIR] [--size WxH] [--no-draw] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
+//   harness [--out DIR] [--size WxH] [--no-draw] [--parts] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
 //
 // Without scene names all of them are played, always in the same order. --monkey plays nothing but presses keys at random for so many seconds of game time, in
 // all vehicles, all over the map and through all the jobs; the same seed presses the same keys. It is there to find crashes, together with the sanitizers.
+// --parts sums up everything the program makes by itself: sounds, city, signs, vehicles, people.
 #include <SDL3/SDL.h>
 #include <cairo.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "audio/audio.h"
 #include "audio/mixer.h"
+#include "audio/noises.h"
 #include "camera/cameras.h"
+#include "characters/person.h"
+#include "characters/poses.h"
 #include "core/math.h"
 #include "game/game.h"
 #include "game/snap.h"
@@ -323,8 +329,10 @@ static void audio(Stage &s, const char *file) {
   double sum = 0, peak = 0;
   int mute = 0;
   for (float v : x) {
-    if (!std::isfinite(v)) mute++;
-    else sum += v * (double)v, peak = std::max(peak, (double)fabsf(v));
+    if (!std::isfinite(v))
+      mute++;
+    else
+      sum += v * (double)v, peak = std::max(peak, (double)fabsf(v));
   }
   printf("audio        %zu samples, rms %.4f, peak %.3f, not numbers %d\n", x.size(), sqrt(sum / x.size()), peak, mute);
   bad += mute || peak < .01;
@@ -414,11 +422,115 @@ static void monkey(Stage &s, float seconds, int seed) {
   other.off = true;
 }
 
+// Fingerprints of everything the program makes at the start or in the background, seen in the scenes or not: every sound, every tile of the city near and far,
+// what lies in the memory of the graphics card (signs, vehicles, props) and a crowd of people dressed at random. One line for each kind of thing; the single
+// ones go to parts.txt, so that two lists show what has changed.
+static void parts(Stage &s) {
+  FILE *f = fopen((s.out + "/parts.txt").c_str(), "w");
+  if (!f) return;
+  auto tell = [&](const char *what, const std::vector<uint64_t> &v) {
+    Hash all;
+    for (size_t i = 0; i < v.size(); i++) all(v[i]), fprintf(f, "%s %zu %016llx\n", what, i, (unsigned long long)v[i]);
+    printf("part         %-8s %5zu  %016llx\n", what, v.size(), (unsigned long long)all.h);
+  };
+  auto each = [](int n, int threads, auto &&fn) {
+    std::vector<uint64_t> v((size_t)n);
+    std::atomic<int> next{0};
+    std::vector<std::thread> t;
+    for (int k = 0; k < threads; k++)
+      t.emplace_back([&] {
+        for (int i; (i = next++) < n;) v[(size_t)i] = fn(i);
+      });
+    for (auto &q : t) q.join();
+    return v;
+  };
+  auto mesh = [](Hash &h, const Mesh &m) {
+    h.raw(m.v.data(), m.v.size() * sizeof m.v[0]);
+    h.raw(m.i.data(), m.i.size() * sizeof m.i[0]);
+  };
+  tell("sounds", each(SX_N, 4, [&](int i) {
+         Hash h;
+         auto n = std::make_unique<Noises>();
+         for (auto &w : n->get(i)) h.raw(w.data(), w.size() * sizeof w[0]), h(w.size());
+         return h.h;
+       }));
+  const int T = (int)W.tile.size();
+  tell("tiles", each(2 * T, 4, [&](int i) {
+         Hash h;
+         auto k = std::make_unique<Kit>();
+         const Tile &t = *W.tile[(size_t)(i % T)];
+         i < T ? World::buildNear(t, *k) : World::buildFar(t, *k);
+         mesh(h, k->mesh), mesh(h, k->glass);
+         for (auto &q : k->sol) h((int)q.t), h.raw(&q.cx, 10 * sizeof(float)), h(q.surf), h(q.thin), h(q.np), h.raw(q.pt, sizeof q.pt);
+         for (auto &q : k->rails) h.raw(q.p.data(), q.p.size() * sizeof q.p[0]), h(q.closed), h(q.surf), h(q.side), h(q.in);
+         h(k->props.size()), h(k->emit.size()), h(k->lights.size());
+         return h.h;
+       }));
+  tell("people", each(600, 1, [&](int i) {
+         Rng r((uint32_t)i + 1);
+         Look l = citizenLook(r);
+         if (i % 3) {
+           l.hatT = r.i(9), l.topT = r.i(7), l.hairT = r.i(10), l.bag = r.i(5), l.shoeT = r.i(3), l.beard = r.i(4), l.hold = r.i(3);
+           l.wear = r.i(2048) & r.i(2048);
+           l.belly = r.chance(.3f) ? r.f() : 0;
+           for (bool *q : {&l.longS, &l.fem, &l.skirt, &l.stripes, &l.open, &l.glasses, &l.phones, &l.capBack, &l.hero}) *q = r.chance(.3f);
+         }
+         const Skel k =
+             walkSkel({r.r(-9, 9), 0, r.r(-9, 9)}, r.r(-PI, PI), r.f(), r.r(0, 5), r.chance(.3f) ? r.f() : 0, r.chance(.2f) ? 1.f : 0.f, r.chance(.1f), l, i);
+         Hash h;
+         for (int lod = 0; lod < 3; lod++) {
+           Mesh m;
+           MB b(&m);
+           drawPerson(b, k, l, lod);
+           mesh(h, m);
+         }
+         return h.h;
+       }));
+  std::vector<uint64_t> buf, tex;
+  std::vector<uint8_t> px;
+  for (GLuint i = 1; i < 60000; i++)
+    if (glIsBuffer(i)) {
+      GLint n = 0;
+      glBindBuffer(GL_COPY_READ_BUFFER, i);
+      glGetBufferParameteriv(GL_COPY_READ_BUFFER, GL_BUFFER_SIZE, &n);
+      px.resize((size_t)n);
+      if (n) glGetBufferSubData(GL_COPY_READ_BUFFER, 0, n, px.data());
+      Hash h;
+      h.raw(px.data(), px.size());
+      buf.push_back(h.h);
+    }
+  GLint major = 0, minor = 0;
+  glGetIntegerv(GL_MAJOR_VERSION, &major);
+  glGetIntegerv(GL_MINOR_VERSION, &minor);
+  for (GLuint i = 1; i < 5000 && major * 10 + minor >= 45; i++)
+    if (glIsTexture(i)) {
+      GLint w = 0, hi = 0, d = 0, z = 0;
+      glGetTextureLevelParameteriv(i, 0, GL_TEXTURE_WIDTH, &w);
+      glGetTextureLevelParameteriv(i, 0, GL_TEXTURE_HEIGHT, &hi);
+      glGetTextureLevelParameteriv(i, 0, GL_TEXTURE_DEPTH, &d);
+      glGetTextureLevelParameteriv(i, 0, GL_TEXTURE_DEPTH_SIZE, &z);
+      if (z || !w) continue;
+      px.assign((size_t)w * (size_t)hi * (size_t)d * 4, 0);
+      GLint kind = 0;
+      glGetTextureLevelParameteriv(i, 0, GL_TEXTURE_RED_TYPE, &kind);
+      const bool whole = kind == GL_INT || kind == GL_UNSIGNED_INT;
+      glGetTextureImage(i, 0, whole ? GL_RGBA_INTEGER : GL_RGBA, GL_UNSIGNED_BYTE, (GLsizei)px.size(), px.data());
+      Hash h;
+      h.raw(px.data(), px.size());
+      tex.push_back(h.h);
+    }
+  std::sort(buf.begin(), buf.end());  // workers finish in any order
+  tell("buffers", buf);
+  tell("textures", tex);
+  fclose(f);
+}
+
 int main(int argc, char **argv) {
   Stage s;
   std::vector<std::string> want;
   const char *sound = nullptr;
   float ape = 0;
+  bool all = false;
   int seed = 1;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
@@ -432,6 +544,8 @@ int main(int argc, char **argv) {
       ape = (float)atof(argv[++i]);
     else if (a == "--seed" && i + 1 < argc)
       seed = atoi(argv[++i]);
+    else if (a == "--parts")
+      all = true;
     else if (a == "--no-draw")
       s.draw = false;
     else
@@ -463,10 +577,11 @@ int main(int argc, char **argv) {
   if (s.draw) game.warm(s.fb, s.w, s.h, 1);
   printf("started in %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
   for (auto &c : SCENES) {
-    if ((ape > 0 && want.empty()) || (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end())) continue;
+    if (((ape > 0 || all) && want.empty()) || (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end())) continue;
     c.play(s);
     s.shot(c.name);
   }
+  if (all) parts(s);
   if (ape > 0) monkey(s, ape, seed);
   if (sound) audio(s, sound);
   printf("%d pictures, %.1f s, OpenGL errors %d\n", s.frames, s.spent, glErrors);
