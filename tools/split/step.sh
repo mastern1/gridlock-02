@@ -21,4 +21,4 @@ compare & C=$!
 cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache > /dev/null; ninja -j3 -C build > $W/build.txt || { grep -A5 "error" $W/build.txt | head -40; exit 1; }
 if grep -q "warning:" $W/build.txt; then grep "warning:" $W/build.txt | sort | uniq -c | head; fi
 wait $C || { echo "the machine code differs"; exit 1; }
-tests/scenes.sh build/harness $W/now; tests/same.sh $W/ref $W/now
+exec 9> ${LOCK:-$W/lock}; flock 9; tests/scenes.sh build/harness $W/now; flock -u 9; tests/same.sh $W/ref $W/now

@@ -1,6 +1,6 @@
 #!/bin/bash
 # all.sh FROM TO: one section after the other, each committed and pushed when all checks passed
-cd /home/user/gridlock-02; export WORK=/tmp/claude-0/s/181549046015/scratchpad/step
+cd /home/user/gridlock-02; export WORK=/tmp/claude-0/s/181549046015/scratchpad/step LOCK=/tmp/claude-0/s/181549046015/scratchpad/full.lock
 for N in $(seq $1 $2); do
   t0=$(date +%s); echo "=== section $N"
   if ! tools/split/step.sh $N > $WORK/log$N.txt 2>&1; then echo "STOPPED at $N"; tail -30 $WORK/log$N.txt; exit 1; fi

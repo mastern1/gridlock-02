@@ -30,7 +30,8 @@ Break each function you were given into well-named parts a reader can take in on
 3. Quick look (10-20 s): `SDL_AUDIO_DRIVER=dummy LP_NUM_THREADS=1 build/harness --out /tmp/x$$ --size 480x270 --parts` and compare the `part` lines with
    `/tmp/claude-0/s/181549046015/scratchpad/ref/p.txt` (sounds, city tiles near and far, people, all meshes and signs). `--jobs` compares with `ref/j.txt`.
 4. Full (3-6 min, four processes; at most once per finished function, one run at a time; run it with a timeout of 600000 ms):
-   `tests/scenes.sh build/harness ../resX && tests/same.sh ../ref ../resX` (X = your letter) must end with "same: ..." and exit code 0.
+   `/tmp/claude-0/s/181549046015/scratchpad/tools/full.sh X` (X = your letter; it waits until no other full run is going on, because one needs 5 GB of
+   memory) must end with "same: ..." and exit code 0.
    There is no tolerance: any difference is a mistake in your change. The build is made with exact rounding, so compiler noise is not an excuse.
 The machine has 4 cores shared by five workers: use `-j2`, no parallel full runs, no polling loops.
 

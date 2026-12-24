@@ -59,3 +59,8 @@
 ## Section 9 did not link: `Garage::people` undefined
 - Cause: a method written outside its class was still marked `inline` in the rest of gridlock.cpp while a module called it.
 - Fix: `split.py` removes `static`/`inline` there too.
+
+## Tests end with "Killed" / exit 137
+- Cause: out of memory. A test process needs 1.2 GB (software OpenGL keeps everything in main memory), `scenes.sh` runs
+  four; three such runs at once do not fit into 16 GB.
+- Fix: one full run at a time (a lock in `step.sh`; the workers use `tools/phase2/full.sh`). Not a fault of the game.
