@@ -90,6 +90,17 @@ struct Kit {
   void pack(void (Kit::*paint)(Sheet &));
   void paintProps() { pack(&Kit::props_); }
   void props_(Sheet &A);
+  // Its parts, in the order their pictures go onto the sheet.
+  static void paintGhosts(Sheet &A);  // faded advertisements on brick walls
+  static void paintMural(Sheet &A);
+  static void paintGraffiti(Sheet &A);
+  static void paintTallSigns(Sheet &A);  // roller gate, bus shelter, blade signs, lamp post banners, steel doors
+  static void paintAds(Sheet &A);
+  static void paintPosters(Sheet &A);
+  static void paintFlagAndChalk(Sheet &A);  // the flag, chalk on the ground, tags on walls
+  static void paintStreetSigns(Sheet &A);   // skateboard, news boxes, notices, the DJ's table
+  static void paintBanners(Sheet &A);       // sides of van and truck, banners across the street
+  static void paintLabels(Sheet &A);        // small lettering on mailbox, subway, carts, cars, meters
 
   void lamp(float x, float z, float yaw);
   void hydrant(float x, float z, float yaw);
