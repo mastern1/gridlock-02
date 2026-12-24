@@ -123,10 +123,15 @@ void Foley::Add::operator()(Wave w, float pk) const {
 
 std::vector<Wave> Foley::make(int kind) {
   std::vector<Wave> out;
-  auto add = [&](Wave w, float pk) {
-    level(w, pk);
-    out.push_back(std::move(w));
-  };
+  board(kind, out);
+  street(kind, out);
+  airAndWater(kind, out);
+  score(kind, out);
+  return out;
+}
+
+void Foley::board(int kind, std::vector<Wave> &out) {
+  Add add{out};
   switch (kind) {
     case SX_POP:
       for (int v = 0; v < 3; v++) {
@@ -237,22 +242,32 @@ std::vector<Wave> Foley::make(int kind) {
         add(w, .95f);
       }
       break;
-    case SX_SPLASH: {
-      Wave w = len(1.3f);
-      Svf a, b;
-      for (size_t i = 0; i < w.size(); i++) {
-        float t = i / SR;
-        if (i % 32 == 0) {
-          a.set(420 + 2900 * expf(-t * 4.2f), .55f);
-          b.set(5200, .6f);
-        }
-        float x = nz();
-        w[i] = a.bp(x) * expf(-t * 4.6f) * std::min(1.f, t * 120) + b.bp(x) * .30f * expf(-t * 3.2f) * smooth(.03f, .16f, t);
+    case SX_CURB:
+      for (int v = 0; v < 3; v++) {
+        Wave w = len(.20f);
+        mode(w, 0, 108 + v * 9, 30, .9f);
+        burst(w, 0, 1700, .7f, 260, .7f);
+        deck(w, 0, .38f, .92f + v * .05f);
+        burst(w, .022f + v * .004f, 1500, .7f, 240, .4f);
+        mode(w, .022f + v * .004f, 122, 38, .45f);
+        add(w, .85f);
       }
-      mode(w, .01f, 74, 14, .55f);
-      for (int k = 0; k < 34; k++) drop(w, r.r(.08f, 1.05f), r.r(420, 1900), r.r(.03f, .12f));
-      add(w, .9f);
-    } break;
+      break;
+    case SX_JOINT:
+      for (int v = 0; v < 4; v++) {
+        Wave w = len(.10f);
+        mode(w, 0, 122 + v * 11, 52, .9f);
+        mode(w, 0, 268 + v * 17, 85, .38f);
+        burst(w, 0, 1900 + v * 320, .7f, 330, 1.5f, .0002f);
+        add(w, .8f);
+      }
+      break;
+  }
+}
+
+void Foley::street(int kind, std::vector<Wave> &out) {
+  Add add{out};
+  switch (kind) {
     case SX_CHEER:
       for (int v = 0; v < 2; v++) crowd(out, v, true);
       break;
@@ -308,6 +323,28 @@ std::vector<Wave> Foley::make(int kind) {
         add(w, .8f);
       }
     } break;
+  }
+}
+
+void Foley::airAndWater(int kind, std::vector<Wave> &out) {
+  Add add{out};
+  switch (kind) {
+    case SX_SPLASH: {
+      Wave w = len(1.3f);
+      Svf a, b;
+      for (size_t i = 0; i < w.size(); i++) {
+        float t = i / SR;
+        if (i % 32 == 0) {
+          a.set(420 + 2900 * expf(-t * 4.2f), .55f);
+          b.set(5200, .6f);
+        }
+        float x = nz();
+        w[i] = a.bp(x) * expf(-t * 4.6f) * std::min(1.f, t * 120) + b.bp(x) * .30f * expf(-t * 3.2f) * smooth(.03f, .16f, t);
+      }
+      mode(w, .01f, 74, 14, .55f);
+      for (int k = 0; k < 34; k++) drop(w, r.r(.08f, 1.05f), r.r(420, 1900), r.r(.03f, .12f));
+      add(w, .9f);
+    } break;
     case SX_WHOOSH:
       for (int v = 0; v < 2; v++) {
         Wave w = len(.34f);
@@ -321,24 +358,6 @@ std::vector<Wave> Foley::make(int kind) {
         add(w, .6f);
       }
       break;
-    case SX_TAPE: {
-      Wave w = len(.62f);
-      burst(w, 0, 1500, .6f, 170, .8f);
-      mode(w, 0, 146, 34, .8f);
-      mode(w, 0, 820, 90, .3f);
-      burst(w, .115f, 2300, .6f, 220, .6f);
-      mode(w, .115f, 236, 50, .5f);
-      mode(w, .115f, 1240, 120, .25f);
-      Svf s;
-      float ph = 0;
-      for (size_t i = 0; i < w.size(); i++) {
-        float t = i / SR, e = smooth(.10f, .2f, t) * smooth(.6f, .34f, t);
-        ph += (240 + 900 * smooth(.1f, .5f, t)) / SR;
-        if (i % 64 == 0) s.set(1700 + 1500 * t, 2);
-        w[i] += (osc(ph) * .05f + osc(ph * 2.01f) * .03f + s.bp(nz()) * .12f) * e;
-      }
-      add(w, .85f);
-    } break;
     case SX_FLUTTER:
       for (int v = 0; v < 2; v++) {
         Wave w = len(1.7f);
@@ -362,6 +381,37 @@ std::vector<Wave> Foley::make(int kind) {
         add(w, .8f);
       }
       break;
+    case SX_DROP:
+      for (int v = 0; v < 6; v++) {
+        Wave w = len(.09f);
+        drop(w, 0, 620 + v * 260, 1);
+        add(w, .6f);
+      }
+      break;
+  }
+}
+
+void Foley::score(int kind, std::vector<Wave> &out) {
+  Add add{out};
+  switch (kind) {
+    case SX_TAPE: {
+      Wave w = len(.62f);
+      burst(w, 0, 1500, .6f, 170, .8f);
+      mode(w, 0, 146, 34, .8f);
+      mode(w, 0, 820, 90, .3f);
+      burst(w, .115f, 2300, .6f, 220, .6f);
+      mode(w, .115f, 236, 50, .5f);
+      mode(w, .115f, 1240, 120, .25f);
+      Svf s;
+      float ph = 0;
+      for (size_t i = 0; i < w.size(); i++) {
+        float t = i / SR, e = smooth(.10f, .2f, t) * smooth(.6f, .34f, t);
+        ph += (240 + 900 * smooth(.1f, .5f, t)) / SR;
+        if (i % 64 == 0) s.set(1700 + 1500 * t, 2);
+        w[i] += (osc(ph) * .05f + osc(ph * 2.01f) * .03f + s.bp(nz()) * .12f) * e;
+      }
+      add(w, .85f);
+    } break;
     case SX_BANK: {
       static const float nt[] = {659.26f, 830.61f, 987.77f, 1318.5f};
       Wave w = len(1.1f);
@@ -375,35 +425,7 @@ std::vector<Wave> Foley::make(int kind) {
       for (size_t i = w.size() - 1; i > 6615; i--) w[i] += w[i - 6615] * .24f;
       add(w, .7f);
     } break;
-    case SX_CURB:
-      for (int v = 0; v < 3; v++) {
-        Wave w = len(.20f);
-        mode(w, 0, 108 + v * 9, 30, .9f);
-        burst(w, 0, 1700, .7f, 260, .7f);
-        deck(w, 0, .38f, .92f + v * .05f);
-        burst(w, .022f + v * .004f, 1500, .7f, 240, .4f);
-        mode(w, .022f + v * .004f, 122, 38, .45f);
-        add(w, .85f);
-      }
-      break;
-    case SX_JOINT:
-      for (int v = 0; v < 4; v++) {
-        Wave w = len(.10f);
-        mode(w, 0, 122 + v * 11, 52, .9f);
-        mode(w, 0, 268 + v * 17, 85, .38f);
-        burst(w, 0, 1900 + v * 320, .7f, 330, 1.5f, .0002f);
-        add(w, .8f);
-      }
-      break;
-    case SX_DROP:
-      for (int v = 0; v < 6; v++) {
-        Wave w = len(.09f);
-        drop(w, 0, 620 + v * 260, 1);
-        add(w, .6f);
-      }
-      break;
   }
-  return out;
 }
 
 void Foley::drop(Wave &w, float at, float f, float amp) {

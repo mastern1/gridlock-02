@@ -126,6 +126,11 @@ struct Foley {
   static void room(Wave &w, float amt);
 
   std::vector<Wave> make(int kind);
-  void drop(Wave &w, float at, float f, float amp);  // a bubble: short sine that glides up
+  // The families of one-shots: each one adds the versions of `kind` to `out` if it is one of its own.
+  void board(int kind, std::vector<Wave> &out);        // what a skateboard does to the ground, and its rider with it
+  void street(int kind, std::vector<Wave> &out);       // bystanders and car horns
+  void airAndWater(int kind, std::vector<Wave> &out);  // splashes and drops, wind and wings
+  void score(int kind, std::vector<Wave> &out);        // picking up a tape, banking a trick
+  void drop(Wave &w, float at, float f, float amp);    // a bubble: short sine that glides up
   void crowd(std::vector<Wave> &out, int v, bool happy);
 };
