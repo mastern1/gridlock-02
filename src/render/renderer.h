@@ -149,6 +149,24 @@ struct Renderer {
   void pace();
 
   void render(const View &v, vec3 focus, GLuint outFb, int outW, int outH);
+  // The passes of one picture, in this order. VP: the camera's matrix, px: the size of a pixel one metre away, in..: the instances each pass draws.
+  void planShadows(const View &v, vec3 focus, vec3 fwd, bool lit, bool *redo);
+  void upload();  // the instances, bent vehicles, light and weather of this picture, and the textures that stay bound all through it
+  void drawShadows(bool lit, const bool *redo, const std::vector<Batch> *inSh, bool raining, vec3 ra);
+  void drawMirror(const mat4 &RVP, vec3 rcam, const int *rc, float px, const std::vector<Batch> &inMirror);
+  void mainView(const View &v, const mat4 &VP, const Cull &view, float px, const std::vector<Batch> &inMain, const std::vector<Batch> *inThin, bool any);
+  void reflectionsAndBeams(const View &v, const mat4 &VP, vec3 fwd, vec3 upv, bool raining);  // on wet ground and water, in misty air
+  void adapt(const View &v);                                                                  // the eye gets used to how bright it is
+  void occlusion(const View &v, const mat4 &P, vec3 ss);                                      // the shade in corners. ss: the sun on the screen
+  void glow();
+  void grade(const View &v, vec3 ss, GLuint outFb, int outW, int outH);
+  // What several passes draw.
+  void drawParts(const mat4 &vp, vec3 cam, float w, float h);
+  void drawSky(const mat4 &vp, vec3 cam, float w, float h);
+  void opaque(Prog *pr, const mat4 &vp, vec3 cam, float w, float h, const std::vector<Batch> &b);
+  float TX(int c) const;             // the detail worth drawing into shadow map c, in metres
+  float plane = 0;                   // height of the mirror plane in this picture
+  std::vector<const GpuMesh *> all;  // the meshes of this picture that are not changing places with others
   vec3 roofAt{1e9f, 0, 0};
   int roofVer = -1;
 };
