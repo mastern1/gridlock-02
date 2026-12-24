@@ -1182,6 +1182,15 @@ struct Kit {
 
   // ---- everything on one tile of the Jersey side ----
   void jersey(const Rect &t, bool fine);
+  // Its parts. px1: the eastern edge of the tile or of the plateau; sts: where the cross streets are.
+  void jerseyCountry(const Rect &t, float px1, bool fine);
+  void jerseyStreets(const Rect &t, const std::vector<float> &sts, bool fine);
+  struct Bk;
+  static std::vector<Bk> townBlocks();
+  void townBlock(const Rect &t, const Bk &q, bool fine);
+  void brinkRailing(const Rect &t, bool fine);
+  void brinkJump(bool fine);                                         // the end of Duer Place, a ramp over the edge
+  void townFurniture(const Rect &t, const std::vector<float> &sts);  // poles with wires, lamps, trees, hydrants and benches along the streets
   void jerseyNear(float x0, float x1, float z0, float z1) { jersey({x0, x1, z0, z1}, true); }
   void jerseyFar(float x0, float x1, float z0, float z1) { jersey({x0, x1, z0, z1}, false); }
   // ---- the low bank of the Jersey side: piers, marina, works, export terminal; and what can be seen beyond ----
