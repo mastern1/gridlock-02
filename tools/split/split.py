@@ -426,7 +426,7 @@ if rest:
     body = ''
     for c in rest:
         t = src[c.a:c.stop]
-        if c.kind == 'func' and hasattr(c, 'first') and c.first.unit != REST: t = strip_static(t)
+        if c.kind == 'func' and (c.main['scope'] or hasattr(c, 'first') and c.first.unit != REST): t = strip_both(t)  # modules may call it
         body += c.lead + t + c.after
     inc = ''.join(f'#include "{h}.h"\n' for h in sorted(heads))
     open(G, 'wb').write((head + '\n' + inc + body + last_text).encode('latin-1'))
