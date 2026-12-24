@@ -74306,15 +74306,20 @@ struct Window {
   SDL_GLContext ctx = nullptr;
   Held held;
   Pacer pace;
-  bool quit = false, ready = false, fresh = true, grabbed = false, busy = false, menus = true;
-  int pw = 1, ph = 1;
-  float scale = 1;
+  bool quit = false, ready = false, fresh = true, grabbed = false, busy = false, menus = true, ours = false;
+  int pw = 1, ph = 1, beats = 1;
+  float scale = 1, gx = 0, gy = 0;
   double hidden = 0, touched = 0, turning = -9;  // fresh: the picture's place on the screen has changed; busy: a picture is being made; turning: when it was
-                                                 // told to go to or from full screen: the system may take the keys away for a moment then
-  // Looking around with the mouse holds the pointer still and hides it.
+                                                 // told to go to or from full screen: the system may take the keys away for a moment then. ours: the keys are
+                                                 // ours as far as the events have been read; gx, gy: where the pointer was hidden; beats: the swap interval
+  // Looking around with the mouse holds the pointer still and hides it. Afterwards it is where it was: SDL has moved its own idea of it all the while.
   void grab(bool on) {
     if (on == grabbed) return;
     grabbed = on;
+    if (on)
+      SDL_GetMouseState(&gx, &gy);
+    else if (active())
+      SDL_WarpMouseInWindow(win, gx, gy);
     SDL_SetWindowRelativeMouseMode(win, on);
   }
   bool full() const { return SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN; }
@@ -74361,7 +74366,7 @@ struct Window {
   [[noreturn]] static void fail(const char *what) {
     const std::string why = std::string(what) + "\n" + SDL_GetError();
     fprintf(stderr, "%s\n", why.c_str());
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gridlock '02", why.c_str(), nullptr);
+    if (SDL_WasInit(SDL_INIT_VIDEO)) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gridlock '02", why.c_str(), nullptr);  // without a screen SDL crashes here
     exit(1);
   }
 
@@ -74382,6 +74387,9 @@ struct Window {
     SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 0);  // never used here, and with SDL's wish for it some X11 drivers find no window at all
+    // A fast screen gets a picture on every second beat, see Pacer. That needs a hand-over that waits for the beat, which Wayland gives with two buffers only.
+    const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
+    if (m && m->refresh_rate > 90) SDL_SetHint(SDL_HINT_VIDEO_DOUBLE_BUFFER, "1");
     SDL_Rect scr;
     if (!SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &scr)) scr = {0, 0, 1280, 800};
     double w = std::min(1440.0, scr.w * .92), h = std::min(w * .5625, scr.h * .9);
@@ -74460,7 +74468,11 @@ struct Window {
       case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
         quit |= sure();
         return;
+      case SDL_EVENT_WINDOW_FOCUS_GAINED:
+        ours = true;
+        return;
       case SDL_EVENT_WINDOW_FOCUS_LOST:
+        ours = false;
         away();
         return;
       case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
@@ -74512,7 +74524,7 @@ struct Window {
       in.my += ev.motion.yrel;
       return;
     }
-    if (!active()) return;
+    if (!ours || (move && ev.motion.xrel == 0 && ev.motion.yrel == 0)) return;  // a click that only fetches the window back presses nothing
     if (ev.type == SDL_EVENT_MOUSE_WHEEL) {
       if (game.mode == Game::TITLE || game.mode == Game::PAUSE) front.wheel += ev.wheel.y;
       return;
@@ -74569,6 +74581,7 @@ struct Window {
     place();
     game.frame(dt, 0, pw, ph, scale * R.scale);
     pace.cost(std::max((float)(now() - t0) * 1000, R.gpuMs));
+    if (pace.each != beats && !strcmp(SDL_GetCurrentVideoDriver(), "x11")) SDL_GL_SetSwapInterval(beats = pace.each);
     show();
     busy = false;
   }

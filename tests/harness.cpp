@@ -24,7 +24,7 @@
 #define GAME_TEST
 #include "../gridlock.cpp"
 
-static int glErrors = 0;
+static int glErrors = 0, bad = 0;  // bad: checks of its own that failed
 static void APIENTRY onGl(GLenum src, GLenum type, GLuint id, GLenum sev, GLsizei, const GLchar *text, const void *) {
   if (type != GL_DEBUG_TYPE_ERROR && type != GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR) return;
   if (++glErrors <= 20) fprintf(stderr, "GL %s (source %x, id %u, severity %x): %s\n", type == GL_DEBUG_TYPE_ERROR ? "error" : "undefined", src, id, sev, text);
@@ -300,12 +300,13 @@ static void audio(Stage &s, const char *file) {
     for (int k = 0; k < N; k++) x.push_back(l[k]), x.push_back(r[k]);
   }
   double sum = 0, peak = 0;
-  int bad = 0;
+  int mute = 0;
   for (float v : x) {
-    if (!std::isfinite(v)) bad++;
+    if (!std::isfinite(v)) mute++;
     else sum += v * (double)v, peak = std::max(peak, (double)fabsf(v));
   }
-  printf("audio        %zu samples, rms %.4f, peak %.3f, not numbers %d\n", x.size(), sqrt(sum / x.size()), peak, bad);
+  printf("audio        %zu samples, rms %.4f, peak %.3f, not numbers %d\n", x.size(), sqrt(sum / x.size()), peak, mute);
+  bad += mute || peak < .01;
   wav(file, x, 44100);
 }
 
@@ -316,7 +317,7 @@ static void monkey(Stage &s, float seconds, int seed) {
   s.play({-33, 0, -1}, 0, 16);
   const int n = (int)(seconds * 60), TURN = 15 * 60;
   float l[735], q[735];
-  int bad = 0, job = seed * 5, jobs = 0, most = 0, since = 0;
+  int mute = 0, job = seed * 5, jobs = 0, most = 0, since = 0;
   bool help = false;
   for (int f = 0; f < n; f++) {
     if (f % TURN == 0) {
@@ -372,11 +373,12 @@ static void monkey(Stage &s, float seconds, int seed) {
     }
     s.step(f % 240 == 0);
     snd.Mixer::render(l, q, 735);
-    for (float v : l) bad += !std::isfinite(v);
+    for (float v : l) mute += !std::isfinite(v);
     most = std::max(most, missions.st);
     if (f % (60 * 60) == 60 * 60 - 1) s.shot(fmt("monkey%d_%02d", seed, f / 3600).c_str());
   }
-  printf("monkey       seed %d, %d jobs begun, %d done, furthest stage %d, sound: not numbers %d\n", seed, jobs, __builtin_popcount(missions.done), most, bad);
+  printf("monkey       seed %d, %d jobs begun, %d done, furthest stage %d, sound: not numbers %d\n", seed, jobs, __builtin_popcount(missions.done), most, mute);
+  bad += mute > 0;
   // What was reached must come back from the disk word for word.
   unlink((s.out + "/save.txt").c_str());
   saves.open(s.out);
@@ -385,7 +387,9 @@ static void monkey(Stage &s, float seconds, int seed) {
   saves.quit();
   Saves other;
   other.open(s.out);
-  printf("save         %zu bytes, %s\n", was.size(), Saves::text(other.held) == was ? "comes back the same" : "COMES BACK DIFFERENT");
+  const bool same = Saves::text(other.held) == was;
+  printf("save         %zu bytes, %s\n", was.size(), same ? "comes back the same" : "COMES BACK DIFFERENT");
+  bad += !same;
   other.off = true;
 }
 
@@ -450,5 +454,5 @@ int main(int argc, char **argv) {
   SDL_GL_DestroyContext(ctx);
   SDL_DestroyWindow(win);
   SDL_Quit();
-  return glErrors ? 2 : 0;
+  return glErrors || bad ? 2 : 0;
 }
