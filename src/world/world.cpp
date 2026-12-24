@@ -8,6 +8,7 @@
 #include "map/map.h"
 #include "map/roads.h"
 #include "paint/atlas.h"
+#include "places/places.h"
 #include "render/mesh.h"
 #include "render/renderer.h"
 #include "vehicles/bike_art.h"
