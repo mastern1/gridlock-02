@@ -24,17 +24,14 @@ OpenGL, keys sent to it; screenshots of menu, city, driving, skating looked at a
 two Mac pictures; AddressSanitizer + UBSan runs; ThreadSanitizer where practical; audio rendered to a file and
 measured; save file written and read back. Not testable here: a real GPU, speed, sound by ear, feel.
 
-## Phase 2 - organize (branch `claude/phase-2-modules`, from the end of phase 1)
-1. A tool (`tools/split/`) does the moving, not hand work: Clang tells it where every function begins and ends and
-   who uses what; it copies the code unchanged and writes the headers. `tools/split/step.sh N` = sections 1..N.
-2. One commit per section, in file order. The big `Kit` is spread over about 25 .cpp files in the step for section 5.
-3. When gridlock.cpp is empty: remove the tool, tidy the build file, README, map in CLAUDE.md.
-4. Only then break up the very large functions, in separate commits: 25 of them, by four workers in separate copies
-   (rules: `tools/phase2/GUIDE.md`). Cut only where a function already has seams, move code without rewriting it.
+## Phase 2 - organize (branch `claude/phase-2-modules`, from the end of phase 1) - done
+A tool cut the file along its sections, one commit per section; then 25 very large functions were broken up, one commit
+each; two independent reviews. The tool (`tools/split/`) and its notes were removed at the end; `git show 6cbc4ac:tools/...`
+still has them.
 
-**Verified by, after each step:** (a) every one of the 19,000 functions compiled without optimization is the same
-machine code as in phase 1 (`asmcmp.py`); (b) `tests/scenes.sh` + `tests/same.sh`: 12 pictures, 23 world states, two
-random plays of 5 minutes, save files and 10 s of sound are the same as in phase 1.
+**Verified by:** after each section, every one of the 19,000 functions compiled without optimization is the same machine
+code as in phase 1, and pictures, worlds, random plays, saves and sound are the same; the broken-up functions with the
+tests in CLAUDE.md, in builds with exact rounding.
 
 ## Decisions (with reasons)
 - **SDL3** for window, input, audio (asked for). **Cairo** for 2D painting: the game paints thousands of signs

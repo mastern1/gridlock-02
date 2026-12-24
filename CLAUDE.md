@@ -2,7 +2,7 @@
 
 A complete open-world driving and skating game in C++17, originally one macOS-only file by Bijan Bowen's
 "Claude Opus 5.6 test" (upstream: OminousIndustries/gridlock-02, Unlicense). This fork ports it to Linux
-(Fedora first) and then organizes it into modules. The user directs and playtests and does not know C++:
+(Fedora first) and organizes it into modules. The user directs and playtests and does not know C++:
 explain decisions in plain words.
 
 ## Memory (loads by itself)
@@ -30,41 +30,58 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 - No gameplay features, no game engine, no physics library. Rendering, driving, skating, missions and sound
   synthesis must behave as on macOS.
 - Minor choices: decide, and record the reason in plan.md. Ask only when a choice changes the game itself.
-- In phase 2, never mix a move with a behavior change in one commit.
+- Never mix a move with a behavior change in one commit.
 - Near a usage limit: update progress.md and push first.
 
 ## Build, run, test
 
-- Build: `cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON && ninja -C build` (packages: README.md; clang, not gcc).
+- Build: `cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON && ninja -C build` (packages: README.md; clang, not gcc). Ubuntu
+  24.04, which the cloud machines run, has no SDL3: build it first, see the first entry of error.md.
 - Play: `./build/gridlock`. Save file: `~/.local/share/gridlock-02/save.txt`.
 - Test without a window: `./build/harness --out DIR [--size 480x270] [--no-draw] SCENE...` saves a picture and
   prints a hash of the whole world per scene. `--monkey SECONDS --seed N` plays at random, `--jobs` plays every stage
   of every job, `--parts` sums up every sound, city tile, sign, vehicle and person, `--audio FILE.wav` records.
   Exit code 0 = all its checks passed.
-- **After every change that must not change the game:** build before and after with `-DGRIDLOCK_EXACT=ON`,
-  `tests/scenes.sh build/harness DIR` (2 minutes) for both, then `tests/same.sh BEFORE AFTER`. These tests run 92% of
-  all lines. Without GRIDLOCK_EXACT the compiler rounds some numbers differently when code moves.
-- Memory checks: configure a second folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`).
+- **After a change that must not change the game:** build before and after in a folder of its own
+  (`cmake -B build-exact -G Ninja -DGRIDLOCK_TESTS=ON -DGRIDLOCK_EXACT=ON`), run
+  `tests/scenes.sh build-exact/harness /tmp/before` and `/tmp/after`, then `tests/same.sh /tmp/before /tmp/after`. One run
+  takes 3 minutes and 5 GB of memory: never two at once. It runs 92% of all lines. Without GRIDLOCK_EXACT the compiler
+  rounds some numbers differently when code moves. `tests/moved.py . COMMIT` lists what did not just move.
+- **After a change that is meant to change the game:** run `tests/scenes.sh` once, it must end with exit code 0, and look
+  at the pictures. The hashes will differ (they cover player, board, vehicles and passers-by).
+- Memory checks: a folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`), run with
+  `ASAN_OPTIONS=detect_leaks=0` (the graphics driver never frees 2,792 bytes).
+- `clang-format -i` on changed files (`.clang-format`).
 
 ## Map of the code
 
-`src/` has one folder per part of the game. The first line of every header says what the file is for, so
-`head -qn1 src/*/*.h` is the full list. Big classes are written in several .cpp files beside their header.
+`src/` has one folder per part of the game. The first line of every header, and of every .cpp without a header of its
+own, says what the file is for: `grep -n '^//' src/*/*.h src/*/*.cpp | grep ':1:'` is the full list. Big classes are
+written in several .cpp files; `grep -n 'Garage::draw' -r src` finds a part faster than guessing.
 
-- `main.cpp`, `platform/` - start, window, keys and mouse, screen rhythm (the only code besides `paint/canvas`,
-  `audio/audio.cpp` and `save/saves` that knows it runs on Linux)
+- `main.cpp`, `platform/` - start, window, keys and mouse, screen rhythm. Linux also shows in `audio/audio.cpp` (SDL),
+  `paint/canvas` (Cairo, FreeType), `paint/atlas.cpp`, `render/gl.h` and `save/saves` (files)
 - `game/` - `Game` (one step, one picture), `Snap` (one moment of the world, for drawing and replays), `Hero`
 - `core/math.h` - vectors, random numbers, keys, clock
 - `render/` - shaders, meshes, light and weather, the passes of a picture, particles
-- `paint/` - signs and posters: `canvas` (Cairo + FreeType), `atlas` (the sheet they are on), `ui` (screen text)
-- `map/` - streets, land, lanes, signals, routes. `world/` - the city built from it: `Kit` builds one tile
+- `paint/` - signs and posters: `canvas` (Cairo + FreeType), `atlas` (the sheet they are on)
+- `map/` - streets, land, lanes, signals, routes. x runs east, z south, y up, in metres; 47th Street is z = 0; `avX()`,
+  `stZ()` give the middle of an avenue or street. `world/` - the city built from it: `Kit` builds one tile
   (`kit_*`, `city_*`, `west_*`, `east_*`, `jersey_*`, park, bridge, waterfront), `World` loads tiles and answers "what
-  is here?"
+  is here?" The East River front is in `jersey_bank`, the convention hall in `west_bryant`, the tall tower in
+  `west_times_square`
+- Vehicles: numbers of every model in `VEH[]` (`vehicles/vehicle.h`: power, top speed, grip) and `FEEL[]`
+  (`physics/contacts.h`); cars of the traffic ignore both and follow the speed of their lane times `pace`
+  (`traffic/traffic.cpp`). `Garage` is in four places: `vehicles/garage`, drawing in `characters/riders.cpp`, crashes and the
+  step in `physics/damage.cpp`, running people over in `replay/stunts.cpp`
+- Jobs: names, calls and pay in `DEF[]` (`missions/missions.h`), what is said and done in `missions/story.cpp`. The code counts
+  from 0: the player's third job is number 2, `tenderChrome`. Shops, pick-ups and jumps are lists in `places/places.h`
 - `vehicles/`, `physics/`, `traffic/`, `police/`, `life/` (passers-by), `characters/` (bodies, poses, seats)
 - `skate/`, `player/`, `camera/`, `replay/`, `missions/`, `places/`, `save/`
-- `ui/` - HUD, city map, menus, lettering. `audio/` - all sounds are computed at the start: `synth`, `noises`,
-  `engines`, `studio` + `band` (radio), `mixer`, `ears` (what is heard from where)
+- `ui/` - HUD, city map, menus, lettering. `audio/` - short noises are computed at the start (`synth`, `noises`),
+  engines, tyres, weather and the radio (`studio` + `band`) while playing; `mixer`, `ears` (what is heard from where)
 
 Shared objects are `inline` variables in headers (`W` world, `cars`, `life`, `traffic`, `police`, `hero`, `sk8`,
-`player`, `missions`, `snd`, `R` renderer, `gDash` messages). The world is only changed in `Game::tick`; drawing reads
-the `Snap`.
+`player`, `missions`, `places`, `snd`, `R` renderer, `gMap`, `gEnv` time and weather, `gDash` messages, `gEvents` what
+happened in the last tick, `saves`, `game`). The world changes in `Game::tick` only, apart from loading tiles
+(`Game::advance`) and the weather option (`Front::apply`); drawing reads the `Snap`.

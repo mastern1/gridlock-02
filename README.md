@@ -74,14 +74,14 @@ Progress is saved in `~/.local/share/gridlock-02/save.txt` (or in `$XDG_DATA_HOM
 
 ## For developers
 
-The original is one file of 74,500 lines. Here it is spread over `src/`, one folder per part of the game (`world`, `vehicles`, `physics`, `skate`, `missions`, `audio` ...); the first line of every header says what the file is for.
+The original is one file of 74,500 lines. Here it is spread over `src/`, one folder per part of the game (`world`, `vehicles`, `physics`, `skate`, `missions`, `audio` ...); the first line of every header says what the file is for. `GRIDLOCK_EXACT` keeps the compiler from rounding differently when code moves; it is slower and only meant for such comparisons.
 
 ```sh
-cmake -B build -G Ninja -DGRIDLOCK_TESTS=ON && ninja -C build
-tests/scenes.sh build/harness before     # plays 12 scenes and two random games without a window, one to two minutes
-# ... change something, build again ...
-tests/scenes.sh build/harness after
-tests/same.sh before after               # same pictures, worlds, saves and sound?
+cmake -B build-exact -G Ninja -DGRIDLOCK_TESTS=ON -DGRIDLOCK_EXACT=ON && ninja -C build-exact
+tests/scenes.sh build-exact/harness /tmp/before   # plays scenes, all jobs and two random games without a window: 3 minutes, 5 GB of memory
+# ... reorganize something, build again ...
+tests/scenes.sh build-exact/harness /tmp/after
+tests/same.sh /tmp/before /tmp/after              # same pictures, worlds, saves, sound and parts?
 ```
 
 `-DGRIDLOCK_SANITIZE=address,undefined` builds with memory checks. `clang-format` keeps the style of the original (`.clang-format`).

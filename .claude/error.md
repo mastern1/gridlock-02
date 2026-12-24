@@ -63,4 +63,8 @@
 ## Tests end with "Killed" / exit 137
 - Cause: out of memory. A test process needs 1.2 GB (software OpenGL keeps everything in main memory), `scenes.sh` runs
   four; three such runs at once do not fit into 16 GB.
-- Fix: one full run at a time (a lock in `step.sh`; the workers use `tools/phase2/full.sh`). Not a fault of the game.
+- Fix: one full run at a time (during phase 2 a lock file took care of it). Not a fault of the game.
+
+## AddressSanitizer ends with "2792 bytes leaked"
+- Cause: the software OpenGL driver never frees them (first seen under `glGenerateMipmap`). Not the game's memory.
+- Fix: run with `ASAN_OPTIONS=detect_leaks=0`.
