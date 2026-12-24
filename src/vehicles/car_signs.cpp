@@ -11,9 +11,7 @@ std::string CarSigns::serial(Rng &r, const char *f) {
   return s;
 }
 
-void CarSigns::paint() {
-  Rng r(2002);
-  auto &A = gAtlas;
+void CarSigns::paintTrucks(Atlas &A, Rng &r) {
   for (int i = 0; i < 4; i++)
     truck[i] = A.add(800, 360, [&](Paint &p) {  // box truck sides
       if (i == 0) {
@@ -60,6 +58,9 @@ void CarSigns::paint() {
                    F_MARK, r.r(34, 64), r.r(110, 690), r.r(26, 60), tc[r.i(4)], 200, 0, 0, 0, r.r(-.15f, .15f));
       }
     });  // no box truck in this city stays clean for long
+}
+
+void CarSigns::paintBusAds(Atlas &A) {
   for (int i = 0; i < 4; i++)
     busAd[i] = A.add(900, 190, [&](Paint &p) {
       if (i == 0) {
@@ -85,6 +86,9 @@ void CarSigns::paint() {
         p.text("A NEW MUSICAL  -  NOW IN PREVIEWS  -  W 45 ST", F_HELV, 30, 450, 44, 0x2a2a2a, 800);
       }
     });
+}
+
+void CarSigns::paintVans(Atlas &A) {
   for (int i = 0; i < 4; i++)
     van[i] = A.add(500, 196, [&](Paint &p) {  // lettering only: the paint shows through
       if (i == 0) {
@@ -109,6 +113,9 @@ void CarSigns::paint() {
         p.text("SAME DAY COURIER", F_HELV, 36, 250, 42, 0x18181a, 470);
       }
     });
+}
+
+void CarSigns::paintPlates(Atlas &A, Rng &r) {
   for (int i = 0; i < PLATES; i++)
     plate[i] = A.add(192, 96, [&](Paint &p) {  // New York 1986 white and 2001 blue bands, New Jersey fade, taxi and commercial
       bool nj = i == 5 || i == 10 || i == 13, taxi = i >= 14, old = i % 3 == 0;
@@ -143,6 +150,9 @@ void CarSigns::paint() {
       p.frame(nj ? 0x6a6040 : 0x8a8a88, 1, 2);
       for (float x : {26.f, 166.f}) p.disc(0x3a3a3a, x, 86, 4);
     });
+}
+
+void CarSigns::paintGlass(Atlas &A, Rng &r) {
   crack = A.add(400, 256, [&](Paint &p) {
     p.g->save();
     p.g->rub();
@@ -186,6 +196,9 @@ void CarSigns::paint() {
       }
     }
   });
+}
+
+void CarSigns::paintDashboard(Atlas &A) {
   dials = A.add(320, 110, [&](Paint &p) {
     p.all(0x0c0d0e);
     auto dial = [&](float x, float y, float R, int n, float a0, const char *u) {
@@ -219,6 +232,9 @@ void CarSigns::paint() {
       p.line(0xd0d4d8, 34 + i * 46, 20, 34 + i * 46 + (i - 1) * 6, 29, 2);
     }
   });
+}
+
+void CarSigns::paintTaxi(Atlas &A) {
   cabDoor = A.add(420, 200, [&](Paint &p) {
     p.text("NYC TAXI", F_COND, 74, 210, 158, 0x141414, 400);
     p.fill(0x141414, 30, 118, 360, 4);
@@ -252,6 +268,9 @@ void CarSigns::paint() {
         p.text("zip cola", F_FUTURA, 72, 165, 52, 0xb0141c, 310);
       }
     });
+}
+
+void CarSigns::paintPolice(Atlas &A) {
   copDoor = A.add(560, 200, [&](Paint &p) {
     p.text("POLICE", F_FUTURA, 96, 330, 140, 0x12306e, 440);
     p.text("CITY OF NEW YORK", F_HELV, 30, 330, 80, 0x12306e, 420);
@@ -263,6 +282,9 @@ void CarSigns::paint() {
   });
   copRear = A.add(400, 72, [&](Paint &p) { p.text("POLICE   0418", F_COND, 58, 200, 36, 0x12306e, 390); });
   copRoof = A.add(260, 110, [&](Paint &p) { p.text("0418", F_COND, 104, 130, 55, 0x18181a, 250); });
+}
+
+void CarSigns::paintLabels(Atlas &A) {
   busDest[0] = A.add(520, 74, [&](Paint &p) {
     p.all(0x080808);
     p.text("M42  CROSSTOWN - PIERS", F_VCR, 34, 260, 37, 0xffa81c, 500);
@@ -286,6 +308,20 @@ void CarSigns::paint() {
   static const char *bn[] = {"REGAL", "Senator", "pico 1.6", "VESPER", "BANDIT", "TAMARACK", "Regent", "WORKHORSE"};
   static const char *bf[] = {F_COPPER, F_BRUSH, F_HELV, F_FUTURA, F_IMPACT, F_FUTURA, F_BRUSH, F_IMPACT};
   for (int i = 0; i < 8; i++) badge[i] = A.add(190, 40, [&](Paint &p) { p.text(bn[i], bf[i], i == 1 || i == 6 ? 40 : 30, 95, 20, 0xdfe3e6, 182); });
+}
+
+void CarSigns::paint() {
+  Rng r(2002);
+  auto &A = gAtlas;
+  paintTrucks(A, r);
+  paintBusAds(A);
+  paintVans(A);
+  paintPlates(A, r);
+  paintGlass(A, r);
+  paintDashboard(A);
+  paintTaxi(A);
+  paintPolice(A);
+  paintLabels(A);
 }
 
 void LawSigns::paint() {
