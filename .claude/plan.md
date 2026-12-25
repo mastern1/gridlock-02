@@ -74,3 +74,20 @@ The user finds the picture quality a bit low and would like it better some day. 
 - rewrite the game with a game engine, for the quality. This would replace the rule "no game engine" in CLAUDE.md.
 First step when it comes up: find out what looks low to the user (resolution, models, textures, light), then compare the
 two ways in plain words with a small sample before deciding.
+
+**Graphics options inside the game (user, 2026-12-25: wanted, but nothing is to be changed yet).** The user wants to raise and
+lower the frame rate and similar settings by hand. The RTX 3050 reached 86-87 °C in the game, 66 °C at most with its
+clock capped at 1200 MHz. The options page exists (`Front::options`, 6 entries, kept in the save file), so this is a second page:
+- frame limit: today a screen up to 90 Hz gets its own rate; a faster one gets every beat when the card needs less than
+  70% of a beat, else every second one (`Pacer::cost`). Unknown: how many Hz the laptop's screen has;
+- resolution by hand or automatic: today it only drops when a picture takes over 13.5 ms (`R.budget`, `Renderer::pace`), never
+  to keep the card cool; `R.lite` (no mirrors, no beams) exists and could be an option; edge smoothing (4x), shadows.
+Measured with software OpenGL at 1280x720 (shares only, not a real card): main view 77-90% of the work, shadows 6-12% (up
+to 1.1 million triangles while driving, more than twice the main view), puddle mirror up to 12%. 960x540 took about half.
+
+**Libraries (answered 2026-12-25, not decided):** worth it for Blender models: a glTF reader (fastgltf or cgltf, neither is
+packaged in Fedora 45) and meshoptimizer (packaged); Dear ImGui for tuning during development; later FSR 1. PNG needs none, SDL
+3.4 reads it. Not: a math library (`core/math.h` has all that is used, 320 lines, used in 107 files, and another library
+rounds differently, so the comparison with the old version would be lost), Jolt or another physics library (changes the feel),
+a new renderer or engine before a small sample. City buildings are also collision and grind edges, not only looks: a model
+replaces only the look. Start with one model.

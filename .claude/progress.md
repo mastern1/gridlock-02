@@ -16,4 +16,5 @@
 - For the user to decide: a grind on the BMX does not count for the second stage of the first job, although the original
   code looks as if it should (`Missions::blockParty`, `story.cpp`). Left as in the original.
 - Also open: whether `main` (still the Mac original) should get the finished Linux version. Asked, not answered yet.
-- **Next step:** nothing for now, the user wants the game left as it is. Ideas for later: end of plan.md.
+- **Next step:** nothing to change until the user says so. Asked and open: how many Hz the laptop's screen has; whether to begin
+  with the graphics options (recommended) or with one Blender model. Both are at the end of plan.md.
