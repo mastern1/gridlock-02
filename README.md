@@ -21,7 +21,7 @@ sudo dnf install git cmake ninja-build clang pkgconf-pkg-config \
 Get the code, build it and play:
 
 ```sh
-git clone -b claude/phase-2-modules https://github.com/mastern1/gridlock-02.git
+git clone https://github.com/mastern1/gridlock-02.git
 cd gridlock-02
 cmake -B build -G Ninja
 cmake --build build

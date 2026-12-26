@@ -25,8 +25,9 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 
 ## Working rules
 
-- Work on branches of this fork only, small clear commits, push after every completed step (this machine can
-  be reclaimed). Never open anything on the original repository. No pull request unless the user asks.
+- `main` always holds a version that works; merge into it only when the user says so. Work on other branches of this
+  fork, small clear commits, push after every completed step (this machine can be reclaimed). Never open anything on the
+  original repository. No pull request unless the user asks.
 - No gameplay features, no game engine, no physics library. Rendering, driving, skating, missions and sound
   synthesis must behave as on macOS.
 - Minor choices: decide, and record the reason in plan.md. Ask only when a choice changes the game itself.
