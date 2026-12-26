@@ -91,3 +91,14 @@ packaged in Fedora 45) and meshoptimizer (packaged); Dear ImGui for tuning durin
 rounds differently, so the comparison with the old version would be lost), Jolt or another physics library (changes the feel),
 a new renderer or engine before a small sample. City buildings are also collision and grind edges, not only looks: a model
 replaces only the look. Start with one model.
+
+**Proposed order (2026-12-26; the user understood it and said: wait, do not start yet).** The user wants whatever makes Claude's
+work easier. New branch, so that the version the user plays stays as it is:
+1. Tidy the shaders, useful with or without Blender: today they are text in `src/render/shaders.cpp/.h`, 206 lines longer than
+   160 characters, the longest 788. Put them into readable files of their own, still built into the program, and let the game
+   read them again while it runs (development only). The picture must stay the same: check with `same.sh`.
+   With it Dear ImGui (not packaged in Fedora 45): a panel to tune light, colours and quality live; the user sends the values.
+2. The graphics options above: frame limit, resolution, shadows, edge smoothing, reflections, all by hand.
+3. glTF reader and meshoptimizer, with one first Blender model.
+RenderDoc (packaged in Fedora 45, 1.45) shows how a picture is drawn step by step: for finding where the heat comes from.
+GLM only if the renderer is ever rewritten.
