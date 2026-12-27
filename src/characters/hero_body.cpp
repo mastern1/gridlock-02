@@ -22,7 +22,7 @@ static_assert(sizeof(Corner) == 32, "must match the file");
 enum { R_PELVIS, R_CHEST, R_NECK, R_HEAD, R_SHL, R_ELL, R_HAL, R_SHR, R_ELR, R_HAR, R_HIPL, R_KNL, R_ANL, R_HIPR, R_KNR, R_ANR, R_TOEL, R_TOER, R_PMR_L, R_PMR_R, R_N };
 enum { B_PELVIS, B_SPINE, B_CHEST, B_NECK, B_HEAD, B_LEFT, B_CLAV = 0, B_UA, B_UB, B_FA, B_FB, B_HAND, B_TA, B_TB, B_SA, B_SB, B_FOOT, B_TOE, B_SIDE, B_N = B_LEFT + 2 * B_SIDE };
 
-const float SHOULDER_IN = .019f, SHOULDER_DOWN = .014f;  // his shoulders are narrower than those of the poses; elbows and hands stay where the pose has them
+const float SHOULDER_IN = .034f, SHOULDER_DOWN = .016f;  // his shoulders are narrower than those of the poses; elbows and hands stay where the pose has them
 struct Bone {
   vec3 x, y, z, p;
   float len = 1;  // y runs along the bone, len is how long it is

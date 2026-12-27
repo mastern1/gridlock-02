@@ -14,7 +14,7 @@ def joints():
         m = V(s, 1, 1); J["hip_"+q] = V(.095, 0, .925)*m; J["an_"+q] = V(.128, .004, .082)*m
         d = J["an_"+q]-J["hip_"+q]; L = np.linalg.norm(d); u = d/L; a = (.43**2-.42**2+L*L)/(2*L); h = math.sqrt(max(0, .43**2-a*a)); p = V(0, -1, 0); p = p-u*(p@u); p /= np.linalg.norm(p)
         J["kn_"+q] = J["hip_"+q]+u*a+p*h; J["toe_"+q] = J["an_"+q]+V(.012, -.1495, 0)*m
-        J["sh_"+q] = V(.166, 0, 1.386)*m;                     # 19 mm further in and 14 mm lower than the game has it (SHOULDER_IN, _DOWN in hero_body.cpp): narrow, sloping shoulders
+        J["sh_"+q] = V(.151, 0, 1.384)*m;                     # 34 mm further in and 16 mm lower than the game has it (SHOULDER_IN, _DOWN in hero_body.cpp): narrow, sloping shoulders
         J["el_"+q] = J["sh_"+q]+.28*arm*m; f = arm+V(0, -.20, 0); f /= np.linalg.norm(f); J["ha_"+q] = J["el_"+q]+.27*f*m
 joints()
 
@@ -45,7 +45,7 @@ class Body:
                 if q.group in g: self.W[v.index, g[q.group]] = q.weight
                 elif q.weight > .5: self.group.setdefault(inv[q.group], []).append(v.index)
         self.W /= np.maximum(self.W.sum(1, keepdims=True), 1e-6)
-        self.maps(); self.co = self.move(self.src, self.W)
+        self.maps(); self.co = self.flat(self.move(self.src, self.W))
     def maps(self):
         "bone -> (matrix, offset): from MakeHuman's stance into the one of the game"
         B = self.bones; M = self.M = {}
@@ -84,6 +84,15 @@ class Body:
             a, fd = self.twist[q]; i = self.names.index("lowerarm_"+q); t = np.clip(((out-J["el_"+q])@fd)/.27, 0, 1)*W[:, i]*a; r = out-J["el_"+q]; par = (r@fd)[:, None]*fd; per = r-par
             out = J["el_"+q]+par+per*np.cos(t)[:, None]+np.cross(fd, per)*np.sin(t)[:, None]
         return out
+    def flat(self, p):
+        "takes depth and width out of the chest: front and back so many metres from the spine at every height, never more than he has"
+        w = self.W[:, [i for i, n in enumerate(self.names) if n.split("_")[0] in ("spine", "pelvis", "clavicle")]].sum(1); arm = self.W[:, [i for i, n in enumerate(self.names) if n.startswith("upperarm")]].sum(1); w = np.clip(w+arm*.6, 0, 1); z = p[:, 2]; out = p.copy()
+        mid = lambda s: (lambda k: [(p[k & (np.abs(z-h) < .012), 1]*s).max() if (k & (np.abs(z-h) < .012)).any() else .1 for h in HEIGHT])((np.abs(p[:, 0]) < .10) & (w > .9))
+        HEIGHT = np.linspace(.92, 1.42, 26); fr, ba = np.array(mid(-1)), np.array(mid(1)); print("depth of the chest before", (fr[18]+ba[18]).round(3), "front", fr[18].round(3))
+        wf = np.interp(HEIGHT, [.92, 1.05, 1.16, 1.28, 1.36, 1.42], [.105, .096, .096, .102, .094, .080]); wb = np.interp(HEIGHT, [.92, 1.05, 1.16, 1.28, 1.36, 1.42], [.115, .082, .084, .092, .092, .085])
+        kf, kb = np.minimum(1, wf/fr), np.minimum(1, wb/ba); on = np.clip((z-.90)/.08, 0, 1)*np.clip((1.46-z)/.06, 0, 1)*w
+        k = np.where(p[:, 1] < 0, np.interp(z, HEIGHT, kf), np.interp(z, HEIGHT, kb)); out[:, 1] += p[:, 1]*(k-1)*on
+        side = np.interp(z, [.98, 1.10, 1.30, 1.40], [1, .95, .88, .95]); out[:, 0] += p[:, 0]*(side-1)*on*(1-arm); return out
     def curl(self, q, ang, thumb):
         "coordinates with the fingers of one hand bent: ang = radians for the three joints"
         out = self.co.copy(); R0, a0, b0 = self.M["hand_"+q]; at = lambda p: R0@(p-a0)+b0; fd = J["ha_"+q]-J["el_"+q]; fd = fd/np.linalg.norm(fd); pal = J["palm_"+q]

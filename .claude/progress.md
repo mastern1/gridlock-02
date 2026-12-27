@@ -2,7 +2,7 @@
 
 **Branches:** `claude/relaxed-pascal-dbarek` = phase 1 (one file, kept as it is). `claude/phase-2-modules` = phase 1 + 2.
 `claude/realistic-models` = that + phase 3.
-**Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi, photographed surfaces and the new main character are in the game. The user has not played the last two steps yet.
+**Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi, photographed surfaces and the new main character are in the game. The user played all of it on 2026-12-27 and is happy with it.
 
 - Checked on this branch: `scenes.sh` + `same.sh` the same as before the reorganization (14 files, 35 world states, sound,
   4,985 built parts); AddressSanitizer + UBSan clean; clang 18 and 23, gcc 13 and 16 compile; same speed as phase 1; the
@@ -33,11 +33,17 @@
 - The user's verdict on the surfaces (2026-12-27): very happy, no change to asphalt and brick asked for.
 - Feet and doormats (2026-12-27): paving, paint and mats are drawn 3-70 mm above the ground of the physics; `Overlay` / `World::drawn` lifts player, passers-by and
   board onto them. The shoe bends at the ball (`bendL/R` in `BodyIn`, carried in `J_SOL/R`). Doormats are real mats now (`Kit::doormat`).
-- Main character from Blender (2026-12-27): 35,400 triangles near, 7,400 far. The user found the first body too muscular: sliders lowered (`BUILD` in `hero_body.py`)
-  and, the bigger cause, shoulders 19 mm further in and 14 mm lower than the poses have them. Checked: `scenes.sh` exit 0, ASan + UBSan clean, Intel compiles it,
-  12.0 ms a picture at 1080p on the NVIDIA card with the hero in view, poses looked at: walk, run, crouch, jump, fight, aim, board, BMX, chopper, car, fall, night.
-  Known: in a fall some skin shows through the collar; laces are mostly hidden by the jeans.
-- **Next step:** the user plays it. Ideas not asked for yet: passers-by in the same quality, grass, hands on the steering wheel up close.
+- Main character from Blender (2026-12-27): 35,400 triangles near, 7,400 far. The user played him: clothes and feet are excellent, the chest was too big, twice. Now
+  slim: sliders lowered (`BUILD` in `hero_body.py`), `flat()` takes depth out of the chest (tee 26.5 -> 20.7 cm), shoulders 34 mm further in than the poses have them,
+  thinner sleeves. Known: in a fall some skin shows through the collar; laces are mostly hidden by the jeans.
+- Shop fronts (2026-12-27): panel, stone and header lay in the same plane at every doorway and showed through each other. Now they lap by `LAP`, and a pillar reaches a
+  door next to it. `BUILD/look fight` finds such places in the whole city (63,500 -> 20,000 pieces; what is left is mostly brownstone steps in two like shades and floors
+  inside shops). Checked: `scenes.sh` exit 0, ASan + UBSan clean, 12.1 ms a picture at 1080p.
+- **Next step, asked about by the user, not started, wait for a yes:** real recorded sounds instead of computed ones; engine start, engines and talking people sound to the
+  user like an old Nintendo game. The game has no sound files today (`audio/synth`, `noises`). CC0 only: freesound.org has a licence for every single clip, so check each
+  page; found so far on opengameart.org: "Car engine start 01" (looneybits) and "racing car engine sound loops", both listed as CC0. Several loops of one engine at
+  different speeds are rare. A mix is likely: recordings for start, doors, crashes, voices, streets; the engine loops blended by speed.
+  Other ideas: passers-by in the quality of the hero, grass.
 - To rebuild the hero: MPFB and the asset pack are in `~/.cache/gridlock-art/hero` (`hero.sh`, `paint.sh`; Blender runs there with its own settings folder, the user's
   Blender is untouched; `hero.blend` there can be opened to look at him). If the folder is gone: extensions.blender.org (MPFB 2.0.18) and files1.makehumancommunity.org.
 - Tools: `tests/look.py` builds a test program with a free camera (standing on cars, any street corner, speed, the taxi from all sides).

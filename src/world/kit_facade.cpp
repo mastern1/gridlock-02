@@ -955,16 +955,22 @@ void Kit::storefront(MB &m, float x0, float w, int k, float h, unsigned trim, Rn
   m.bbox({x0 + w - .3f, 0, -.35f}, {x0 + w, h, .10f}, 16);
   m.bbox({x0, st, -.35f}, {x0 + w, h, .12f}, 16);
   m.st = S(0x1c1f20, M_PLAIN, .5f);
-  m.bbox({x0 + .3f, gt, -.3f}, {x0 + w - .3f, sg, .02f}, 16);
+  m.bbox({x0 + .3f, gt - LAP, -.3f}, {x0 + w - .3f, sg, .02f}, 16);
   float a = x0 + .3f, b = x0 + w - .3f;
   MB pane(&glass);
   pane.X = m.X;
   pane.st = S(0x6a7c78, M_PANE, .08f);
-  m.st = kick;
-  m.bbox({a, 0, -.25f}, {dx, bh, 0}, 16);
-  m.bbox({dx + dw, 0, -.25f}, {b, bh, 0}, 16);
+  // The panel under the glass goes round the corner into the doorway, in front of the stone there. Where the door is next to a pillar, the pillar reaches it.
+  for (auto [p, q] : {vec2{a, dx}, vec2{dx + dw, b}}) {
+    const bool strip = q - p < .3f;
+    m.st = strip ? pil : kick;
+    if (strip)
+      m.bbox({p, 0, -.35f}, {q, gt - LAP, .10f}, 16 | 4);
+    else
+      m.bbox({p - (p > a ? LAP : 0), 0, -.25f}, {q + (q < b ? LAP : 0), bh, 0}, 16);
+  }
   m.st = S(0x8d8a84, M_SIDEWALK, .9f);
-  m.bbox({dx, 0, -1.1f}, {dx + dw, .037f, 0}, 4);  // just over the floor of the shop, which begins in here
+  m.bbox({dx + .001f, 0, -1.1f}, {dx + dw - .001f, .037f, 0}, 4 | 3);  // just over the floor of the shop, which begins in here
   if (!gated) {
     m.X = m.X * mTrans({0, .037f, 0});
     doormat(m, dx + .12f, dx + dw - .12f, -.62f, -.03f);
@@ -1288,7 +1294,7 @@ void Kit::rollGate(MB &m, float x, float y0, float w, float h, vec4 uv, int tag)
   decal(m, {x, y0, .05f}, {w, 0, 0}, {0, h, 0}, uv);
   if (tag >= 0) gateTags(m, x, y0, w, h, .06f, tag);
   m.st = S(0x565b5e, M_METAL, .5f, 0, .3f);
-  for (float q : {x - .09f, x + w}) m.bbox({q, y0, 0}, {q + .09f, y0 + h, .10f}, 16);
+  for (float q : {x - .09f, x + w - LAP}) m.bbox({q, y0, 0}, {q + .09f + LAP, y0 + h, .10f}, 16);
   m.bbox({x - .09f, y0 + h, 0}, {x + w + .09f, y0 + h + .36f, .34f}, 16);
 }
 

@@ -109,4 +109,8 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 
 ## The hero looks like a bodybuilder (2026-12-27)
 - MakeHuman's `proportions` and `muscle` change the chest by 1-2 cm only (measured one by one). The width came from the game's shoulder joints (37 cm apart, high),
-  which pull the muscles of the neck up, and from a tee blown up around them. Fix: `SHOULDER_IN/DOWN` in `hero_body.cpp` together with `J["sh_"]` in `hero_body.py`.
+  which pull the muscles of the neck up, and from a tee blown up around them. The depth of the chest needed `flat()` on top: no slider makes it flat enough. Fix: `SHOULDER_IN/DOWN` in `hero_body.cpp` together with `J["sh_"]` in `hero_body.py`.
+
+## A small rectangle of the shop front sinks into the wall at the door, or flickers above it (2026-12-27, also in the original)
+- Cause: two boxes of different colour end in exactly the same plane (panel and door jamb, header and soffit). Fix: let one lap over by `LAP` (`kit.h`), 15 mm.
+- Find more: `BUILD/look fight`. My own first fix had the same fault at the top of the new stone strip; the scan showed it.

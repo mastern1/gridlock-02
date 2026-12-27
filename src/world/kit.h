@@ -17,6 +17,8 @@
 #include "render/mesh.h"
 #include "world/world_types.h"
 
+inline const float LAP = .015f;  // what laps over a corner stands this far in front of it; in the same plane the two would show through each other
+
 struct Kit {
   Mesh mesh, glass;
   std::vector<Solid> sol;

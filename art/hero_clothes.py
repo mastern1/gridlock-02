@@ -108,7 +108,7 @@ def sleeves(b, solid):
     side = np.where(co[:, 0] > 0, 1, 0); t = np.zeros(len(co)); r = np.zeros_like(co)
     for k, q in ((1, "l"), (0, "r")): i = side == k; t[i], r[i] = armt(co[i], q)
     arm = b.W[:, [i for i, n in enumerate(b.names) if n.split("_")[0] in ("upperarm", "lowerarm", "hand")]].sum(1); f = [q for q in f if all(t[v] > .30 and arm[v] > .6 for v in q)]; ix, p, f = compact(co, f); tt = t[ix]; rr = r[ix]; n = np.linalg.norm(rr, axis=1)
-    want = curve([(.3, .054), (.9, .050), (1.4, .046), (1.85, .038), (2.0, .034)], tt); p = p+rr/n[:, None]*(np.maximum(want, n+.006)-n)[:, None]
+    want = curve([(.3, .045), (.9, .045), (1.4, .041), (1.85, .035), (2.0, .033)], tt); p = p+rr/n[:, None]*(np.maximum(want, n+.006)-n)[:, None]
     o = mesh("sleeves", p, f); dress(o, 1); c = coords(o); s = c[:, 0] > 0; tt = np.where(s, armt(c, "l")[0], armt(c, "r")[0])
     cls = [(2 if p.center.x > 0 else 0)+(1 if p.normal.y < 0 else 0) for p in o.data.polygons]; tidy(o, cls); uv, pl = panels(o, cls); remember(o); drop(o, np.maximum(sm(.5, .4, tt), sm(1.90, 1.95, tt)), solid, 30, .085, (8, .6)); return o, uv, pl
 
@@ -129,15 +129,15 @@ def tee(b, solid):
         for v in {v for e in neck for v in e.verts}: v.co += Vector((-v.co.x*.05, -(v.co.y-c[1])*.05, .010))
     ring = [e for e in bm.edges if len(e.link_faces) == 1 and max(v.co.z for v in e.verts) < 1.12 and max(abs(v.co.x) for v in e.verts) < .20]
     base = {v for e in ring for v in e.verts}; cy = sum(v.co.y for v in base)/len(base)
-    for v in base: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.160, cy+d.y*.122, 1.035))
+    for v in base: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.156, cy+d.y*.112, 1.035))
     for z1, w in ((.990, .985), (.945, 1.0), (.905, 1.025), (.865, 1.04), (.826, 1.05)):
         g = bmesh.ops.extrude_edge_only(bm, edges=ring)["geom"]; ring = [e for e in g if isinstance(e, bmesh.types.BMEdge)]
-        for v in {v for e in ring for v in e.verts}: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.170*w, cy+d.y*.133*w, z1))
+        for v in {v for e in ring for v in e.verts}: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.164*w, cy+d.y*.119*w, z1))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); m = bpy.data.meshes.new("tee"); bm.to_mesh(m); bm.free(); o = bpy.data.objects.new("tee", m); bpy.context.scene.collection.objects.link(o); m.polygons.foreach_set("use_smooth", [True]*len(m.polygons))
     if sum(p.normal.x*p.center.x for p in m.polygons if p.center.z < 1.2) < 0: m.flip_normals()
-    dress(o, 2); c = coords(o); s = c[:, 0] > 0; a = np.where(s, armt(c, "l")[0], armt(c, "r")[0]); cen = np.array([p.center for p in o.data.polygons]); nor = np.array([p.normal for p in o.data.polygons]); ta = np.where(cen[:, 0] > 0, armt(cen, "l")[0], armt(cen, "r")[0]); isarm = (ta > .24) & (np.abs(cen[:, 0]) > .20)
+    dress(o, 2); c = coords(o); s = c[:, 0] > 0; a = np.where(s, armt(c, "l")[0], armt(c, "r")[0]); cen = np.array([p.center for p in o.data.polygons]); nor = np.array([p.normal for p in o.data.polygons]); ta = np.where(cen[:, 0] > 0, armt(cen, "l")[0], armt(cen, "r")[0]); isarm = (ta > .24) & (np.abs(cen[:, 0]) > .19)
     cls = [int((2 if x[0] > 0 else 4) if k else 0)+(1 if n[1] < 0 else 0) for x, n, k in zip(cen, nor, isarm)]; tidy(o, cls); uv, pl = panels(o, cls); remember(o)
-    r = np.linalg.norm(c[:, :2]-[0, .01], axis=1); drop(o, np.maximum(sm(1.40, 1.425, c[:, 2])*sm(.118, .10, r), sm(1.43, 1.44, c[:, 2])*sm(.13, .12, r)), solid, 34, .055, (9, .35)); return o, uv, pl
+    r = np.linalg.norm(c[:, :2]-[0, .01], axis=1); drop(o, np.maximum(sm(1.40, 1.425, c[:, 2])*sm(.118, .10, r), sm(1.43, 1.44, c[:, 2])*sm(.13, .12, r)), solid, 34, .055, (9, .35)); q = coords(o); s = q[:, 0] > 0; away = np.where(s, armt(q, "l")[0], armt(q, "r")[0]); w = np.maximum(.15+.85*sm(.35, .65, away)*(np.abs(c[:, 0]) > .20), sm(1.30, 1.36, c[:, 2])*sm(1.425, 1.41, c[:, 2])*(np.abs(c[:, 0]) < .13)); o.data.vertices.foreach_set("co", relax(q, [tuple(p.vertices) for p in o.data.polygons], 14, .5, w).ravel()); o.data.update(); return o, uv, pl
 
 def shoe():
     "left skate shoe of 2002: fat tongue, thick laces, cup sole. Ankle at 0, toe towards -y, sole at -.082. Returns objects with a class for the paint"

@@ -3,10 +3,11 @@
 #   python3 tests/look.py build-test && build-test/look --out DIR --size 1280x720 look feet
 # (BUILD: a folder made with -DGRIDLOCK_TESTS=ON.) Scenes: cab, night2, wreck (the taxi from all sides), speed (ms per picture), sway (does the car hop
 # against the camera), feet (standing on cars), soles, steps (walking close up), sunk (list of what is drawn above the ground), doors, stuff (wood, cloth, roofs),
-# hero, hero2 (the main character in all poses), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
+# hero, hero2, chest (the main character in all poses), fight (two colours in one plane), front, kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
 import os, subprocess, sys
 HELPERS = r"""
 #include <map>
+#include <tuple>
 #include <mutex>
 static Vehicle *myCab() { Vehicle *b=nullptr; float d=1e9f; for (auto &c:cars.v) if (c.on&&c.kind==VK_CAB&&len(c.p-hero.p)<d) d=len(c.p-hero.p), b=&c; return b; }
 static void pose(Stage &s, const char *n, vec3 e, vec3 t, float fov=.75f) {
@@ -87,6 +88,22 @@ static void portrait(Stage &s, const char *n, float turn, float d, float at, flo
   for(int k=0;k<6;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
   s.shot(n);
 }
+// Two different colours drawn in exactly the same plane, over each other, up to 4.5 m high: they flicker, or one cuts into the other.
+static void fight(Stage &) {
+  struct T { vec3 a,b,c; int ax; float d; uint8_t col[3], mat; bool up; }; struct E { int n=0; double area=0; vec3 at; };
+  std::map<std::string, E> all; std::mutex mx; std::atomic<int> next{0}; std::vector<std::thread> th;
+  for (int w=0;w<4;w++) th.emplace_back([&]{ for (int i; (i=next++)<(int)W.tile.size();) {
+    auto k=std::make_unique<Kit>(); World::buildNear(*W.tile[i],*k); const Mesh &m=k->mesh; std::map<std::tuple<int,int,int,int>, std::vector<T>> g; std::map<std::string,E> my;
+    for (size_t q=0;q+2<m.i.size();q+=3) { const Vtx &A=m.v[m.i[q]],&B=m.v[m.i[q+1]],&C=m.v[m.i[q+2]]; vec3 n=cross(B.p-A.p,C.p-A.p); float l=len(n); if (l<.003f) continue; n=n/l; int ax=fabsf(n.x)>.9999f?0:fabsf(n.y)>.9999f?1:fabsf(n.z)>.9999f?2:-1; vec3 c=(A.p+B.p+C.p)/3.f;
+      if (ax<0||c.y>4.5f||A.m[0]==M_SIGN||A.m[0]==M_LEAF) continue; float d=ax==0?A.p.x:ax==1?A.p.y:A.p.z; T t{A.p,B.p,C.p,ax,d,{A.c[0],A.c[1],A.c[2]},A.m[0],(ax==0?A.n.x:ax==1?A.n.y:A.n.z)>0};
+      float lx=std::min({A.p.x,B.p.x,C.p.x}),hx=std::max({A.p.x,B.p.x,C.p.x}),lz=std::min({A.p.z,B.p.z,C.p.z}),hz=std::max({A.p.z,B.p.z,C.p.z}); if (hx-lx>60||hz-lz>60) continue;
+      for (int x=(int)floorf(lx/2);x<=(int)floorf(hx/2);x++) for (int z=(int)floorf(lz/2);z<=(int)floorf(hz/2);z++) g[{ax,(int)lroundf(d*1000),x,z}].push_back(t); }
+    auto in=[](const T &t, vec3 p){ auto f=[&](vec3 v){ return t.ax==0?vec2{v.y,v.z}:t.ax==1?vec2{v.x,v.z}:vec2{v.x,v.y}; }; vec2 a=f(t.a),b=f(t.b),c=f(t.c),q=f(p); float u=(b.x-a.x)*(q.y-a.y)-(b.y-a.y)*(q.x-a.x),v=(c.x-b.x)*(q.y-b.y)-(c.y-b.y)*(q.x-b.x),w=(a.x-c.x)*(q.y-c.y)-(a.y-c.y)*(q.x-c.x); return (u>1e-5f&&v>1e-5f&&w>1e-5f)||(u<-1e-5f&&v<-1e-5f&&w<-1e-5f); };
+    for (auto &e:g) for (size_t a=0;a<e.second.size();a++) for (size_t b=0;b<e.second.size();b++) { const T &s=e.second[a],&t=e.second[b]; if (a==b||s.up!=t.up) continue; int dc=abs(s.col[0]-t.col[0])+abs(s.col[1]-t.col[1])+abs(s.col[2]-t.col[2]); if (dc<24) continue;
+      vec3 c=(s.a+s.b+s.c)/3.f; float A=len(cross(s.b-s.a,s.c-s.a))*.5f; if (!in(t,c)||A<.004f) continue; char n[120]; snprintf(n,sizeof n,"axis %c mat %2d %02x%02x%02x inside mat %2d %02x%02x%02x","xyz"[s.ax],s.mat,s.col[0],s.col[1],s.col[2],t.mat,t.col[0],t.col[1],t.col[2]); auto &o=my[n]; o.n++; o.area+=A; o.at=c; }
+    std::lock_guard<std::mutex> l(mx); for (auto &e:my) all[e.first].n+=e.second.n, all[e.first].area+=e.second.area, all[e.first].at=e.second.at; } });
+  for (auto &t:th) t.join(); int n=0; double ar=0; for (auto &e:all) { n+=e.second.n; ar+=e.second.area; printf("FIGHT %4d x %6.2f m2 %s at %.2f %.2f %.2f\n",e.second.n,e.second.area,e.first.c_str(),e.second.at.x,e.second.at.y,e.second.at.z); } printf("FIGHTS %d pieces, %.0f m2\n",n,ar);
+}
 """
 SCENES = r"""
     {"cab", [](Stage &s) { s.drive(VK_CAB, {300, 0, -200}, 13.f); s.run(1.5f); around(s,"day"); pose(s,"near",{-2.4f,1.25f,2.6f},{.2f,.9f,0},.8f); pose(s,"far",{32,2.2f,-1.5f},{0,.7f,0},.14f); pose(s,"mid",{13,1.9f,-1.5f},{0,.7f,0},.8f); pose(s,"light",{35,2.4f,-1.5f},{0,.7f,0},.55f); 
@@ -97,7 +114,7 @@ SCENES = r"""
     {"sway", [](Stage &s) { sway(s,"even 72",{2}); sway(s,"even 144",{1}); sway(s,"1-2 mixed",{2,2,1,2,2,2,1}); sway(s,"2-3 mixed",{2,3,2,2,3,2}); sway(s,"hitch",{2,2,2,2,2,2,5}); }},
     {"feet", [](Stage &s) { stand(s,VK_SEDAN,"g_sedan",1.8f,.3f); stand(s,VK_SPORT,"g_sport",1.5f,.2f); stand(s,VK_SPORT,"g_sportroof",-.4f,.2f); stand(s,VK_COMPACT,"g_pico",1.3f,.1f); stand(s,VK_MUSCLE,"g_muscle",-2.f,.3f); stand(s,VK_LIMO,"g_limo",0,.2f); stand(s,VK_CAB,"d_cab",-.7f,.2f); stand(s,VK_SEDAN,"d_sedan",1.7f,.2f); }},
     {"soles", [](Stage &s) { soles(s,"s_street",{300,0,-226},13); soles(s,"s_walk",{303,0,-220},13); soles(s,"s_plaza",{735,0,-190},12); soles(s,"s_avenue",{140,0,-40},15); soles(s,"s_park",{100,0,-900},15); }},
-    {"sunk", sunk},
+    {"sunk", sunk}, {"fight", fight},
     {"tiles", [](Stage &) {  // what a worker needs for a tile
       double sum=0, all=0, worst=0; size_t n=0;
       for (size_t i=0;i<W.tile.size();i+=7) { Tile &t=*W.tile[i]; auto a=std::chrono::steady_clock::now(); std::unique_ptr<Kit> k(W.assemble(t)); auto b=std::chrono::steady_clock::now(); Overlay o; o.build(*k,t.x0,t.x1,t.z0,t.z1);
@@ -120,6 +137,19 @@ SCENES = r"""
       s.hold(K_X,true); s.run(.8f); portrait(s,"p_sneak",1.0f,2.4f,.7f,.3f,.7f); s.hold(K_X,false); s.run(.4f); s.tap(K_KICK); s.run(.12f); portrait(s,"p_punch",.8f,2.2f,1.f,.2f,.75f); s.run(.6f); s.tap(K_OLLIE); s.run(.3f); portrait(s,"p_jump",.9f,2.6f,.9f,.2f,.7f); s.run(1.f);
       gEnv.hour=22.5f; s.run(.3f); portrait(s,"p_night",.5f,2.4f,.95f,.2f,.7f); gEnv.hour=13;
       player.thrown({2.f,2.5f,1.f},{0,0,0},-1); s.run(1.2f); portrait(s,"p_fall",.9f,2.4f,.3f,.9f,.75f);
+    }},
+    {"chest", [](Stage &s) {  // his figure from the side, the front and at an angle
+      s.play({303,0,-220},0,13); for (auto &q:life.npc) q.on=false; s.run(1.f); portrait(s,"c_front",.0f,1.9f,1.15f,.0f,.6f); portrait(s,"c_side",1.57f,1.9f,1.15f,.0f,.6f); portrait(s,"c_half",.8f,1.9f,1.15f,.0f,.6f);
+      s.hold(K_UP,true); s.run(1.3f); portrait(s,"c_run",1.57f,2.2f,1.05f,.0f,.6f); s.hold(K_UP,false);
+      s.board({-33,0,-1},0,13); s.hold(K_UP,true); s.run(1.6f); s.hold(K_UP,false); portrait(s,"c_skate",.9f,2.4f,1.f,.1f,.65f);
+    }},
+    {"front", [](Stage &s) {  // the foot and the head of shop fronts beside their doors, old block and city
+      const vec3 P[]={{104,0,9.5f},{-26,0,-9},{118,0,9.5f},{560,0,-155},{140,0,9.5f},{-12,0,-9}};
+      int i=0; for (vec3 p:P) { const float o=p.z>0?1.f:-1.f; vec3 e=p; char n[8]; for (int k=0;k<2;k++) { snprintf(n,8,"f%d%c",i,k?'t':'b'); spot(s,n,p,13,{e.x-1.6f,k?1.9f:1.1f,e.z+(o>0?-1.f:1.f)},{e.x+1.2f,k?2.9f:.35f,e.z+o*3.f},.85f); } i++; }
+    }},
+    {"kerbs", [](Stage &s) {  // corners beside the doors, close
+      spot(s,"k0",{-26,0,-9},13,{-25.2f,1.2f,-9.6f},{-26.2f,.7f,-12.2f},.7f); spot(s,"k1",{-26,0,-9},13,{-25.6f,1.6f,-9.4f},{-25.9f,3.3f,-12.2f},.9f); spot(s,"k2",{-26,0,-9},13,{-23.4f,1.7f,-9.2f},{-21.5f,3.2f,-12.2f},.9f);
+      spot(s,"k3",{567,0,-154},13,{567.6f,1.2f,-155.6f},{568.6f,.7f,-159},.8f); spot(s,"k4",{567,0,-154},13,{566.6f,1.6f,-154.6f},{568.4f,3.2f,-159},.8f); spot(s,"k5",{104,0,9.5f},13,{103.4f,1.6f,8.4f},{104.6f,3.1f,12},.9f);
     }},
     {"stuff", [](Stage &s) {  // wood, metal, bark, cloth, roofs
       spot(s,"wood",{-17,0,12},13,{-20,1.6f,10},{-17,.4f,15},.8f);
