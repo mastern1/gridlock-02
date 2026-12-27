@@ -79,3 +79,8 @@
   `baseurl=https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/` (and `updates/45/...`), because the
   normal mirror list sends it to hosts all over the world. The cloud environment "gridlock-02" allows this one host.
 - World hashes differ from Ubuntu's: another maths library. Pictures look the same.
+
+## Blender: a piece comes out empty after several boolean cuts (2026-12-27)
+Each cut alone worked, the chain of six with the EXACT solver lost the right front door frame. Fix: one cut at a time with the MANIFOLD
+solver (`boolean` in `art/taxi.py`), EXACT only as a fallback. Strips laid on strongly curved places also sank in or got stair edges: project
+them along the diagonal of the corner (`corner`), with shorter steps, not straight from the front.

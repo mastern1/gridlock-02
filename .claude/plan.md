@@ -67,10 +67,14 @@ tests in CLAUDE.md, in builds with exact rounding.
 - **The menu entry asks for the stronger graphics card** (`PrefersNonDefaultGPU=true`; the user wants NVIDIA, not Intel).
   Started from a terminal the game uses the default card, unless run with `switcherooctl launch -g 1`.
 
-## Ideas for later (user, 2026-12-24) - not decided, do not start without being asked
-The user finds the picture quality a bit low and would like it better some day. Two ways were named:
-- keep this program and improve it: finer models made in Blender (needs a loader, today every shape is made by code), higher
-  resolution and detail;
-- rewrite the game with a game engine, for the quality. This would replace the rule "no game engine" in CLAUDE.md.
-First step when it comes up: find out what looks low to the user (resolution, models, textures, light), then compare the
-two ways in plain words with a small sample before deciding.
+## Phase 3 - better picture quality (user, 2026-12-27) - branch `claude/realistic-models`
+The user wants the quality of the whole game raised, starting with one trial: a realistic taxi made in Blender, put into the
+game as it is, even if it looks odd among the simpler cars. The program is kept (no engine). This changes the look on purpose, so the
+rule "rendering must behave as on macOS" no longer holds for what this phase replaces; driving, missions and sound stay the same.
+1. Taxi model: `art/taxi.py` builds it in Blender (a script, so it can be changed and rebuilt). Done.
+2. Asset trial: export it to a file, a small loader in the game, use it for `VK_CAB`; lighter versions for far cars; look at speed.
+3. The user plays it and judges; only then decide what comes next (other cars, people, buildings, light, resolution).
+
+- **Target 25,000-35,000 triangles near** was a guess: the game's cab has about 23,000 with its wheels, the new one 45,000.
+  Bring it down in step 2 only if the speed asks for it.
+- **Lettering is that of 2002** ("N.Y.C. TAXI", fare panel, GRID 02 everywhere); the round "T" on the user's photos came later. No Ford badge.
