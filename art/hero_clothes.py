@@ -112,32 +112,73 @@ def sleeves(b, solid):
     o = mesh("sleeves", p, f); dress(o, 1); c = coords(o); s = c[:, 0] > 0; tt = np.where(s, armt(c, "l")[0], armt(c, "r")[0])
     cls = [(2 if p.center.x > 0 else 0)+(1 if p.normal.y < 0 else 0) for p in o.data.polygons]; tidy(o, cls); uv, pl = panels(o, cls); remember(o); drop(o, np.maximum(sm(.5, .4, tt), sm(1.90, 1.95, tt)), solid, 30, .085, (8, .6)); return o, uv, pl
 
+HEM = .765                                                    # where the tee ends; the same number is in art/hero_paint.py
+def crew(a, k=0):
+    "the neckline: a = angle around the neck, 0 in front; k from 0, the seam of the ribbed collar, to 1, its upper edge close to the neck"
+    c, s = np.cos(a), np.sin(a); up = 1-((1+c)/2)**2; f = .5+.5*c
+    return np.stack([s*(.080-.019*k), -.018-c*(.071+.010*f-(.012+.001*f)*k), 1.447+.045*up+(.017-.003*f)*k], -1)
 def tee(b, solid):
+    "oversize: straight from the armpits down over the hips, wide sleeves nearly to the elbow, a ribbed crew neck"
     f, _ = b.part("helper-tights"); co = b.co; W = b.W; neck = W[:, b.names.index("neck_01")]+W[:, b.names.index("head")]; side = co[:, 0] > 0; t = np.where(side, armt(co, "l")[0], armt(co, "r")[0]); arm = W[:, [i for i, n in enumerate(b.names) if n.split("_")[0] in ("upperarm", "lowerarm", "hand")]].sum(1)
-    f = [q for q in f if all(co[v][2] > 1.03 and (arm[v] < .5 or t[v] < .80) and neck[v] < .62 for v in q)]; ix, p, f = compact(co, f); arm, t = arm[ix], t[ix]
+    fb, _ = b.part("body"); skin = BVHTree.FromPolygons([tuple(c) for c in co], fb)
+    def off(p, k, gap):                                        # not closer to the skin than gap
+        for i in np.nonzero(k)[0]:
+            q, n, _, _ = skin.find_nearest(Vector(p[i])); d = (Vector(p[i])-q).dot(n)
+            if d < gap: p[i] = np.array(q+n*gap)
+        return p
+    f = [q for q in f if all(co[v][2] > 1.03 and (arm[v] < .5 or t[v] < .93) and neck[v] < .62 for v in q)]; ix, p, f = compact(co, f); arm, t = arm[ix], t[ix]
     o0 = mesh("n", p, f); nn = np.zeros(len(p)*3); o0.data.vertices.foreach_get("normal", nn); nn = nn.reshape(-1, 3); bpy.data.objects.remove(o0)
     rim = {}
     for q in f:
         for i in range(len(q)): e = tuple(sorted((q[i], q[(i+1) % len(q)]))); rim[e] = rim.get(e, 0)+1
     neckv = sorted({v for e, n in rim.items() if n == 1 for v in e if p[v][2] > 1.38 and abs(p[v][0]) < .20})
-    c = p[neckv].mean(0)
-    for v in neckv: a = math.atan2(p[v][0]-c[0], -(p[v][1]-c[1])); p[v] = [c[0]+math.sin(a)*.079, c[1]+.004-math.cos(a)*.077, 1.452-.030*math.cos(a)-.006*abs(math.sin(a))]; nn[v] = 0
-    up = sm(1.40, 1.36, p[:, 2]); loose = .004+.013*up*(1-arm)+.017*sm(.30, .8, t)*arm; p = p+nn*loose[:, None]
+    up = sm(1.40, 1.36, p[:, 2]); loose = .005+.012*up*(1-arm)+.026*sm(.30, .8, t)*arm; p = p+nn*loose[:, None]
+    wide = lambda z: np.stack([np.interp(z, [HEM, .90, 1.05, 1.25], [.200, .194, .180, .166]), np.interp(z, [HEM, .90, 1.05, 1.25], [.138, .134, .116, .104])], -1)      # half width and half depth it hangs with
+    w = wide(p[:, 2]); q = np.stack([p[:, 0]/w[:, 0], (p[:, 1]+.018)/w[:, 1]], -1); r = np.maximum(np.linalg.norm(q, axis=1), 1e-6); k = 1+(np.maximum(1/r, 1)-1)*sm(1.33, 1.22, p[:, 2])*(1-np.clip(arm*2, 0, 1)); p[:, 0] *= k; p[:, 1] = (p[:, 1]+.018)*k-.018
+    A = np.arange(96)/96*2*np.pi; table = {}
+    def line(a, k):                                            # the neckline laid on the skin as one even curve
+        if k not in table:
+            c = off(crew(A, k), np.ones(96, bool), .007 if k < 1 else .0045)
+            for _ in range(40): c = c*.5+(np.roll(c, 1, 0)+np.roll(c, -1, 0))*.25
+            table[k] = off(c, np.ones(96, bool), .004)
+        return np.array([np.interp(a % (2*np.pi), np.append(A, 2*np.pi), np.append(table[k][:, i], table[k][0, i])) for i in range(3)])
+    nxt = {}
+    for (u, v), n in rim.items():
+        if n == 1 and u in neckv and v in neckv: nxt.setdefault(u, []).append(v); nxt.setdefault(v, []).append(u)
+    loop = [min(neckv, key=lambda v: p[v][1]+abs(p[v][0]))]; loop.append(max(nxt[loop[0]], key=lambda v: p[v][0]))      # once around, to his left first
+    while True:
+        n = [v for v in nxt[loop[-1]] if v != loop[-2]]
+        if not n or n[0] == loop[0]: break
+        loop.append(n[0])
+    raw = np.unwrap([math.atan2(p[v][0], -(p[v][1]+.018)) for v in loop]); even = raw[0]+np.arange(len(loop))/len(loop)*2*np.pi; print("neckline", len(loop), "of", len(neckv), "corners")
+    for v, a in zip(loop, raw*.25+even*.75): p[v] = line(a, 0)
+    fixed = np.zeros(len(p), bool); fixed[neckv] = True; rho = np.hypot(p[:, 0]/.080, (p[:, 1]+.018)/.076); near_ = (rho < 2.8) & (p[:, 2] > 1.30) & ~fixed
+    for _ in range(8): p = relax(p, f, 6, .5, np.where(fixed, 0, sm(2.8, 1.6, rho)*sm(1.30, 1.36, p[:, 2]))); p = off(p, near_, .007)      # the cloth around the neck lies evenly
     bm = bmesh.new(); vs = [bm.verts.new(c) for c in p]; [bm.faces.new([vs[i] for i in q]) for q in f]; bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0005); neck = [e for e in bm.edges if len(e.link_faces) == 1 and min(v.co.z for v in e.verts) > 1.38 and max(abs(v.co.x) for v in e.verts) < .20]; print("neckline", len(neck), "edges")
-    for k in (1, 2):
+    rib = bm.verts.layers.deform.verify()
+    for k in (.10, .55, 1):
         g = bmesh.ops.extrude_edge_only(bm, edges=neck)["geom"]; neck = [e for e in g if isinstance(e, bmesh.types.BMEdge)]
-        for v in {v for e in neck for v in e.verts}: v.co += Vector((-v.co.x*.05, -(v.co.y-c[1])*.05, .010))
-    ring = [e for e in bm.edges if len(e.link_faces) == 1 and max(v.co.z for v in e.verts) < 1.12 and max(abs(v.co.x) for v in e.verts) < .20]
-    base = {v for e in ring for v in e.verts}; cy = sum(v.co.y for v in base)/len(base)
-    for v in base: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.156, cy+d.y*.112, 1.035))
-    for z1, w in ((.990, .985), (.945, 1.0), (.905, 1.025), (.865, 1.04), (.826, 1.05)):
-        g = bmesh.ops.extrude_edge_only(bm, edges=ring)["geom"]; ring = [e for e in g if isinstance(e, bmesh.types.BMEdge)]
-        for v in {v for e in ring for v in e.verts}: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.164*w, cy+d.y*.119*w, z1))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); m = bpy.data.meshes.new("tee"); bm.to_mesh(m); bm.free(); o = bpy.data.objects.new("tee", m); bpy.context.scene.collection.objects.link(o); m.polygons.foreach_set("use_smooth", [True]*len(m.polygons))
+        for v in {v for e in neck for v in e.verts}: v.co = Vector(line(math.atan2(v.co.x, -(v.co.y+.018)), k)); v[rib][0] = k
+    ring = [e for e in bm.edges if len(e.link_faces) == 1 and max(v.co.z for v in e.verts) < 1.12 and max(abs(v.co.x) for v in e.verts) < .22]
+    def hang(vs, z):
+        for v in vs: d = Vector((v.co.x/.185, (v.co.y+.018)/.130)).normalized(); w = wide(z); v.co = Vector((d.x*w[0], d.y*w[1]-.018, z))
+    hang({v for e in ring for v in e.verts}, 1.035)
+    for z1 in (.990, .945, .900, .855, .810, HEM):
+        g = bmesh.ops.extrude_edge_only(bm, edges=ring)["geom"]; ring = [e for e in g if isinstance(e, bmesh.types.BMEdge)]; hang({v for e in ring for v in e.verts}, z1)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); m = bpy.data.meshes.new("tee"); bm.to_mesh(m); bm.free(); o = bpy.data.objects.new("tee", m); bpy.context.scene.collection.objects.link(o); m.polygons.foreach_set("use_smooth", [True]*len(m.polygons)); o.vertex_groups.new(name="rib")
     if sum(p.normal.x*p.center.x for p in m.polygons if p.center.z < 1.2) < 0: m.flip_normals()
-    dress(o, 2); c = coords(o); s = c[:, 0] > 0; a = np.where(s, armt(c, "l")[0], armt(c, "r")[0]); cen = np.array([p.center for p in o.data.polygons]); nor = np.array([p.normal for p in o.data.polygons]); ta = np.where(cen[:, 0] > 0, armt(cen, "l")[0], armt(cen, "r")[0]); isarm = (ta > .24) & (np.abs(cen[:, 0]) > .19)
-    cls = [int((2 if x[0] > 0 else 4) if k else 0)+(1 if n[1] < 0 else 0) for x, n, k in zip(cen, nor, isarm)]; tidy(o, cls); uv, pl = panels(o, cls); remember(o)
-    r = np.linalg.norm(c[:, :2]-[0, .01], axis=1); drop(o, np.maximum(sm(1.40, 1.425, c[:, 2])*sm(.118, .10, r), sm(1.43, 1.44, c[:, 2])*sm(.13, .12, r)), solid, 34, .055, (9, .35)); q = coords(o); s = q[:, 0] > 0; away = np.where(s, armt(q, "l")[0], armt(q, "r")[0]); w = np.maximum(.15+.85*sm(.35, .65, away)*(np.abs(c[:, 0]) > .20), sm(1.30, 1.36, c[:, 2])*sm(1.425, 1.41, c[:, 2])*(np.abs(c[:, 0]) < .13)); o.data.vertices.foreach_set("co", relax(q, [tuple(p.vertices) for p in o.data.polygons], 14, .5, w).ravel()); o.data.update(); return o, uv, pl
+    dress(o, 2); c = coords(o); band = np.array([next((g.weight for g in v.groups if g.group == 0), 0) for v in o.data.vertices]); c = off(c, (c[:, 2] > 1.38) & (np.abs(c[:, 0]) < .16) & (band < .001), .005); o.data.vertices.foreach_set("co", c.ravel()); o.data.update()
+    cen = np.array([p.center for p in o.data.polygons]); nor = np.array([p.normal for p in o.data.polygons]); (tl, rl), (tr, rr) = armt(cen, "l"), armt(cen, "r"); s = cen[:, 0] > 0; ta = np.where(s, tl, tr); ra = np.linalg.norm(np.where(s[:, None], rl, rr), axis=1); isarm = (ta > .24) & (ra < .095) & (np.abs(cen[:, 0]) > .19)
+    cls = [int((2 if x[0] > 0 else 4) if k else 0)+(1 if n[1] < 0 else 0) for x, n, k in zip(cen, nor, isarm)]; tidy(o, cls)
+    for p in o.data.polygons:                                  # the collar is a strip of its own, joined at the shoulders
+        if band[list(p.vertices)].mean() > .07: cls[p.index] = 6 if p.center.y < -.018 else 7
+    uv, pl = panels(o, cls); remember(o)
+    v = np.zeros(len(o.data.loops), int); o.data.loops.foreach_get("vertex_index", v); l = o.data.uv_layers["R2"].data; l.foreach_set("uv", np.stack([band[v], c[v, 2]], -1).astype(np.float32).ravel())      # for the paint: how far up the collar
+    rho = np.hypot(c[:, 0]/.080, (c[:, 1]+.018)/.076); pin = np.maximum(sm(1.55, 1.12, rho)*(c[:, 2] > 1.40), band > .01); drop(o, pin, solid, 34, .045, (9, .35)); q = coords(o)
+    s = q[:, 0] > 0; away = np.where(s, armt(q, "l")[0], armt(q, "r")[0]); w = np.maximum(.15+.85*sm(.35, .65, away)*(np.abs(c[:, 0]) > .205), sm(1.30, 1.36, c[:, 2])*(np.abs(c[:, 0]) < .13))*(1-pin); F = [tuple(p.vertices) for p in o.data.polygons]; q = relax(q, F, 14, .5, w)
+    yoke = sm(2.6, 1.8, rho)*sm(1.28, 1.36, c[:, 2])*(band < .001)
+    for _ in range(5): q = off(relax(q, F, 12, .5, yoke), yoke > .01, .005)                       # no crumbs where the collar is sewn on
+    o.data.vertices.foreach_set("co", q.ravel()); o.data.update(); return o, uv, pl
 
 def shoe():
     "left skate shoe of 2002: fat tongue, thick laces, cup sole. Ankle at 0, toe towards -y, sole at -.082. Returns objects with a class for the paint"

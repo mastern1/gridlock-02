@@ -6,7 +6,7 @@ import sys, os, struct
 import numpy as np
 from scipy import ndimage as nd
 from PIL import Image, ImageDraw, ImageFont
-Z = np.load(sys.argv[1]); DATA = sys.argv[2]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); N = 1024; NAMES = ["head", "jeans", "shirt", "things"]
+Z = np.load(sys.argv[1]); DATA = sys.argv[2]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); N = 1024; HEM = .765; NAMES = ["head", "jeans", "shirt", "things"]
 names = [str(n) for n in Z["names"]]; layer = dict(zip(names, Z["layer"])); J = dict(zip("pelvis chest neck head sh_l el_l ha_l sh_r el_r ha_r hip_l kn_l an_l hip_r kn_r an_r toe_l toe_r palm_l palm_r".split(), Z["joints"]))
 get = lambda n, l: {k.split("/")[2]: Z[k] for k in Z.files if k.startswith("%s/%s/" % (n, l))}
 lin = lambda c: np.where(c <= .04045, c/12.92, ((c+.055)/1.055)**2.4); srgb = lambda c: np.where(c <= .0031308, c*12.92, 1.055*np.clip(c, 1e-9, 1)**(1/2.4)-.055)
@@ -42,9 +42,9 @@ def lines(d, at, w): return np.clip(1.3-np.abs(d-at)/w, 0, 1)
 for name in names:
     if layer[name] < 0 or name.endswith("R"): continue
     L = layer[name]; h = get(name, "high"); lo = get(name, "0"); t = h["tri"]; at = [h["co"][t], h["no"][t], h["M"], h["ao"][t][..., None]]
-    if "R1" in h: at.append(np.dstack([h["R1"], h["R2"][..., 1:]]))
+    if "R1" in h: at.append(np.dstack([h["R1"], h["R2"][..., 1:], h["R2"][..., :1]]))
     if "panel" in h: at.append(np.repeat(h["panel"][:, None, None], 3, 1).astype(np.float32))
-    r, m = raster(t, h["UV"], at); pos, nor, uvm, ao = r[:4]; nor = unit(nor); ao = ao[..., 0]; pan = np.round(r[-1][..., 0]) if "panel" in h else None; rest = r[4] if "R1" in h else pos
+    r, m = raster(t, h["UV"], at); pos, nor, uvm, ao = r[:4]; nor = unit(nor); ao = ao[..., 0]; pan = np.round(r[-1][..., 0]) if "panel" in h else None; rest = r[4][..., :3] if "R1" in h else pos; band = r[4][..., 3] if "R1" in h else None
     # the fine surface against the coarse one that the game draws
     lt = lo["tri"]; p = lo["co"][lt]; u = lo["UV"]; e1, e2 = p[:, 1]-p[:, 0], p[:, 2]-p[:, 0]; d1, d2 = u[:, 1]-u[:, 0], u[:, 2]-u[:, 0]; det = d1[:, 0]*d2[:, 1]-d2[:, 0]*d1[:, 1]; det = np.where(abs(det) < 1e-12, 1e-12, det)[:, None]
     T = unit((e1*d2[:, 1:]-e2*d1[:, 1:])/det); B = unit((e2*d1[:, :1]-e1*d2[:, :1])/det); rep = lambda a: np.repeat(a[:, None], 3, 1); (ln, tt, bb), lm = raster(lt, u, [lo["no"][lt], rep(T), rep(B)]); ln = unit(ln); f = np.maximum((nor*ln).sum(-1), .25)
@@ -77,13 +77,13 @@ for name in names:
                         if (i+r_) % 2 == 0: g.rectangle((8+i*c, y0+r_*32, 8+(i+1)*c, y0+r_*32+31), fill=(18, 18, 20, 255))
             ft = ImageFont.truetype([ROOT+"/assets/fonts/"+q for q in sorted(os.listdir(ROOT+"/assets/fonts")) if "anton" in q.lower() or "impact" in q.lower() or "bebas" in q.lower()][0], 350); bx = g.textbbox((0, 0), "NYC", font=ft); g.text((520-(bx[0]+bx[2])/2, 319-(bx[1]+bx[3])/2), "NYC", font=ft, fill=(176, 30, 20, 255), stroke_width=9, stroke_fill=(18, 18, 20, 255))
             im = np.asarray(im, np.float32)/255; pu = np.stack([(.140-rest[..., 0])/.28, (rest[..., 2]-1.125)/.172], -1); inside = (pu > 0).all(-1) & (pu < 1).all(-1) & (rest[..., 1] > .02); q = sample(np.dstack([lin(im[..., :3]), im[..., 3]]), np.clip(pu, 0, 1)); worn = sm(.30, .42, noise(1.6, 5)*.5+noise(7, 6)*.5); a = q[..., 3]*inside*(.72+.28*worn); col = col*(1-a[..., None])+q[..., :3]*.9*a[..., None]; ro = np.where(a > .4, .6, ro)
-            ring = sm(1.418, 1.424, z)*sm(.125, .115, np.hypot(x, y-.01)); rib = np.sin(np.arctan2(x, y)*95); col *= (1-ring*.16*(rib > 0))[..., None]; s = s+slope(rib*ring, .12)
+            ring = sm(.06, .12, band); rib = np.sin(np.arctan2(rest[..., 0], -(rest[..., 1]+.018))*60); col *= (1-ring*(.10+.26*(rib > 0))-.45*lines(band, .06, .05)-.12*lines(band, .95, .10))[..., None]; s = s+slope(nd.gaussian_filter(rib*ring*.5+ring*1.6, .6), .16)
         else:
             col = hexc(0x8d887c)*ph; w = np.minimum(np.linalg.norm(pos-J["ha_l"], axis=-1), np.linalg.norm(pos-J["ha_r"], axis=-1)); cuff = sm(.050, .046, w); rib = np.sin(uvm[..., 0]*2*np.pi/.0050); col *= (1-.13*cuff*(rib > 0))[..., None]; s = s+slope(rib*cuff, .14); col *= (1-.25*np.exp(-((w-.049)/.0025)**2))[..., None]
         rz = rest[..., 2]; n1 = noise(9, 21)
         q = rest; lie = folds(31, q[..., 2]/.16+q[..., 0]*2, (np.arctan2(q[..., 0], -q[..., 1])*.16)/.034+q[..., 2]*4, .55*sm(1.30, 1.05, q[..., 2])+.25)+folds(32, (np.abs(q[..., 0])+q[..., 2])/.13, (q[..., 2]-np.abs(q[..., 0])*1.0)/.030, .6*np.exp(-((q[..., 2]-1.24)/.09)**2)*sm(.04, .15, np.abs(q[..., 0]))) if name == "tee" else folds(33, (np.abs(q[..., 0])-q[..., 2])*0+np.arctan2(q[..., 1], np.abs(q[..., 0])-.4)*1.2, (np.abs(q[..., 0])*.56-q[..., 2]*.83)/.022, .8+0*x)
         lie = nd.gaussian_filter(lie, .8); s = s+slope(lie, 1.1); col *= np.clip(1+.09*lie, .8, 1.1)[..., None]
-        if name == "tee": arm = np.abs(rest[..., 0]) > .235; hz = np.where(arm, d*1., rz-.826); seam = np.where(~arm & (rz < 1.30), np.abs(rest[..., 1]-.012), 1)
+        if name == "tee": arm = np.abs(rest[..., 0]) > .235; hz = np.where(arm, d*1., rz-HEM); seam = np.where(~arm & (rz < 1.30), np.abs(rest[..., 1]-.012), 1)
         else: hz = np.ones((N, N)); seam = np.ones((N, N))
         dash = np.sin((np.abs(rest[..., 0])+np.abs(rest[..., 1]))*2*np.pi/.0045) > -.2; col *= (1-.35*lines(hz, 0, .0018)-.30*dash*np.maximum(lines(hz, .019, .0011), lines(hz, .0225, .0011))-.10*lines(hz, .020, .005)-.35*lines(seam, 0, .0020))[..., None]; s = s+slope(nd.gaussian_filter(-lines(seam, 0, .0025)-.5*lines(hz, .0207, .003), .6), .25)
     elif name in ("head", "hands"):
@@ -131,9 +131,13 @@ def level(i):
         except KeyError: continue
         if "tri" not in a: continue
         if n == "jeans":                                       # what the tee hides lies closer to the body, the top is left out
-            z = a["co"][:, 2]; a["co"] = a["co"]-a["no"]*(.016*sm(.80, .86, z))[:, None]; k = ~(z[a["tri"]] > .93).all(1); a["tri"], a["UV"] = a["tri"][k], a["UV"][k]
-        if n == "head": a["co"] = a["co"]-a["no"]*(.014*sm(1.440, 1.405, a["co"][:, 2]))[:, None]      # neck and shoulders stay inside the collar when he moves
-        if n == "tee": a["co"] = a["co"]+a["no"]*(.008*sm(.95, .88, a["co"][:, 2]))[:, None]
+            z = a["co"][:, 2]; a["co"] = a["co"]-a["no"]*(.016*sm(HEM-.005, HEM+.05, z))[:, None]; k = ~(z[a["tri"]] > .93).all(1); a["tri"], a["UV"] = a["tri"][k], a["UV"][k]
+        if n == "head":                                        # what lies under the tee goes in, the shoulders go away: they came through when he raised an arm
+            c = a["co"]; far = np.hypot(c[:, 0]/.080, (c[:, 1]+.018)/.076)*(c[:, 2] < 1.52); k = ~(far[a["tri"]] > 1.30).all(1)
+            a["co"] = c-a["no"]*(.014*np.maximum(sm(-.004, -.030, c[:, 2]-1.458-.27*(c[:, 1]+.092)), sm(1.02, 1.2, far)))[:, None]; a["tri"], a["UV"] = a["tri"][k], a["UV"][k]
+        if n == "sleeves":                                     # thinner where the wide sleeve of the tee covers them
+            c = a["co"]; q = np.where(c[:, :1] > 0, J["sh_l"], J["sh_r"]); e = np.where(c[:, :1] > 0, J["el_l"], J["el_r"]); u = ((c-q)*(e-q)).sum(1)/((e-q)**2).sum(1); a["co"] = c-a["no"]*(.011*sm(.90, .76, u))[:, None]
+        if n == "tee": a["co"] = a["co"]+a["no"]*(.008*sm(HEM+.12, HEM+.05, a["co"][:, 2]))[:, None]
         t = a["tri"]; co = a["co"]+a.get("relax", 0); fist = a["co"]+a.get("curl", 0); W = a["W"]
         def normals(c):
             f = np.cross(c[t[:, 1]]-c[t[:, 0]], c[t[:, 2]]-c[t[:, 0]]); o = np.zeros_like(c); [np.add.at(o, t[:, k], f) for k in range(3)]; return unit(o)

@@ -89,7 +89,7 @@ class Body:
         w = self.W[:, [i for i, n in enumerate(self.names) if n.split("_")[0] in ("spine", "pelvis", "clavicle")]].sum(1); arm = self.W[:, [i for i, n in enumerate(self.names) if n.startswith("upperarm")]].sum(1); w = np.clip(w+arm*.6, 0, 1); z = p[:, 2]; out = p.copy()
         mid = lambda s: (lambda k: [(p[k & (np.abs(z-h) < .012), 1]*s).max() if (k & (np.abs(z-h) < .012)).any() else .1 for h in HEIGHT])((np.abs(p[:, 0]) < .10) & (w > .9))
         HEIGHT = np.linspace(.92, 1.42, 26); fr, ba = np.array(mid(-1)), np.array(mid(1)); print("depth of the chest before", (fr[18]+ba[18]).round(3), "front", fr[18].round(3))
-        wf = np.interp(HEIGHT, [.92, 1.05, 1.16, 1.28, 1.36, 1.42], [.105, .096, .096, .102, .094, .080]); wb = np.interp(HEIGHT, [.92, 1.05, 1.16, 1.28, 1.36, 1.42], [.115, .082, .084, .092, .092, .085])
+        wf = np.interp(HEIGHT, [.92, 1.05, 1.16, 1.28, 1.36, 1.42], [.105, .096, .100, .117, .102, .080]); wb = np.interp(HEIGHT, [.92, 1.05, 1.16, 1.28, 1.36, 1.42], [.115, .082, .084, .092, .092, .085])
         kf, kb = np.minimum(1, wf/fr), np.minimum(1, wb/ba); on = np.clip((z-.90)/.08, 0, 1)*np.clip((1.46-z)/.06, 0, 1)*w
         k = np.where(p[:, 1] < 0, np.interp(z, HEIGHT, kf), np.interp(z, HEIGHT, kb)); out[:, 1] += p[:, 1]*(k-1)*on
         side = np.interp(z, [.98, 1.10, 1.30, 1.40], [1, .95, .88, .95]); out[:, 0] += p[:, 0]*(side-1)*on*(1-arm); return out

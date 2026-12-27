@@ -52,7 +52,9 @@ def setuv(o, name, uv):
 def light(o, ratio):
     q = o.copy(); q.data = o.data.copy(); q.modifiers.clear(); bpy.context.scene.collection.objects.link(q)
     if ratio < 1:
-        m = q.modifiers.new("d", "DECIMATE"); m.ratio = ratio; m.use_collapse_triangulate = True; bpy.context.view_layer.objects.active = q; bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.ops.object.modifier_apply(modifier="d")
+        m = q.modifiers.new("d", "DECIMATE"); m.ratio = ratio; m.use_collapse_triangulate = True;
+        if "rib" in q.vertex_groups: m.vertex_group = "rib"; m.invert_vertex_group = True; m.vertex_group_factor = 4        # the collar keeps its round line
+        bpy.context.view_layer.objects.active = q; bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.ops.object.modifier_apply(modifier="d")
     q.hide_render = q.hide_viewport = True; return q
 def add(name, o, layer, ratios, weight, high=1, uvs=("UV", "M")):
     if "R1" in o.data.uv_layers: uvs = uvs+("R1", "R2")

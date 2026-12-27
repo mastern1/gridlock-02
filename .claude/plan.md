@@ -95,3 +95,10 @@ The user does not want us to worry much about the laptop getting warm; a good-lo
 - **Only the pattern comes from the photo, the colour from the game** (`_c` is relative to the material's average): thousands of buildings keep their own
   colours. For bricks the joints are kept apart, or grey mortar would take on the colour of the brick.
 - **`stb_image.h`** reads the JPEGs (one public domain file) instead of a new library to install.
+
+## Proposals for later (user, 2026-12-27) - only noted, not to be started without a word from the user
+- **Vulkan next to OpenGL** on a branch of its own, see progress.md.
+- **Buildings from a kit made in Blender:** windows, doors, cornices, fire escapes, shop fronts; the game puts its buildings together from them, with a light version for far away. Begin with one
+  street in Hell's Kitchen, pictures before and after, and a measurement of speed.
+- **The story:** the user plays the 12 jobs, a summary of one page is written, then the jobs move to scripts in Lua. This would be the first library for scripts in the game and touches the rule
+  "no gameplay features", so talk it over first.

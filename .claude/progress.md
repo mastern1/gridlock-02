@@ -41,25 +41,30 @@
 - Shop fronts (2026-12-27): panel, stone and header lay in the same plane at every doorway and showed through each other. Now they lap by `LAP`, and a pillar reaches a
   door next to it. `BUILD/look fight` finds such places in the whole city (63,500 -> 20,000 pieces; what is left is mostly brownstone steps in two like shades and floors
   inside shops). Checked: `scenes.sh` exit 0, ASan + UBSan clean, 12.1 ms a picture at 1080p.
-- The user is away for the evening of 2026-12-27 and wants to go on afterwards; everything is pushed and installed.
-- **Next steps, all asked for by the user on 2026-12-27, none started. In this order:**
-  1. **A hint of a chest.** Take the chest of today as zero, let it stand out about 1.5 cm more in front: the small chest of a slim person, nowhere near the first versions.
-     `flat()` in `art/hero_body.py`, front limits `wf`: about .117 instead of .102 at 1.28 m, fading to the present values at 1.05 and 1.42 m; waist, back, shoulders stay.
-  2. **The tee really oversize:** longer at the bottom, wider too (today it is narrower at the waist than at the chest). `tee()` in `art/hero_clothes.py`: the rows below the
-     waist (last one at z = .826) and their widths, `loose`; the hem line is also in `art/hero_paint.py` (`rz-.826`), as is the part of the jeans that hides under it.
-     The user finds the shirt itself fine.
-  3. **The collar is what is wrong with the shirt** (the user). Seen in our pictures: a wide, uneven neckline that stands off at the nape. `tee()`: `neckv` (place of the
-     neckline), the two rows extruded from `neck`, the pins in `drop`; ribs in `hero_paint.py` (`ring`). Look at it close, from front, side and behind, also in a fall.
-  4. **Movements more like a real person.** Falling is very good already, the user only wants it finer. `characters/poses.cpp` (`moveBody` walk and run, `walkSkel` passers-by,
+- Chest, tee and collar (2026-12-27, late evening): chest 1.4 cm further ahead; tee 8 cm longer, straight down instead of narrow at the waist, sleeves to the elbow; the
+  collar is a ribbed band of its own (`crew()` in `art/hero_clothes.py`: its line around the neck; `HEM` there and in `hero_paint.py`: where the tee ends). Shoulder skin under the tee is
+  cut away (it came through with a raised arm). Checked: `scenes.sh` exit 0. Pictures: `art/game-hero-tee.jpg`, `BUILD/look collar`. The user has not judged it yet; the version before: `hero-liked.npz` in
+  the cache folder below, model in git (15e5b21).
+- **Rendering, talked over with the user, not started:** the game is a hobby to see what AI can do: best picture for the least load on graphics card and processor. The user wants a complete
+  Vulkan renderer next to OpenGL, the game chooses by what the computer supports, on a branch of its own; to be started another day. Order: table of measurements (card, processor, memory, picture;
+  day, rain at night, crowd), drawing commands into one place, shaders written once for both, Vulkan piece by piece until it gives the same picture, then motion vectors, TAA, DLSS, rays. DLSS files stay out of the repository (licence).
+  Measured on the RTX 3050 at 1920x1080: day 6.3 ms, rain at night 9.1 ms on the card, about 80% of it the main view; full screen draws at 1700x956.
+- **Next steps, asked for by the user on 2026-12-27, in this order** (1 and 2 came with the user's list from another Claude):
+  1. **Real recorded sounds, talking people first**, then engine start, doors, crashes, running engines last. Today's sound like an old Nintendo game to the user. The game has no sound files yet
+     (`audio/synth`, `noises`; talking: `Scene::chat`, `Mixer::babble`). CC0 only; let the user hear samples before anything goes in. **freesound.org and opengameart.org forbid Claude in robots.txt, itch.io
+     blocks it: the user downloads by hand**, then look at the files here. Read on their pages as CC0: freesound 552120 (New York street, 5 min), 380080 (20 people chatting, English voices, 3 min), 556976
+     (man screaming, 14 s), 12 clips shown of pack 43317 (Sadiquecat, male reactions; the rest of the pack not looked at). Said to be CC0, page not read: freesound 724211 (woman's grunts); opengameart "Voice Clip Packs for Visual Novels
+     and RPGs", "Voiceover Pack (40+ lines)", "100 CC0 SFX" 1 and 2, "Crash Collision", "Car engine start 01" (node/93658), "racing car engine sound loops".
+     Idea for the use: mixed talk from afar, short words when the player comes close to or bumps into somebody.
+  2. **Picture settings in the game's own options** (`Front::option`, `optValue`, `OPT_N`; saved in `save/saves.cpp`): proposed to the user, waiting for an answer: frame limit, sharpness (share of the
+     screen's resolution; today at most 1700 wide, `Window::place`), shadows, reflections, full screen, a small display of pictures a second and milliseconds.
+  3. **Movements more like a real person.** Falling is very good already, the user only wants it finer. `characters/poses.cpp` (`moveBody` walk and run, `walkSkel` passers-by,
      clips `CL_*`), `player/player_draw.cpp` (`standing`), `characters/ragdoll`. This changes the look only: speeds, reach and timing of driving, skating and fights stay.
      Ask or show a comparison before going far: the user has not said which movement bothers most.
-  5. **Real recorded sounds** (agreed): begin with engine start, doors, crashes and talking people, the running engines after that. The user: today's sound like an old Nintendo
-     game. The game has no sound files (`audio/synth`, `noises`). CC0 only; freesound.org has a licence for every single clip, so read each page. Found on opengameart.org,
-     both listed as CC0: "Car engine start 01" (looneybits, node/93658) and "racing car engine sound loops". One engine recorded at several speeds is rare.
   Other ideas, not asked for: passers-by in the quality of the hero, grass.
 - **To rebuild the hero:** `art/hero.sh` (one minute, fetches what is missing; tried from an empty folder), `art/hero.sh paint` for colours only. Jeans and tee do not come out the same in
-  every run (everything else does), so look at the pictures each time; the version the user likes is the one in git. Pictures: `tests/shoot.sh` (example in its first lines), scenes `chest carry hero hero2`.
-- Kept outside git, only on the laptop: `~/.cache/gridlock-art/hero` (MPFB, MakeHuman parts, `hero.blend` to look at him, `hero.npz`), `~/.cache/gridlock-art/surfaces` (the original photos
+  every run (everything else does), so look at the pictures each time; the version the user likes is the one in git. Pictures: `tests/shoot.sh` (example in its first lines), scenes `chest collar carry hero hero2`.
+- Kept outside git, only on the laptop: `~/.cache/gridlock-art/hero` (MPFB, MakeHuman parts, `hero.blend` to look at him, `hero.npz`, `hero-liked.npz`), `~/.cache/gridlock-art/surfaces` (the original photos
   for `art/surfaces.py`; all can be fetched again, see SOURCES.md). Test builds: any folder, e.g. `cmake -B build-test -G Ninja -DGRIDLOCK_TESTS=ON`.
 - Tools: `tests/look.py` builds a test program with a free camera (standing on cars, any street corner, speed, the taxi from all sides).
   Blender is reached live through the MCP server `blender` (Flatpak Blender must be open), or headless as in `art/export.py`.
