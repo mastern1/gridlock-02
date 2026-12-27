@@ -76,6 +76,11 @@ void Renderer::clockStop() {
 }
 
 void Renderer::pace() {
+  if (fixed) {
+    scale = 1;
+    lite = false;
+    return;
+  }
   if (dozing) calm = 0;
   if (++calm < 12) return;
   float s = scale;
@@ -414,7 +419,7 @@ void Renderer::reflectionsAndBeams(const View &v, const mat4 &VP, vec3 fwd, vec3
     p.v3("uRight", rgt);
     p.v3("uUp", top);
   };
-  if (raining || ((river || fr.envA.x > .05f) && !lite)) {  // wet streets, open water and, after dark, polished asphalt mirror what is on the screen
+  if (screenMirrors && (raining || ((river || fr.envA.x > .05f) && !lite))) {  // wet streets, open water and, after dark, polished asphalt mirror what is on the screen
     tex(TU_A, GL_TEXTURE_2D, hdr.tex);
     glGenerateMipmap(GL_TEXTURE_2D);
     full(ssrT);

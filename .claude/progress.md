@@ -45,6 +45,11 @@
   collar is a ribbed band of its own (`crew()` in `art/hero_clothes.py`: its line around the neck; `HEM` there and in `hero_paint.py`: where the tee ends). Shoulder skin under the tee is
   cut away (it came through with a raised arm). Checked: `scenes.sh` exit 0. Pictures: `art/game-hero-tee.jpg`, `BUILD/look collar`. The user has not judged it yet; the version before: `hero-liked.npz` in
   the cache folder below, model in git (15e5b21).
+- Picture settings (2026-12-27, night): the options have a second sheet, PICTURE: full screen (kept for the next start), frame limit (automatic, 48, 72, 144 on the user's screen: beats of the
+  screen, `Pacer::wish`), sharpness (automatic, 70, 85, 100% of the screen's resolution), reflections of the screen on wet ground, frame rate display (pictures a second, ms of graphics and processor).
+  `Front::option`, taken over in `Window::place`, `stretch`, `picture`; kept in the save file. Tried in the real program on a virtual 144 Hz screen (`mutter --headless --wayland --no-x11
+  --wayland-display NAME --virtual-monitor 1920x1080@144`; it gives a window no focus, so the game dozes there unless `Window::active` says true): all of them do what they say; 144 gave 110-134 on the title.
+  Not done: quality of shadows as a setting. The first start with an older save file leaves a copy `save.bad.txt`, as with every new version; the game itself goes on.
 - **Rendering, talked over with the user, not started:** the game is a hobby to see what AI can do: best picture for the least load on graphics card and processor. The user wants a complete
   Vulkan renderer next to OpenGL, the game chooses by what the computer supports, on a branch of its own; to be started another day. Order: table of measurements (card, processor, memory, picture;
   day, rain at night, crowd), drawing commands into one place, shaders written once for both, Vulkan piece by piece until it gives the same picture, then motion vectors, TAA, DLSS, rays. DLSS files stay out of the repository (licence).
@@ -56,9 +61,7 @@
      (man screaming, 14 s), 12 clips shown of pack 43317 (Sadiquecat, male reactions; the rest of the pack not looked at). Said to be CC0, page not read: freesound 724211 (woman's grunts); opengameart "Voice Clip Packs for Visual Novels
      and RPGs", "Voiceover Pack (40+ lines)", "100 CC0 SFX" 1 and 2, "Crash Collision", "Car engine start 01" (node/93658), "racing car engine sound loops".
      Idea for the use: mixed talk from afar, short words when the player comes close to or bumps into somebody.
-  2. **Picture settings in the game's own options** (`Front::option`, `optValue`, `OPT_N`; saved in `save/saves.cpp`): proposed to the user, waiting for an answer: frame limit, sharpness (share of the
-     screen's resolution; today at most 1700 wide, `Window::place`), shadows, reflections, full screen, a small display of pictures a second and milliseconds.
-  3. **Movements more like a real person.** Falling is very good already, the user only wants it finer. `characters/poses.cpp` (`moveBody` walk and run, `walkSkel` passers-by,
+  2. **Movements more like a real person.** Falling is very good already, the user only wants it finer. `characters/poses.cpp` (`moveBody` walk and run, `walkSkel` passers-by,
      clips `CL_*`), `player/player_draw.cpp` (`standing`), `characters/ragdoll`. This changes the look only: speeds, reach and timing of driving, skating and fights stay.
      Ask or show a comparison before going far: the user has not said which movement bothers most.
   Other ideas, not asked for: passers-by in the quality of the hero, grass.

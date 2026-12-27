@@ -191,6 +191,9 @@ void Window::event(const SDL_Event &ev) {
       return;
     case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
     case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+      if (ready) front.full = ev.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
+      fresh = true;
+      return;
     case SDL_EVENT_WINDOW_RESIZED:
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
     case SDL_EVENT_WINDOW_MOVED:
@@ -216,8 +219,7 @@ void Window::event(const SDL_Event &ev) {
   }
   if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat &&
       (ev.key.scancode == SDL_SCANCODE_F11 || (ev.key.scancode == SDL_SCANCODE_RETURN && ev.key.mod & SDL_KMOD_ALT))) {
-    turning = now();
-    SDL_SetWindowFullscreen(win, !full());
+    front.full = !full();
     return;
   }
   if (!ready) return;
@@ -267,14 +269,48 @@ void Window::place() {
   SDL_GetWindowSizeInPixels(win, &w, &h);
   w = std::max(1, w);
   h = std::max(1, h);
-  if (!fresh && w == pw && h == ph) return;
+  const int beat = Front::beatsFit(front.beats, front.hz) ? front.beats : 0;
+  if (!fresh && w == pw && h == ph && beat == pace.want) return;
   fresh = false;
   pw = w;
   ph = h;
   scale = std::min(1.f, 1700.f / pw);
   const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
   pace.screen(m ? m->refresh_rate : 0);
-  R.budget = (float)std::min(13.5, 1000 / pace.hz * (pace.hz > 90 ? 1.62 : .82));
+  front.hz = (float)pace.hz;
+  pace.wish(Front::beatsFit(front.beats, front.hz) ? front.beats : 0);
+  R.budget = (float)(pace.want ? 1000 / pace.hz * (pace.want - .18) : std::min(13.5, 1000 / pace.hz * (pace.hz > 90 ? 1.62 : .82)));
+}
+
+void Window::stretch() {
+  if (front.full == full()) {
+    asked = -1;
+    return;
+  }
+  if (now() - turning < 1) return;
+  if (asked == front.full) {  // the system does not want to
+    front.full = full();
+    asked = -1;
+    return;
+  }
+  asked = front.full;
+  turning = now();
+  SDL_SetWindowFullscreen(win, front.full);
+}
+
+void Window::report(double from, float work) {
+  static double first = 0;
+  static int n = 0;
+  static float sum = 0;
+  if (from - first > 2) first = from, n = 0, sum = 0;  // nothing was shown for a while
+  n++;
+  sum += work;
+  if (const double d = from - first; d > .5) {
+    front.speed = {(float)((n - 1) / d), sum / n, R.gpuMs};
+    first = from;
+    n = 1;
+    sum = work;
+  }
 }
 
 void Window::show() {
@@ -294,9 +330,15 @@ void Window::picture() {
   busy = true;
   const double t0 = now();
   const float dt = pace.step(t0);
+  stretch();
   place();
-  game.frame(dt, 0, pw, ph, scale * R.scale);
-  pace.cost(std::max((float)(now() - t0) * 1000, R.gpuMs));
+  R.fixed = front.sharp > 0;
+  R.screenMirrors = front.mirrors;
+  if (R.fixed) R.scale = 1, R.lite = false;
+  game.frame(dt, 0, pw, ph, R.fixed ? Front::sharpOf(front.sharp) : scale * R.scale);
+  const float work = (float)(now() - t0) * 1000;
+  report(t0, work);
+  pace.cost(std::max(work, R.gpuMs));
   if (pace.each != beats && !strcmp(SDL_GetCurrentVideoDriver(), "x11")) SDL_GL_SetSwapInterval(beats = pace.each);
   show();
   busy = false;

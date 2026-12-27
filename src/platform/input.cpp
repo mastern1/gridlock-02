@@ -78,7 +78,15 @@ void Pacer::screen(double h) {
   if (!(h >= 24 && h <= 500)) h = 60;
   if (fabs(h - hz) < .5) return;
   hz = h;
-  each = h > 90 ? 2 : 1;
+  each = want ? want : h > 90 ? 2 : 1;
+  good = bad = rest = 0;
+  owe = 0;
+}
+
+void Pacer::wish(int n) {
+  if (n == want) return;
+  want = n;
+  each = n ? n : hz > 90 ? 2 : 1;
   good = bad = rest = 0;
   owe = 0;
 }
@@ -104,7 +112,7 @@ float Pacer::step(double t) {
 }
 
 void Pacer::cost(float ms) {
-  if (hz <= 90) return;
+  if (hz <= 90 || want) return;
   if (rest > 0) rest--;
   const double P = 1000 / hz;
   if (each == 1) {

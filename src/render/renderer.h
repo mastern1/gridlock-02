@@ -149,6 +149,7 @@ struct Renderer {
   void clockStop();
   bool lite =
       false;  // the last resort for slow graphics: coarser meshes sooner, no mirrored scene, no beams of light, no reflections of the screen on dry ground
+  bool fixed = false, screenMirrors = true;  // chosen by the player: fixed: the resolution stays as it is; screenMirrors: wet ground and water show what is on the screen
   void pace();
 
   void render(const View &v, vec3 focus, GLuint outFb, int outW, int outH);

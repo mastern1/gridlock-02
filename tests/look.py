@@ -3,7 +3,7 @@
 #   python3 tests/look.py build-test && build-test/look --out DIR --size 1280x720 look feet
 # (BUILD: a folder made with -DGRIDLOCK_TESTS=ON.) Scenes: cab, night2, wreck (the taxi from all sides), speed (ms per picture), sway (does the car hop
 # against the camera), feet (standing on cars), soles, steps (walking close up), sunk (list of what is drawn above the ground), doors, stuff (wood, cloth, roofs),
-# hero, hero2, chest, collar, carry (the main character in all poses), fight (two colours in one plane), front, kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
+# hero, hero2, chest, collar, carry, options (the main character in all poses), fight (two colours in one plane), front, kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
 import os, subprocess, sys
 HELPERS = r"""
 #include <map>
@@ -142,6 +142,11 @@ SCENES = r"""
       s.play({303,0,-220},0,13); for (auto &q:life.npc) q.on=false; s.run(1.f); portrait(s,"c_front",.0f,1.9f,1.15f,.0f,.6f); portrait(s,"c_side",1.57f,1.9f,1.15f,.0f,.6f); portrait(s,"c_half",.8f,1.9f,1.15f,.0f,.6f);
       s.hold(K_UP,true); s.run(1.3f); portrait(s,"c_run",1.57f,2.2f,1.05f,.0f,.6f); s.hold(K_UP,false);
       s.board({-33,0,-1},0,13); s.hold(K_UP,true); s.run(1.6f); s.hold(K_UP,false); portrait(s,"c_skate",.9f,2.4f,1.f,.1f,.65f);
+    }},
+    {"options", [](Stage &s) {  // both sheets of the options, and wet ground with and without reflections
+      const float bx=bwayX(60); spot(s,"o_wet",{bx,0,60},21.5f,{bx,1.7f,96},{bx-2,3.f,30},.9f,1); R.screenMirrors=false; spot(s,"o_dull",{bx,0,60},21.5f,{bx,1.7f,96},{bx-2,3.f,30},.9f,1); R.screenMirrors=true;
+      s.tap(K_PAUSE); front.go(Front::OPTIONS); s.run(.5f); s.shot("o_game"); for (int i=0;i<7;i++) s.tap(K_DOWN); front.hz=144; s.tap(K_RIGHT); s.tap(K_RIGHT); front.meter=true; front.speed={72,6.1f,5.5f}; s.run(.3f); s.shot("o_picture");
+      s.tap(K_DOWN); s.tap(K_RIGHT); s.tap(K_DOWN); s.tap(K_RIGHT); s.run(.2f); s.shot("o_picture2"); for (int i=0;i<2;i++) s.tap(K_DOWN); s.run(.2f); s.shot("o_wrap"); front.mirrors=true; front.meter=false; front.sharp=0; front.beats=0;
     }},
     {"collar", [](Stage &s) {  // the neck of the tee close up, and its hem
       s.play({303,0,-220},0,13); for (auto &q:life.npc) q.on=false; s.run(1.f); portrait(s,"n_front",.0f,.8f,1.42f,.12f,.55f); portrait(s,"n_half",.8f,.8f,1.42f,.12f,.55f); portrait(s,"n_side",1.57f,.8f,1.42f,.12f,.55f); portrait(s,"n_back",3.14f,.8f,1.42f,.12f,.55f);

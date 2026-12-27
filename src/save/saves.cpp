@@ -321,6 +321,11 @@ void Saves::keep(SaveData &d) const {
   d.invert = front.invert;
   d.gain = front.gain;
   d.sky = front.sky;
+  d.full = front.full;
+  d.beats = front.beats;
+  d.sharp = front.sharp;
+  d.mirrors = front.mirrors;
+  d.meter = front.meter;
   d.mute = ears.mute;
   d.view[0] = cam.mode;
   d.view[1] = mcam.mode;
@@ -332,6 +337,11 @@ void Saves::options() const {
   front.invert = d.invert;
   front.gain = d.gain;
   front.sky = d.sky;
+  front.full = d.full;
+  front.beats = d.beats;
+  front.sharp = d.sharp;
+  front.mirrors = d.mirrors;
+  front.meter = d.meter;
   ears.mute = d.mute;
   cam.mode = d.view[0];
   mcam.mode = d.view[1];

@@ -13,6 +13,7 @@ struct Window {
   bool quit = false, ready = false, fresh = true, grabbed = false, busy = false, menus = true, ours = false;
   int pw = 1, ph = 1, beats = 1;
   float scale = 1, gx = 0, gy = 0;
+  int asked = -1;  // full screen or not, as last asked of the system; -1: nothing is open
   double hidden = 0, touched = 0, turning = -9;  // fresh: the picture's place on the screen has changed; busy: a picture is being made; turning: when it was
                                                  // told to go to or from full screen: the system may take the keys away for a moment then. ours: the keys are
                                                  // ours as far as the events have been read; gx, gy: where the pointer was hidden; beats: the swap interval
@@ -40,8 +41,11 @@ struct Window {
   void event(const SDL_Event &ev);
   // Follows the size of the window, the sharpness of its screen and the screen's beat.
   void place();
+  // Full screen as the player wishes it, in the menu or with F11.
+  void stretch();
   void show();  // the graphics chip gets its work before the wait, so that the picture is finished when its turn comes
   void picture();
+  void report(double from, float work);  // for the display of speed
   void loading(float k);
   void run();
 };

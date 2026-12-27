@@ -65,6 +65,11 @@ float Front::gainOf(int i) {
   return g[i];
 }
 
+float Front::sharpOf(int i) {
+  static const float s[] = {1, .7f, .85f, 1};
+  return s[i];
+}
+
 void Front::point(float x, float y) {
   vec2 q{x * ink.H * ink.pw / std::max(1, ink.ph), y * ink.H};
   if (len(q - mouse) > .3f) {
@@ -157,6 +162,22 @@ void Front::option(int i, int d) {
     case 5:
       sky = (sky + d + 4) % 4;
       break;
+    case 6:
+      full = !full;
+      break;
+    case 7:
+      do beats = (beats + (d > 0 ? 3 : 1)) % 4;
+      while (!beatsFit(beats, hz));
+      break;
+    case 8:
+      sharp = (sharp + d + 4) % 4;
+      break;
+    case 9:
+      mirrors = !mirrors;
+      break;
+    case 10:
+      meter = !meter;
+      break;
   }
 }
 
@@ -168,7 +189,12 @@ std::string Front::optValue(int i) const {
          : i == 2 ? invert ? "ON" : "OFF"
          : i == 3 ? G[gain]
          : i == 4 ? D[dayPart(title ? startHour : gEnv.hour)]
-                  : S[sky];
+         : i == 5 ? S[sky]
+         : i == 6 ? full ? "ON" : "OFF"
+         : i == 7 ? beats ? fmt("%.0f A SECOND", hz / beats) : std::string("AUTOMATIC")
+         : i == 8 ? sharp ? fmt("%.0f%%", sharpOf(sharp) * 100) : std::string("AUTOMATIC")
+         : i == 9 ? mirrors ? "ON" : "OFF"
+                  : meter ? "ON" : "OFF";
 }
 
 // ---- handling. Returns what the game should do ----
@@ -324,6 +350,10 @@ Front::Act Front::steer(Input &in, float dt) {
       opt = (opt + dy + OPT_N) % OPT_N;
       tick_();
     }
+    if (ck && (at == 300 || at == 301)) {
+      opt = at == 300 ? 0 : OPT_GAME;
+      tick_();
+    }
     if (mv && at >= 200 && at < 200 + OPT_N) opt = at - 200;
     if (dx)
       option(opt, dx);
@@ -422,7 +452,7 @@ void Front::draw(const Snap &s, float dt) {
     ink.side(0, 0, W_ * .75f, H, C(Ink::NIGHT, .72f), C(Ink::NIGHT, 0));
   }
   const float bx = 392, bw = std::min(W_ - bx - 44, 900.f), by = title ? 262 : 160,
-              bh = std::min(H - by - 74, page == OPTIONS ? 98 + OPT_N * 48 - 14.f
+              bh = std::min(H - by - 74, page == OPTIONS ? 98 + OPT_GAME * 48 - 14.f
                                          : page == STATS ? 404.f
                                                          : 999.f);
   if (title) {
@@ -485,14 +515,23 @@ void Front::keys(float x, float y, float w, float h) {
 }
 
 void Front::options(float x, float y, float w) {
-  static const char *N[OPT_N] = {"Music", "Camera shake", "Invert look", "Mouse speed", "Time of day", "Weather"};
-  static const int I[OPT_N] = {IC_RADIO, IC_TAPE, IC_CHEV, IC_ARROW, IC_SUN, IC_RAIN};
-  ink.text(FN_STEN, 25, x + 28, y + 32, C(Ink::CAB), "HOW YOU LIKE IT");
+  static const char *N[OPT_N] = {"Music", "Camera shake", "Invert look", "Mouse speed", "Time of day", "Weather", "Full screen", "Frame limit", "Sharpness", "Reflections", "Show frame rate"};
+  static const int I[OPT_N] = {IC_RADIO, IC_TAPE, IC_CHEV, IC_ARROW, IC_SUN, IC_RAIN, IC_STAR, IC_CAR, IC_DOT, IC_SWIM, IC_FLAG};
+  float q = x + 28;
+  for (int k = 0; k < 2; k++) {  // the two sheets
+    const char *s = k ? "PICTURE" : "GAME";
+    const float z = ink.width(FN_STEN, 25, s);
+    const bool here = k == (opt >= OPT_GAME);
+    if (here) ink.box(q - 10, y + 13, z + 20, 38, 8, C(Ink::CAB));
+    ink.text(FN_STEN, 25, q, y + 32, C(here ? Ink::NIGHT : Ink::PAPER), s);
+    spots.push_back({q - 10, y + 10, z + 20, 44, 300 + k});
+    q += z + 34;
+  }
   ink.checkRow(x + 22, y + 56, w - 44, 3.6f, .85f);
   const float vw = 236, vx = x + w - vw - 30;
   valueX = vx + vw * .5f;
-  for (int i = 0; i < OPT_N; i++) {
-    float yy = y + 98 + i * 48;
+  for (int i = optFrom(); i < optTo(); i++) {
+    float yy = y + 98 + (i - optFrom()) * 48;
     bool on = i == opt;
     if (on) ink.box(x + 18, yy - 21, w - 36, 42, 8, C(0x34313b));
     ink.icon(I[i], x + 46, yy, 23, C(on ? Ink::CAB : Ink::PAPER));
@@ -669,6 +708,10 @@ void Front::loading(float k, GLuint fb, int pw, int ph) {
 }
 
 // ---- everything flat, once per frame ----
+void Front::showSpeed() const {
+  ink.text(FN_BODY, 14, 28, ink.H - 12, C(Ink::PAPER), fmt("%.0f fps    graphics %.1f ms    processor %.1f ms", speed.fps, speed.gpu, speed.cpu), -1, Hud::ol(1.8f));
+}
+
 void Front::paint(bool play, bool tape, const Snap &s, const View &v, float dt, GLuint fb, int pw, int ph) {
   ink.begin(fb, pw, ph);
   if (play) {
@@ -688,5 +731,6 @@ void Front::paint(bool play, bool tape, const Snap &s, const View &v, float dt, 
   }
   if (tape) hud.tape(replay, dt);
   if (!play && !tape) draw(s, dt);
+  if (meter) showSpeed();
   ink.flush();
 }

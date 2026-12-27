@@ -31,6 +31,8 @@ struct SaveData {
   double secs = 0, way[4] = {};
   bool gone = false, asked = false, pinned = false;  // gone: the Vesper at the barricade has been taken; asked: Murray has rung about his cars
   bool music = true, shake = true, invert = false, mute = false;
+  bool full = false, mirrors = true, meter = false;
+  int beats = 0, sharp = 0;  // the picture, see Front
   int gain = 2, sky = 0, view[2] = {};  // the options, which outlive a game. mute: car radios stay off; view: the cameras
   bool begun() const { return jobs || secs >= 1; }
   // Every line of the file: written, read and compared through this one list, what matters most first.
@@ -79,6 +81,11 @@ struct SaveData {
     v.num("weather", sky, 0, 3);
     v.num("radio_off", mute, 0, 1);
     v.row("camera", view, 2, 0, 2);
+    v.num("full_screen", full, 0, 1);
+    v.num("beats", beats, 0, 3);
+    v.num("sharp", sharp, 0, 3);
+    v.num("reflections", mirrors, 0, 1);
+    v.num("speed_shown", meter, 0, 1);
   }
   // What fits by itself but not together.
   void mend();

@@ -21,7 +21,9 @@ struct Pacer {
   double hz = 60, last = 0, owe = 0, flip = 0, off = 0, due = 0;
   int each = 1, good = 0, bad = 0, rest = 0, slip = 0;
   bool loose = false;
+  int want = 0;  // beats a picture stays, as the player wishes it; 0: decided by how much work there is
   void screen(double h);
+  void wish(int n);
   float step(double t);
   // ms: what the slower of processor and graphics needed for the picture.
   void cost(float ms);
