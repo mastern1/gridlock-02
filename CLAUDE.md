@@ -44,7 +44,8 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
   card, so after a change `cmake --build build && cmake --install build --prefix ~/.local`. From a terminal:
   `switcherooctl launch -g 1 ~/.local/bin/gridlock`. When testing there, use another `XDG_DATA_HOME` to spare the user's save.
 - **After every build or install on that laptop** check `grep Exec ~/.local/share/applications/gridlock-02.desktop`: it must name `gridlock-cool`, the user's own script that holds the graphics card
-  at 1200 MHz while the game runs. If it does not, put it back and tell the user. Never change the script or the limit without asking.
+  at 1200 MHz while the game runs. If it does not, put it back and tell the user, also that GNOME may go on starting the old entry
+  until the next login (seen on 2026-12-28); whether the limit is on shows `pgrep -f gridlock-cool` while the game runs. Never change the script or the limit without asking.
 - Test without a window: `./build/harness --out DIR [--size 480x270] [--no-draw] SCENE...` saves a picture and
   prints a hash of the whole world per scene. `--monkey SECONDS --seed N` plays at random, `--jobs` plays every stage
   of every job, `--parts` sums up every sound, city tile, sign, vehicle and person, `--audio FILE.wav` records.
