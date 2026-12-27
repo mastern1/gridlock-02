@@ -86,6 +86,71 @@ Ground World::ground(float x, float z, float yMax) const {
   return g;
 }
 
+void Overlay::build(const Kit &k, float ax, float bx, float az, float bz) {
+  x0 = ax, z0 = az;
+  nx = std::max(1, (int)ceilf((bx - ax) / G));
+  nz = std::max(1, (int)ceilf((bz - az) / G));
+  std::vector<std::vector<vec3>> sq((size_t)(nx * nz));
+  const Mesh &m = k.mesh;
+  std::vector<std::vector<const Solid *>> under(sq.size());  // the solids over each square: asking the kit goes through all of them every time
+  for (const Solid &o : k.sol) {
+    const vec2 r = o.reach();
+    const int i0 = std::max(0, (int)((o.cx - r.x - ax) / G)), i1 = std::min(nx - 1, (int)((o.cx + r.x - ax) / G)),
+              j0 = std::max(0, (int)((o.cz - r.y - az) / G)), j1 = std::min(nz - 1, (int)((o.cz + r.y - az) / G));
+    for (int j = j0; j <= j1; j++)
+      for (int i = i0; i <= i1; i++) under[(size_t)(j * nx + i)].push_back(&o);
+  }
+  auto low = [&](vec3 p) {
+    float g = terrainY(p.x, p.z), u, v;
+    const int i = std::min(nx - 1, std::max(0, (int)((p.x - ax) / G))), j = std::min(nz - 1, std::max(0, (int)((p.z - az) / G)));
+    for (const Solid *o : under[(size_t)(j * nx + i)])
+      if (o->local(p.x, p.z, u, v))
+        if (const float y = o->top(u); y <= p.y + .001f && y > g) g = y;
+    return p.y - g > .002f && p.y - g < HIGH;
+  };
+  for (size_t i = 0; i + 2 < m.i.size(); i += 3) {
+    const vec3 a = m.v[m.i[i]].p, b = m.v[m.i[i + 1]].p, c = m.v[m.i[i + 2]].p, n = cross(b - a, c - a);
+    const float l = len(n);
+    if (l < .004f || fabsf(n.y) < .9f * l || m.v[m.i[i]].n.y < .5f) continue;
+    const float lx = std::min({a.x, b.x, c.x}), hx = std::max({a.x, b.x, c.x}), lz = std::min({a.z, b.z, c.z}), hz = std::max({a.z, b.z, c.z});
+    if (hx < ax || lx > bx || hz < az || lz > bz) continue;
+    const vec3 mid = (a + b + c) / 3.f;
+    if (!low(mid) && !low(lerp(mid, a, .9f)) && !low(lerp(mid, b, .9f)) && !low(lerp(mid, c, .9f))) continue;
+    const int i0 = std::max(0, (int)((lx - ax) / G)), i1 = std::min(nx - 1, (int)((hx - ax) / G)), j0 = std::max(0, (int)((lz - az) / G)),
+              j1 = std::min(nz - 1, (int)((hz - az) / G));
+    for (int j = j0; j <= j1; j++)
+      for (int q = i0; q <= i1; q++) sq[(size_t)(j * nx + q)].insert(sq[(size_t)(j * nx + q)].end(), {a, b, c});
+  }
+  first.assign(sq.size() + 1, 0);
+  tri.clear();
+  for (size_t i = 0; i < sq.size(); i++) {
+    tri.insert(tri.end(), sq[i].begin(), sq[i].end());
+    first[i + 1] = (uint32_t)tri.size();
+  }
+}
+
+float Overlay::top(float x, float z, float y) const {
+  const int i = (int)floorf((x - x0) / G), j = (int)floorf((z - z0) / G);
+  float best = y;
+  if (first.empty() || i < 0 || j < 0 || i >= nx || j >= nz) return best;
+  for (uint32_t k = first[(size_t)(j * nx + i)], e = first[(size_t)(j * nx + i) + 1]; k < e; k += 3) {
+    const vec3 a = tri[k], b = tri[k + 1], c = tri[k + 2];
+    const float d = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z), u = ((x - a.x) * (c.z - a.z) - (c.x - a.x) * (z - a.z)) / d,
+                v = ((b.x - a.x) * (z - a.z) - (x - a.x) * (b.z - a.z)) / d;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const float h = a.y + (b.y - a.y) * u + (c.y - a.y) * v;
+    if (h > best && h < y + HIGH) best = h;
+  }
+  return best;
+}
+
+float World::drawn(float x, float z, float y) const {
+  float best = y;
+  for (auto &t : tile)
+    if (t->state == Tile::LIVE && x >= t->x0 && x <= t->x1 && z >= t->z0 && z <= t->z1) best = std::max(best, t->overlay.top(x, z, y));
+  return best;
+}
+
 bool World::collide(vec3 &p, float r, float step, float height, vec3 &nOut, int ignore, int *who) const {
   bool hit = false;
   nOut = {0, 0, 0};
@@ -310,6 +375,7 @@ Kit *World::assemble(const Tile &t) const {
 
 void World::prepare(Tile &t) const {
   Kit *k = assemble(t);
+  t.overlay.build(*k, t.x0, t.x1, t.z0, t.z1);
   t.cm = cook(k->mesh, 16);
   t.cg = cook(k->glass, 32);
   k->mesh = Mesh();
@@ -388,6 +454,7 @@ void World::drop(Tile &t) {
   t.nsol = t.nrail = t.nprop = 0;
   t.mesh.free();
   t.glass.free();
+  t.overlay = Overlay();
   t.emit.clear();
   t.lights.clear();
   t.state = Tile::EMPTY;

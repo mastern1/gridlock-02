@@ -79,7 +79,11 @@ void Kit::shopLite(MB &m, float x0, float w, float G, int k, unsigned trim, int 
   m.bbox({dx + dw, 0, -.2f}, {b, bh, -.02f}, 16 | 4);
   m.st = dark;
   m.bbox({a, gt, -.2f}, {b, sg, .02f}, 16 | 8 | 3);
-  m.quad({dx, .012f, -.02f}, {dx + dw, .012f, -.02f}, {dx + dw, .012f, -.8f}, {dx, .012f, -.8f});
+  m.st = S(0x8d8a84, M_SIDEWALK, .9f);
+  m.quad({dx, .012f, 0}, {dx + dw, .012f, 0}, {dx + dw, .012f, -.8f}, {dx, .012f, -.8f});
+  m.X = m.X * mTrans({0, .012f, 0});
+  doormat(m, dx + .10f, dx + dw - .10f, -.62f, .14f);
+  m.X = m.X * mTrans({0, -.012f, 0});
   m.st = pil;
   m.quad({dx, 0, -.02f}, {dx, 0, -.75f}, {dx, gt, -.75f}, {dx, gt, -.02f});
   m.quad({dx + dw, 0, -.75f}, {dx + dw, 0, -.02f}, {dx + dw, gt, -.02f}, {dx + dw, gt, -.75f});

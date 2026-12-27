@@ -5,6 +5,8 @@
 # against the camera), feet (standing on cars), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
 import os, subprocess, sys
 HELPERS = r"""
+#include <map>
+#include <mutex>
 static Vehicle *myCab() { Vehicle *b=nullptr; float d=1e9f; for (auto &c:cars.v) if (c.on&&c.kind==VK_CAB&&len(c.p-hero.p)<d) d=len(c.p-hero.p), b=&c; return b; }
 static void pose(Stage &s, const char *n, vec3 e, vec3 t, float fov=.75f) {
   Vehicle *c=myCab(); if(!c) return;
@@ -51,6 +53,32 @@ static void spot(Stage &s, const char *n, vec3 at, float hour, vec3 eye, vec3 lo
   for(int k=0;k<10;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
   s.shot(n);
 }
+static void soles(Stage &s, const char *n, vec3 at, float hour) {  // the hero standing still, camera at his shoes
+  s.play(at, 0, hour); s.run(2.f);
+  const vec3 a=game.shown.sk.j[J_SOL], b=game.shown.sk.j[J_SOR]; auto top=[](vec3 q){ return W.drawn(q.x,q.z,W.ground(q.x,q.z,hero.p.y+.3f).y); };
+  printf("SOLES %-9s hero %.3f drawn %.3f left sole %+.1f mm right %+.1f mm\n", n, hero.p.y, top(a), (a.y-top(a))*1000, (b.y-top(b))*1000);
+  View v=s.v; v.eye=hero.p+vec3{.5f,.28f,.75f}; v.at=hero.p+vec3{0,.06f,0}; v.fov=.6f; v.live=false; v.dof=0; v.roll=0;
+  for(int k=0;k<8;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
+  s.shot(n);
+}
+// Every place in the city where something flat is drawn 3 to 70 mm above the ground that feet stand on, summed up by tile kind, material, colour and height.
+static void sunk(Stage &) {
+  std::map<std::string, std::pair<double, vec3>> all; std::mutex mx; std::atomic<int> next{0}; std::vector<std::thread> th;
+  for (int t=0;t<4;t++) th.emplace_back([&]{
+    for (int i; (i=next++)<(int)W.tile.size();) {
+      auto k=std::make_unique<Kit>(); const Tile &t=*W.tile[i]; World::buildNear(t,*k);
+      std::map<std::string, std::pair<double, vec3>> my; const Mesh &m=k->mesh;
+      for (size_t q=0;q+2<m.i.size();q+=3) {
+        const Vtx &a=m.v[m.i[q]], &b=m.v[m.i[q+1]], &c=m.v[m.i[q+2]]; vec3 n=cross(b.p-a.p,c.p-a.p); float A=len(n)*.5f; if (A<.004f||fabsf(n.y)<.98f*2*A||a.n.y<.5f) continue;
+        vec3 p=(a.p+b.p+c.p)/3.f; if (p.y>3) continue; Ground g=k->ground(p.x,p.z,p.y+.002f); float h=p.y-g.y; if (h<.003f||h>.07f) continue;
+        char s[96]; snprintf(s,sizeof s,"kind %2d mat %2d col %02x%02x%02x h %2.0f mm",(int)t.kind,a.m[0],a.c[0],a.c[1],a.c[2],h*1000);
+        auto &e=my[s]; e.first+=A; e.second=p;
+      }
+      std::lock_guard<std::mutex> l(mx); for (auto &e:my) all[e.first].first+=e.second.first, all[e.first].second=e.second.second;
+    } });
+  for (auto &t:th) t.join();
+  for (auto &e:all) if (e.second.first>.5) printf("SUNK %8.1f m2  %s  at %.1f %.3f %.1f\n", e.second.first, e.first.c_str(), e.second.second.x, e.second.second.y, e.second.second.z);
+}
 """
 SCENES = r"""
     {"cab", [](Stage &s) { s.drive(VK_CAB, {300, 0, -200}, 13.f); s.run(1.5f); around(s,"day"); pose(s,"near",{-2.4f,1.25f,2.6f},{.2f,.9f,0},.8f); pose(s,"far",{32,2.2f,-1.5f},{0,.7f,0},.14f); pose(s,"mid",{13,1.9f,-1.5f},{0,.7f,0},.8f); pose(s,"light",{35,2.4f,-1.5f},{0,.7f,0},.55f); 
@@ -60,6 +88,36 @@ SCENES = r"""
     {"speed", [](Stage &s) { s.drive(VK_CAB, {300, 0, -200}, 13.f); s.hold(K_UP,true); s.run(3); glFinish(); s.spent=0; int f=s.frames; s.run(6,360); printf("SPEED %.2f ms per picture and step, %d frames\n", s.spent/(s.frames-f)*1000, s.frames-f); s.hold(K_UP,false);}},
     {"sway", [](Stage &s) { sway(s,"even 72",{2}); sway(s,"even 144",{1}); sway(s,"1-2 mixed",{2,2,1,2,2,2,1}); sway(s,"2-3 mixed",{2,3,2,2,3,2}); sway(s,"hitch",{2,2,2,2,2,2,5}); }},
     {"feet", [](Stage &s) { stand(s,VK_SEDAN,"g_sedan",1.8f,.3f); stand(s,VK_SPORT,"g_sport",1.5f,.2f); stand(s,VK_SPORT,"g_sportroof",-.4f,.2f); stand(s,VK_COMPACT,"g_pico",1.3f,.1f); stand(s,VK_MUSCLE,"g_muscle",-2.f,.3f); stand(s,VK_LIMO,"g_limo",0,.2f); stand(s,VK_CAB,"d_cab",-.7f,.2f); stand(s,VK_SEDAN,"d_sedan",1.7f,.2f); }},
+    {"soles", [](Stage &s) { soles(s,"s_street",{300,0,-226},13); soles(s,"s_walk",{303,0,-220},13); soles(s,"s_plaza",{735,0,-190},12); soles(s,"s_avenue",{140,0,-40},15); soles(s,"s_park",{100,0,-900},15); }},
+    {"sunk", sunk},
+    {"tiles", [](Stage &) {  // what a worker needs for a tile
+      double sum=0, all=0, worst=0; size_t n=0;
+      for (size_t i=0;i<W.tile.size();i+=7) { Tile &t=*W.tile[i]; auto a=std::chrono::steady_clock::now(); std::unique_ptr<Kit> k(W.assemble(t)); auto b=std::chrono::steady_clock::now(); Overlay o; o.build(*k,t.x0,t.x1,t.z0,t.z1);
+        auto c=std::chrono::steady_clock::now(); double x=std::chrono::duration<double,std::milli>(c-b).count(); all+=std::chrono::duration<double,std::milli>(b-a).count(); sum+=x; worst=std::max(worst,x); n+=o.tri.size()*12; }
+      const size_t k=(W.tile.size()+6)/7; printf("TILES %zu: building %.1f ms each, overlay %.1f ms, at worst %.1f; %zu KB each\n", k, all/k, sum/k, worst, n/k/1024);
+    }},
+    {"doors", [](Stage &s) {
+      spot(s,"d1",{303,0,-220},13,{304,1.7f,-223.5f},{307,.1f,-215});
+      spot(s,"d2",{330,0,-220},13,{331,1.7f,-223.5f},{334,.1f,-215});
+      spot(s,"d3",{360,0,-220},13,{361,1.7f,-223.5f},{364,.1f,-215});
+      spot(s,"d4",{303,0,-232},13,{304,1.7f,-229},{307,.1f,-238});
+      spot(s,"d5",{330,0,-232},13,{331,1.7f,-229},{334,.1f,-238});
+      spot(s,"d6",{-33,0,-10},13,{-33,1.7f,-7},{-30,.1f,-14});
+      spot(s,"d7",{100,0,8},13,{101,1.7f,4},{104,.1f,12});
+      spot(s,"m1",{104,0,9.5f},13,{104.2f,1.5f,7.6f},{105.3f,.1f,11.6f},.8f);
+      spot(s,"m2",{-24,0,-9.5f},13,{-26,1.4f,-9},{-25,.1f,-12.4f},.8f);
+      spot(s,"m3",{560,0,-155},13,{560,1.5f,-155},{561.5f,.1f,-160},.9f);
+      spot(s,"m4",{318,0,-219},13,{321,1.4f,-217},{322.2f,.1f,-214},.9f);
+      spot(s,"d8",{560,0,-150},13,{561,1.7f,-148},{564,.1f,-160});
+    }},
+    {"steps", [](Stage &s) {  // walking and running, camera at the shoes, one picture every few steps of the clock
+      for (int run=0; run<2; run++) {
+        s.play({300,0,-222},0,13); for (auto &q:life.npc) q.on=false; s.hold(K_UP,true); if (run) s.hold(K_MANUAL,true); s.run(1.2f);
+        for (int i=0;i<6;i++) { s.run(run?.075f:.11f); vec3 F=yawDir(hero.yaw), R_=cross(F,vec3{0,1,0}); View v=s.v; v.eye=hero.p+R_*1.5f+vec3{0,.35f,0}; v.at=hero.p+vec3{0,.25f,0}; v.fov=.75f; v.live=false; v.dof=0; v.roll=0;
+          for(int k=0;k<4;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1); s.shot(((run?"r":"w")+std::to_string(i)).c_str()); }
+        s.hold(K_UP,false); s.hold(K_MANUAL,false);
+      }
+    }},
     {"look2", [](Stage &s) {
       spot(s,"side",{303,0,-220},13,{303,1.5f,-220.5f},{306,0,-218.6f});
       spot(s,"stone",{318,0,-219},13,{316,1.7f,-219.5f},{322,2.6f,-214});

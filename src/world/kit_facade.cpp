@@ -926,6 +926,21 @@ void Kit::shopRoom(MB &m, float a, float b, int si, Rng &r, int open) {
     }
 }
 
+void Kit::doormat(MB &m, float x0, float x1, float z0, float z1) {
+  const float h = .022f, e = .035f;
+  const vec3 lo[] = {{x0, 0, z1}, {x1, 0, z1}, {x1, 0, z0}, {x0, 0, z0}}, hi[] = {{x0 + e, h, z1 - e}, {x1 - e, h, z1 - e}, {x1 - e, h, z0 + e}, {x0 + e, h, z0 + e}};
+  m.st = S(0x2b2b2d, M_RUBBER, .85f);
+  for (int i = 0; i < 4; i++) m.quad(lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]);
+  m.quad(hi[0], hi[1], hi[2], hi[3]);
+  m.st = S(0x4a4744, M_CLOTH, .95f);  // brushes between the ribs
+  const float a = x0 + .085f, b = x1 - .085f, c = z0 + .085f, d = z1 - .085f;
+  const int n = std::max(3, (int)roundf((d - c) / .085f));
+  for (int i = 0; i < n; i++) {
+    const float p = lerp(c, d, (i + .10f) / n), q = lerp(c, d, (i + .80f) / n);
+    m.bbox({a, h - .002f, p}, {b, h + .007f, q}, 4 | 1 | 2);
+  }
+}
+
 void Kit::storefront(MB &m, float x0, float w, int k, float h, unsigned trim, Rng &r, bool gated, int open) {
   const Shop &s = shops()[k % shops().size()];
   int si = k % (int)shops().size();
@@ -948,8 +963,13 @@ void Kit::storefront(MB &m, float x0, float w, int k, float h, unsigned trim, Rn
   m.st = kick;
   m.bbox({a, 0, -.25f}, {dx, bh, 0}, 16);
   m.bbox({dx + dw, 0, -.25f}, {b, bh, 0}, 16);
-  m.st = S(0x101214, M_PLAIN);
-  m.bbox({dx, 0, -1.1f}, {dx + dw, .03f, 0});
+  m.st = S(0x8d8a84, M_SIDEWALK, .9f);
+  m.bbox({dx, 0, -1.1f}, {dx + dw, .037f, 0}, 4);  // just over the floor of the shop, which begins in here
+  if (!gated) {
+    m.X = m.X * mTrans({0, .037f, 0});
+    doormat(m, dx + .12f, dx + dw - .12f, -.62f, -.03f);
+    m.X = m.X * mTrans({0, -.037f, 0});
+  }
   auto glassSeg = [&](float p, float q) {
     if (q - p < .3f) return;
     pane.quad({p, bh, -.05f}, {q, bh, -.05f}, {q, gt, -.05f}, {p, gt, -.05f});

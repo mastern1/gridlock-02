@@ -190,13 +190,15 @@ BodyIn moveBody(vec3 p, float yaw, const Move &m, const Look &L, float tm) {
       pt = lerp(pt, lerp(-1.35f, .12f, smooth(.25f, .85f, u)), rn);
       y = lerp(.045f * sinf(PI * u), lerp(.21f, .34f, sp) * sinf(PI * powf(u, .72f)), rn);
     }
+    const float toes = st * std::max(0.f, -pt) * (c < duty ? 1 : 1 - smooth(0, .35f, (c - duty) / (1 - duty)));
     float side = lerp(.105f, lat, st);
     x = lerp(q ? -.05f : .06f, x, st);
     pt *= st;
     y *= st;
     vec3 d0 = norm(H + HR * (o * lerp(.26f, .08f, st))), d = d0 * cosf(pt) + U * sinf(pt), up = U * cosf(pt) - d0 * sinf(pt), at;
-    float pv = pt < 0 ? .13f : -.06f;
+    float pv = pt < 0 ? BALL : -.08f;
     at = p + D * x + d0 * pv + HR * (o * side) + U * y;
+    (q ? b.bendR : b.bendL) = toes;
     vec3 an = at - d * pv + up * ANKLE;
     (q ? b.anR : b.anL) = an;
     (q ? b.toeR : b.toeL) = an + d * .15f;
@@ -276,12 +278,14 @@ Skel walkSkel(vec3 p, float yaw, float phase, float speed, float react, float ch
         pt = lerp(-.95f, .30f, smooth(.05f, .80f, u));
         y = .045f * sinf(PI * u);
       }
+      const float toes = st * std::max(0.f, -pt) * (c < duty ? 1 : 1 - smooth(0, .35f, (c - duty) / (1 - duty)));
       float side = lerp(L.fem ? .085f : .105f, lat, st), rx = -.10f * react * q + .03f * react * !q;
       x = lerp((q == (kind & 1) ? -.005f : .035f) + rx * 2, x, st);
       pt *= st;
       y *= st;
       vec3 d0 = norm(F + R_ * (o * lerp(.26f, .10f, st))), d = d0 * cosf(pt) + U * sinf(pt), up = U * cosf(pt) - d0 * sinf(pt);
-      float pv = pt < 0 ? .13f : -.06f;
+      float pv = pt < 0 ? BALL : -.08f;
+      (q ? b.bendR : b.bendL) = toes;
       vec3 at = p + F * x + d0 * pv + R_ * (o * side) + U * y, an = at - d * pv + up * ANKLE;
       (q ? b.anR : b.anL) = an;
       (q ? b.toeR : b.toeL) = an + d * .15f;
@@ -726,12 +730,13 @@ BodyIn poseBody(vec3 p, float yaw, const PoseKey &key, const Look &L, float grip
   b.pelvis = p + F * k[KP_X] + U * k[KP_Y];
   b.look = F * cosf(k[KP_LOOK]) + U * sinf(k[KP_LOOK]);
   for (int q = 0; q < 2; q++) {
-    const float o = q ? 1.f : -1.f, *f = k + (q ? KP_RX : KP_LX), *h = k + (q ? KP_BX : KP_AX), pt = f[3], pv = sinf(pt) < 0 ? .13f : -.06f;
+    const float o = q ? 1.f : -1.f, *f = k + (q ? KP_RX : KP_LX), *h = k + (q ? KP_BX : KP_AX), pt = f[3], pv = sinf(pt) < 0 ? BALL : -.08f;
     vec3 d0 = norm(F + R_ * (o * .14f)), d = d0 * cosf(pt) + U * sinf(pt), up = U * cosf(pt) - d0 * sinf(pt),
          at = p + F * f[0] + d0 * pv + U * f[1] + R_ * (o * f[2]), an = at - d * pv + up * ANKLE;
     (q ? b.anR : b.anL) = an;
     (q ? b.toeR : b.toeL) = an + d * .15f;
     (q ? b.upR : b.upL) = up;
+    (q ? b.bendR : b.bendL) = clampf(-pt, 0, .9f) * smooth(.10f, .02f, f[1]);  // only while the toes are on the ground
     (q ? b.kneeR : b.kneeL) = ff + R_ * (o * .14f);
     vec3 sh = shoulderAt(b, q);
     (q ? b.haR : b.haL) = sh + sf * h[0] + b.spine * h[1] + b.shR * (o * h[2]);

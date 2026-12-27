@@ -102,7 +102,7 @@ BodyIn Player::standing(float dt) {
   float gl = 0, gr = 0;
   if (ground) {
     auto at = [&](vec3 q) {
-      if (plat < 0) return clampf(W.ground(q.x, q.z, hero.p.y + .36f).y - hero.p.y, -.30f, .36f);
+      if (plat < 0) return clampf(W.drawn(q.x, q.z, W.ground(q.x, q.z, hero.p.y + .36f).y) - hero.p.y - lift, -.30f, .36f);
       const float h = carsGround(q, hero.p.y + .36f, nullptr) - hero.p.y;
       return h < -.30f ? 0 : h;  // past the edge of a roof
     };
@@ -192,6 +192,8 @@ BodyIn Player::swimmer() const {
 }
 
 void Player::pose(float dt) {
+  // paving, paint and mats are drawn a little above the ground he stands on: he is shown standing on them
+  lift = damp(lift, hero.mode != PM_RAGDOLL && !hero.riding() && ground && plat < 0 ? W.drawn(hero.p.x, hero.p.z, hero.p.y) - hero.p.y : 0, 25, dt);
   const bool busy =
       hero.mode != PM_FOOT || act == A_CLIMB || act == A_FENCE || act == A_ROLL || act == A_HIT || hero.weapon == WP_SMG || hero.busted || aimW > .2f;
   stowT = busy && !(hero.mode == PM_ENTER && stage == S_WALK) ? .8f : stowT - dt;

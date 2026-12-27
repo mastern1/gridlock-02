@@ -61,7 +61,15 @@ static vec3 petCoat(int id) {
   static const unsigned c[] = {0x8a5c34, 0x2a2420, 0xb09468, 0xc8bca8, 0x5a4030, 0xa8743c};
   return rgb(c[(unsigned)id % 6]);
 }
+static Skel personSkel(const NpcS &n, const Look &L, const Snap &s, int);
 Skel personSkel(const NpcS &n, const Look &L, const Snap &s) {
+  Skel k = personSkel(n, L, s, 0);
+  if (n.pose == PK_SIT || n.pose == PK_RAGDOLL || n.pose == PK_DRIVE) return k;
+  const float up = W.drawn(n.p.x, n.p.z, n.p.y) - n.p.y;  // onto the paving that is drawn there
+  for (vec3 &q : k.j) q.y += up;
+  return k;
+}
+static Skel personSkel(const NpcS &n, const Look &L, const Snap &s, int) {
   if (n.hold == HD_DIVE) return clipSkel(n.p, n.yaw, CL_ROLL, n.a, L);
   if (n.pose == PK_SIT && n.a < .98f) {
     vec3 f = yawDir(n.yaw), g = n.p + f * ((n.b < 0 ? -.55f : .55f) * (1 - n.a));

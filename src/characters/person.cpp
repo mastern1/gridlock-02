@@ -57,7 +57,7 @@ Skel solveBody(BodyIn b) {
     j[H + 2] = an;
     j[H + 1] = ik2(j[H], j[H + 2], THIGH, SHIN, q ? b.kneeR : b.kneeL);
     j[T] = j[H + 2] + ((q ? b.toeR : b.toeL) - an);
-    j[q ? J_SOR : J_SOL] = j[H + 2] - (q ? b.upR : b.upL) * ANKLE;
+    j[q ? J_SOR : J_SOL] = j[H + 2] - (q ? b.upR : b.upL) * ANKLE + norm(j[T] - j[H + 2]) * ((q ? b.bendR : b.bendL) * BEND);
   }
   return s;
 }
@@ -80,6 +80,14 @@ static void stamp(MB &m, const Mesh &t, const mat4 &X, const Finish *pal) {
   size_t k = o.i.size();
   o.i.resize(k + t.i.size());
   for (uint32_t i : t.i) o.i[k++] = b + i;
+}
+static void bendToes(Vtx *v, size_t n, float a) {  // shoes lie in their own frame: the front part turns up around the ball of the foot
+  for (size_t i = 0; i < n; i++) {
+    const float w = a * smooth(BALL - .035f, BALL + .015f, v[i].p.x), c = cosf(w), s = sinf(w), x = v[i].p.x - BALL, y = v[i].p.y + ANKLE;
+    if (w <= 0) continue;
+    v[i].p = {BALL + x * c - y * s, x * s + y * c - ANKLE, v[i].p.z};
+    v[i].n = {v[i].n.x * c - v[i].n.y * s, v[i].n.x * s + v[i].n.y * c, v[i].n.z};
+  }
 }
 static void sheet(Mesh &o, int nu, int nv, const std::function<vec3(float, float)> &P,
                   const std::function<vec3(float, float, vec3)> &C) {  // parametric surface over the unit square
@@ -962,7 +970,15 @@ struct Figure {
     pal[C_TRIM] = S(L.trim, M_CLOTH, .8f);
     pal[C_LACE] = S(L.shoe * .8f, M_CLOTH, .9f);
     pal[C_WHITE] = S(0xeee9dc, M_CLOTH, .9f);
-    stamp(m, shoeMesh(L.shoeT, Q), frame(f, uf, sd, an, L.fem ? .90f : 1), pal);
+    const float bend = clampf(dot(j[q ? J_SOR : J_SOL] - an, f) / BEND, 0, 1.1f);
+    static Mesh shoe;
+    const Mesh *sm = &shoeMesh(L.shoeT, Q);
+    if (bend > .03f) {
+      shoe = *sm;
+      bendToes(shoe.v.data(), shoe.v.size(), bend);
+      sm = &shoe;
+    }
+    stamp(m, *sm, frame(f, uf, sd, an, L.fem ? .90f : 1), pal);
   }
 
   void skirt() {

@@ -37,7 +37,7 @@ struct Player {
   Rng r{5150};  // sk: this tick's body; loc: the same in the frame of the player; from: what we are blending away from
   Act act = A_MOVE;
   const Clip *clip = nullptr;
-  float clock = 0, actT = 0, actD = 0, sinceMode = 0, deckBuf = 0, shake = 0, phase = 0, vy = 0, visY = 0, lean = 0, acc = 0, idleT = 0, footL = 0, footR = 0,
+  float clock = 0, actT = 0, actD = 0, sinceMode = 0, deckBuf = 0, shake = 0, phase = 0, vy = 0, visY = 0, lift = 0, lean = 0, acc = 0, idleT = 0, footL = 0, footR = 0,
         airT = 0, airTop = 0, windedT = 0, aimW = 0, kick = 0, fireT = 0, holdT = 0, flashT = 0, fadeT = 0, dip = 0, heldT = 0, poleT = 0, poleS = 0;
   vec3 hv, heldP;
   bool ground = true, queued = false, struck = false, board = true, sneaking = false;
@@ -69,7 +69,7 @@ struct Player {
         mouseT = 0;  // aimAt: the point being aimed at; camEye: written by the camera; turn: aiming with the keys alone, left and right turn the camera
 
   static float axis(const Input &in, Key a, Key b) { return (in.down[a] ? 1.f : 0) - (in.down[b] ? 1.f : 0); }
-  vec3 base() const { return hero.p + vec3{0, visY, 0}; }
+  vec3 base() const { return hero.p + vec3{0, visY + lift, 0}; }
   Skel world(const Skel &l) const { return moved(l, {0, 0, 0}, 0, base() + slide, hero.yaw); }
   void blend(float d);
   vec3 slide;          // where the body is still seen, relative to where he is
