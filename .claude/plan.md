@@ -72,9 +72,12 @@ The user wants the quality of the whole game raised, starting with one trial: a 
 game as it is, even if it looks odd among the simpler cars. The program is kept (no engine). This changes the look on purpose, so the
 rule "rendering must behave as on macOS" no longer holds for what this phase replaces; driving, missions and sound stay the same.
 1. Taxi model: `art/taxi.py` builds it in Blender (a script, so it can be changed and rebuilt). Done.
-2. Asset trial: export it to a file, a small loader in the game, use it for `VK_CAB`; lighter versions for far cars; look at speed.
+2. Asset trial: export it to a file, a small loader in the game, use it for `VK_CAB`; lighter versions for far cars; look at speed. Done.
 3. The user plays it and judges; only then decide what comes next (other cars, people, buildings, light, resolution).
 
 - **Target 25,000-35,000 triangles near** was a guess: the game's cab has about 23,000 with its wheels, the new one 45,000.
-  Bring it down in step 2 only if the speed asks for it.
+  Kept: it costs about 1 ms per picture on the laptop.
+- **The model is fitted to the game's car, not the other way round:** the exporter shortens it between the wheel arches (5.6 to 5.3 m), so that
+  axles, collisions and driving stay as they are.
+- **A small format of our own** (`.car`) instead of glTF: no library needed, and it is built into the program like the typefaces.
 - **Lettering is that of 2002** ("N.Y.C. TAXI", fare panel, GRID 02 everywhere); the round "T" on the user's photos came later. No Ford badge.

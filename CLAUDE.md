@@ -86,7 +86,9 @@ written in several .cpp files; `grep -n 'Garage::draw' -r src` finds a part fast
 - `ui/` - HUD, city map, menus, lettering. `audio/` - short noises are computed at the start (`synth`, `noises`),
   engines, tyres, weather and the radio (`studio` + `band`) while playing; `mixer`, `ears` (what is heard from where)
 
-`art/` - models made in Blender 5.3 by scripts (`taxi.py`), with a photo studio (`studio.py`, `pictures.py`); not part of the build.
+`art/` - models made in Blender 5.3 by scripts (`taxi.py`), with a photo studio (`studio.py`, `pictures.py`).
+`art/export.py` (command in its first lines) writes `assets/models/*.car`, which the build packs into the program and `vehicles/car_file` reads:
+after a change in `taxi.py` export, then build. So far only the yellow cab is made this way.
 
 Shared objects are `inline` variables in headers (`W` world, `cars`, `life`, `traffic`, `police`, `hero`, `sk8`,
 `player`, `missions`, `places`, `snd`, `R` renderer, `gMap`, `gEnv` time and weather, `gDash` messages, `gEvents` what

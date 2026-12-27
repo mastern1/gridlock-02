@@ -41,6 +41,14 @@ add_custom_command(
   DEPENDS ${FONTS} ${CMAKE_SOURCE_DIR}/cmake/fonts.cmake
   COMMENT "Packing the typefaces"
   VERBATIM)
+file(GLOB MODELS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/models/*.car)
+add_custom_command(
+  OUTPUT ${CMAKE_BINARY_DIR}/models.cpp
+  COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_BINARY_DIR}/models.cpp -DDIR=${CMAKE_SOURCE_DIR}/assets/models
+          -P ${CMAKE_SOURCE_DIR}/cmake/models.cmake
+  DEPENDS ${MODELS} ${CMAKE_SOURCE_DIR}/cmake/models.cmake
+  COMMENT "Packing the models"
+  VERBATIM)
 add_library(common INTERFACE)
 target_include_directories(common INTERFACE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(common INTERFACE SDL3::SDL3 OpenGL::OpenGL PkgConfig::CAIRO PkgConfig::FREETYPE Threads::Threads)
@@ -55,7 +63,7 @@ endif()
 # Everything but the window. A new file in src/ is found by itself.
 file(GLOB_RECURSE MODULES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
 list(REMOVE_ITEM MODULES ${CMAKE_SOURCE_DIR}/src/main.cpp ${CMAKE_SOURCE_DIR}/src/platform/window.cpp)
-add_library(game OBJECT ${MODULES} ${CMAKE_BINARY_DIR}/fonts.cpp)
+add_library(game OBJECT ${MODULES} ${CMAKE_BINARY_DIR}/fonts.cpp ${CMAKE_BINARY_DIR}/models.cpp)
 target_link_libraries(game PRIVATE common)
 
 add_executable(gridlock src/main.cpp src/platform/window.cpp $<TARGET_OBJECTS:game>)

@@ -84,3 +84,7 @@
 Each cut alone worked, the chain of six with the EXACT solver lost the right front door frame. Fix: one cut at a time with the MANIFOLD
 solver (`boolean` in `art/taxi.py`), EXACT only as a fallback. Strips laid on strongly curved places also sank in or got stair edges: project
 them along the diagonal of the corner (`corner`), with shorter steps, not straight from the front.
+
+## Yellow specks on the taxi's grille and roof number from afar
+Things lying 3 mm above the paint sink into it at a distance (depth steps of the picture, flat pieces on curved metal). Fix: 6-12 mm for whatever
+lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).

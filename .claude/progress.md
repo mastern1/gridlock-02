@@ -2,7 +2,7 @@
 
 **Branches:** `claude/relaxed-pascal-dbarek` = phase 1 (one file, kept as it is). `claude/phase-2-modules` = phase 1 + 2.
 `claude/realistic-models` = that + phase 3.
-**Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the taxi model is finished in Blender, not in the game yet.
+**Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi is in the game, waiting for the user's verdict.
 
 - Checked on this branch: `scenes.sh` + `same.sh` the same as before the reorganization (14 files, 35 world states, sound,
   4,985 built parts); AddressSanitizer + UBSan clean; clang 18 and 23, gcc 13 and 16 compile; same speed as phase 1; the
@@ -17,8 +17,13 @@
 - For the user to decide: a grind on the BMX does not count for the second stage of the first job, although the original
   code looks as if it should (`Missions::blockParty`, `story.cpp`). Left as in the original.
 - Also open: whether `main` (still the Mac original) should get the finished Linux version. Asked, not answered yet.
-- Taxi model: 45,132 triangles, 207 objects; doors, hood, trunk and wheels hang on empties at their hinges; seats, dash, partition inside.
-  Rebuild and photograph: run `art/pictures.py` inside Blender (pictures go to `~/.cache/gridlock-art`; Flatpak Blender cannot
-  see the real /tmp). `art/taxi.blend` is the saved scene, with the two earlier taxis hidden. Fare prices are from memory, unchecked.
+- Taxi (phase 3, steps 1 and 2 done): `art/taxi.py` -> `art/export.py` -> `assets/models/taxi.car` -> `vehicles/car_file` replaces what
+  `CarBuild` made for `VK_CAB`. 45,538 triangles near (within 30 m), 11,948 beyond; past 140 m and for collisions the old outline.
+  Doors, hood, trunk, bumpers, lamps, glass and wheels come off and bend as before. Physics numbers untouched.
+- Checked: `scenes.sh` all seven parts exit 0, ASan + UBSan clean (title, drive, crash), pictures day, night, crash, near and far.
+  Speed on the laptop's NVIDIA card at 1080p: 11.0 ms per picture and step, 9.8 ms with the old taxi.
+- Known: all cabs show GRID 02 (the user wants it), none carries a roof advert any more, fare prices are from memory. `art/taxi.blend`
+  is a few millimetres behind the script (grille and lettering); rebuilding in Blender replaces the collection "Taxi 2002".
+- Installed in ~/.local on the laptop, 2026-12-27; not yet judged by the user.
 - The user's reference photos lie untracked in the project folder: other people's pictures, never commit them.
-- **Next step:** phase 3, step 2: the taxi into the game.
+- **Next step:** phase 3, step 3: the user plays and decides what comes next.

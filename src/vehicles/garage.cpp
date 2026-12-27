@@ -6,6 +6,7 @@
 
 #include "characters/poses.h"
 #include "vehicles/car_build.h"
+#include "vehicles/car_file.h"
 #include "world/world.h"
 
 // ---- wheels ----
@@ -238,6 +239,9 @@ void CarArt::init() {
     wheelsFor(k, ws);
     for (size_t i = 0; i < ws.size(); i++)
       for (int l = 0; l < 3; l++) buildWheel(q.w[i][l], VEH[k].wheelR, VEH[k].wheelW, ws[i], l);
+    if (Mesh w[3]; k == VK_CAB && loadCar("taxi", q.m[0], q.m[1], w))
+      for (size_t i = 0; i < ws.size(); i++)
+        for (int l = 0; l < 3; l++) q.w[i][l] = w[l];
   });
   for (int k = 0; k < VK_SPORTBIKE; k++) {
     Out &q = out[k];
