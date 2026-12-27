@@ -2,7 +2,8 @@
 # look.py BUILD: adds scenes with a free camera to the test program and builds it as BUILD/look, without touching tests/harness.cpp.
 #   python3 tests/look.py build-test && build-test/look --out DIR --size 1280x720 look feet
 # (BUILD: a folder made with -DGRIDLOCK_TESTS=ON.) Scenes: cab, night2, wreck (the taxi from all sides), speed (ms per picture), sway (does the car hop
-# against the camera), feet (standing on cars), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
+# against the camera), feet (standing on cars), soles, steps (walking close up), sunk (list of what is drawn above the ground), doors, stuff (wood, cloth, roofs),
+# hero, hero2 (the main character in all poses), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
 import os, subprocess, sys
 HELPERS = r"""
 #include <map>
