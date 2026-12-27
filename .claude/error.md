@@ -88,3 +88,13 @@ them along the diagonal of the corner (`corner`), with shorter steps, not straig
 ## Yellow specks on the taxi's grille and roof number from afar
 Things lying 3 mm above the paint sink into it at a distance (depth steps of the picture, flat pieces on curved metal). Fix: 6-12 mm for whatever
 lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
+
+## At high speed the car hops forward and back, like an online game with a bad connection (2026-12-27, also in the original)
+- Cause: the camera follows with `damp()`, which lags by a distance that depends on how long the picture took. On the user's 144 Hz laptop screen
+  about every 18th picture lasts a beat longer; at 40 m/s the car then moved up to 21.6 cm against the camera. Car, physics and blending were smooth (0.1 cm).
+- Fix: `follow()` in `core/math.h`, same lag at any rhythm (now 1.9 cm at worst). Use it for whatever tracks something fast; `damp()` only for resting targets.
+
+## Feet sank into cars, or floated above them (also in the original)
+- Cause: `bodyTop()` is a rough formula along the length, up to 11 cm off, and the feet were not fitted to the ground on a car at all.
+- Fix: `CarArt::survey` measures every model from above at the start, `CarArt::top` + `latticeAt` (dents) give the height in `carsGround`; `player_draw`
+  asks for each foot. Collisions, camera and people lying on cars still use `bodyTop()`.

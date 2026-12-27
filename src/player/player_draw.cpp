@@ -100,8 +100,12 @@ BodyIn Player::standing(float dt) {
   if (idleClip >= 0 && act == A_MOVE) return poseBody(b, hero.yaw, keyAt(idler(), actT), look, grip);
   BodyIn o = moveBody(b, hero.yaw, m, look, clock);
   float gl = 0, gr = 0;
-  if (ground && plat < 0) {
-    auto at = [&](vec3 q) { return clampf(W.ground(q.x, q.z, hero.p.y + .36f).y - hero.p.y, -.30f, .36f); };
+  if (ground) {
+    auto at = [&](vec3 q) {
+      if (plat < 0) return clampf(W.ground(q.x, q.z, hero.p.y + .36f).y - hero.p.y, -.30f, .36f);
+      const float h = carsGround(q, hero.p.y + .36f, nullptr) - hero.p.y;
+      return h < -.30f ? 0 : h;  // past the edge of a roof
+    };
     gl = at(o.anL);
     gr = at(o.anR);
   }

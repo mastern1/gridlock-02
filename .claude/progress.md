@@ -2,7 +2,7 @@
 
 **Branches:** `claude/relaxed-pascal-dbarek` = phase 1 (one file, kept as it is). `claude/phase-2-modules` = phase 1 + 2.
 `claude/realistic-models` = that + phase 3.
-**Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi is in the game, waiting for the user's verdict.
+**Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi is in the game; surfaces come next.
 
 - Checked on this branch: `scenes.sh` + `same.sh` the same as before the reorganization (14 files, 35 world states, sound,
   4,985 built parts); AddressSanitizer + UBSan clean; clang 18 and 23, gcc 13 and 16 compile; same speed as phase 1; the
@@ -24,6 +24,7 @@
   Speed on the laptop's NVIDIA card at 1080p: 11.0 ms per picture and step, 9.8 ms with the old taxi.
 - Known: all cabs show GRID 02 (the user wants it), none carries a roof advert any more, fare prices are from memory. `art/taxi.blend`
   is a few millimetres behind the script (grille and lettering); rebuilding in Blender replaces the collection "Taxi 2002".
-- Installed in ~/.local on the laptop, 2026-12-27; not yet judged by the user.
+- The user played it (2026-12-27): cars are nice as they are, also the generated ones. Reported and fixed: feet sinking into cars, the car hopping at
+  high speed (error.md). The laptop's screen runs at 144 Hz with a variable rate; the game shows 72 pictures a second on it.
 - The user's reference photos lie untracked in the project folder: other people's pictures, never commit them.
-- **Next step:** phase 3, step 3: the user plays and decides what comes next.
+- **Next step:** phase 3, step 4: real surfaces, starting with one street (asphalt, pavement, brick, marble).

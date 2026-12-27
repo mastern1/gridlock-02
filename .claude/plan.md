@@ -73,7 +73,11 @@ game as it is, even if it looks odd among the simpler cars. The program is kept 
 rule "rendering must behave as on macOS" no longer holds for what this phase replaces; driving, missions and sound stay the same.
 1. Taxi model: `art/taxi.py` builds it in Blender (a script, so it can be changed and rebuilt). Done.
 2. Asset trial: export it to a file, a small loader in the game, use it for `VK_CAB`; lighter versions for far cars; look at speed. Done.
-3. The user plays it and judges; only then decide what comes next (other cars, people, buildings, light, resolution).
+3. The user played it: cars are good enough, what looks poor are the surfaces and the main character. Done.
+4. Surfaces like real ones: asphalt, pavement, marble and stone, brick. One street first, the user judges it, then the whole city.
+5. The main character, made in Blender. After the surfaces, because they fill the screen all the time and a new character has to move with the
+   skeleton and all poses of the game, which is the bigger job.
+The user does not want us to worry much about the laptop getting warm; a good-looking game comes first. It must stay smooth, though.
 
 - **Target 25,000-35,000 triangles near** was a guess: the game's cab has about 23,000 with its wheels, the new one 45,000.
   Kept: it costs about 1 ms per picture on the laptop.

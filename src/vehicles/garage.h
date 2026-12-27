@@ -29,6 +29,10 @@ struct CarArt {
       sitter[2][CREW], crew;
   Mesh shape[VK_N];  // mids: the middle version with glass and wheels baked in, one draw per car. sitter[0] holds a steering wheel, [1] rides along; crack,
                      // shard: windscreen, rear, left, right, then the four door windows
+  static const int TOPX = 128, TOPZ = 48;
+  std::vector<float> tops[VK_N];  // height of the outside seen from above, in body axes: what one stands on
+  void survey(int k, const Mesh &whole);
+  float top(int k, float x, float z) const;
   vec3 pivot[VK_N][VP_N], mid[VK_N][VP_N],
       size[VK_N][VP_N];  // hinge, middle and half size of every part, in body axes. A flying piece (DebS) is drawn around its middle
   struct Info {

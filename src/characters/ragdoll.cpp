@@ -100,7 +100,10 @@ float carsGround(vec3 p, float yMax, int *who, int skip) {
       if (t >= 12) continue;
       if (c.up().y > .85f) {
         vec3 l = c.local({p.x, o - t, p.z});
-        h = c.at({l.x, bodyTop(c.kind, l.x), l.z}).y;
+        const float real = carArt.top(c.kind, l.x, l.z);
+        vec3 on{l.x, real > 0 ? real : bodyTop(c.kind, l.x), l.z};
+        if (c.dent >= 0) on.y += latticeAt(c.s(), gDents.d[c.dent].d, on).y;
+        h = c.at(on).y;
       } else
         h = o - t;
       if (h <= yMax && h > y) {

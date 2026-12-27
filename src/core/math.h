@@ -67,6 +67,13 @@ inline float smooth(float a, float b, float x) {
 }
 inline float damp(float a, float b, float k, float dt) { return lerp(b, a, expf(-k * dt)); }
 inline vec3 damp(vec3 a, vec3 b, float k, float dt) { return lerp(b, a, expf(-k * dt)); }
+// damp() towards something that moves, from was to to in this time. damp() falls behind by a distance that depends on dt, so with uneven pictures the thing
+// seems to hop to and fro. This one always stays as far behind as damp() does at 60 pictures a second.
+inline float follow(float x, float was, float to, float k, float dt) {
+  if (dt < 1e-5f) return x;
+  const float e = expf(-k / 60), v = (to - was) / dt * (e / (60 * (1 - e)));
+  return to - v + (x - was + v) * expf(-k * dt);
+}
 inline float wrapPi(float a) {
   a = fmodf(a + PI, TAU);
   if (a < 0) a += TAU;

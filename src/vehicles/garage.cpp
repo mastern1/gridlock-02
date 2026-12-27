@@ -269,6 +269,11 @@ void CarArt::init() {
         }
       g.whole.upload(w);
       if (!p.i.empty()) g.glass.upload(p);
+      if (!l) {
+        Mesh a = w;
+        addMesh(a, p);
+        survey(k, a);
+      }
       if (l) {
         addMesh(w, p);
         for (int i = 0; i < 4; i++) {
@@ -410,6 +415,56 @@ Mesh CarArt::burnt(Mesh a) {
     v.m[2] = v.m[3] = 0;
   }
   return a;
+}
+
+void CarArt::survey(int k, const Mesh &whole) {
+  const vec3 h = VEH[k].half;
+  const float dx = 2 * h.x / TOPX, dz = 2 * h.z / TOPZ;
+  std::vector<float> a(TOPX * TOPZ, -1), b;
+  for (size_t t = 0; t + 2 < whole.i.size(); t += 3) {
+    const vec3 p = whole.v[whole.i[t]].p, q = whole.v[whole.i[t + 1]].p, r = whole.v[whole.i[t + 2]].p;
+    const float area = (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
+    if (fabsf(area) < 1e-9f) continue;
+    auto cell = [](float v, float d, int n) { return std::max(0, std::min(n, (int)ceilf(v / d - .5f))); };
+    const int i0 = cell(std::min(p.x, std::min(q.x, r.x)) + h.x, dx, TOPX), i1 = cell(std::max(p.x, std::max(q.x, r.x)) + h.x, dx, TOPX),
+              j0 = cell(std::min(p.z, std::min(q.z, r.z)) + h.z, dz, TOPZ), j1 = cell(std::max(p.z, std::max(q.z, r.z)) + h.z, dz, TOPZ);
+    for (int i = i0; i < i1; i++)
+      for (int j = j0; j < j1; j++) {
+        const float x = (i + .5f) * dx - h.x, z = (j + .5f) * dz - h.z, u = ((x - p.x) * (r.z - p.z) - (z - p.z) * (r.x - p.x)) / area,
+                    v = ((q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x)) / area;
+        if (u < -1e-4f || v < -1e-4f || u + v > 1.0001f) continue;
+        float &y = a[i * TOPZ + j];
+        y = std::max(y, p.y + (q.y - p.y) * u + (r.y - p.y) * v);
+      }
+  }
+  // the middle one of nine takes out antennas and wipers; round corners, where there is nothing, get the height beside them
+  auto around = [&](int i, int j) {
+    std::vector<float> n;
+    for (int x = std::max(0, i - 1); x <= std::min(TOPX - 1, i + 1); x++)
+      for (int z = std::max(0, j - 1); z <= std::min(TOPZ - 1, j + 1); z++)
+        if (a[x * TOPZ + z] >= 0) n.push_back(a[x * TOPZ + z]);
+    std::sort(n.begin(), n.end());
+    return n.empty() ? -1 : n[n.size() / 2];
+  };
+  b = a;
+  for (int i = 0; i < TOPX; i++)
+    for (int j = 0; j < TOPZ; j++)
+      if (a[i * TOPZ + j] >= 0) b[i * TOPZ + j] = around(i, j);
+  a = b;
+  for (int n = 0; n < TOPZ; n++, a = b)
+    for (int i = 0; i < TOPX; i++)
+      for (int j = 0; j < TOPZ; j++)
+        if (a[i * TOPZ + j] < 0) b[i * TOPZ + j] = around(i, j);
+  tops[k] = a;
+}
+
+float CarArt::top(int k, float x, float z) const {
+  const std::vector<float> &a = tops[k];
+  if (a.empty()) return -1;
+  const float u = clampf((x / VEH[k].half.x + 1) * .5f * TOPX - .5f, 0, TOPX - 1.001f), v = clampf((z / VEH[k].half.z + 1) * .5f * TOPZ - .5f, 0, TOPZ - 1.001f);
+  const int i = (int)u, j = (int)v;
+  auto at = [&](int p, int q) { return a[p * TOPZ + q]; };
+  return lerp(lerp(at(i, j), at(i, j + 1), v - j), lerp(at(i + 1, j), at(i + 1, j + 1), v - j), u - i);
 }
 
 Mesh CarArt::road(Mesh a, float r) {
