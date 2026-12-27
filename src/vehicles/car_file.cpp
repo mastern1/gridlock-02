@@ -110,3 +110,9 @@ bool loadCar(const char *name, CarModel &near, CarModel &light, Mesh wheel[3]) {
   }
   return false;
 }
+
+const unsigned char *modelFile(const char *name, size_t &size) {
+  for (int i = 0; i < MODEL_FILE_N; i++)
+    if (!strcmp(MODEL_FILES[i].name, name)) return size = MODEL_FILES[i].size, MODEL_FILES[i].data;
+  return nullptr;
+}

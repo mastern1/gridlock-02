@@ -1,6 +1,6 @@
 # Turns the models in assets/models into one C++ file, so that the program needs no files beside it.
 # Run by CMakeLists.txt: cmake -DOUT=<file.cpp> -DDIR=<assets/models> -P models.cmake
-file(GLOB models ${DIR}/*.car)
+file(GLOB models ${DIR}/*.car ${DIR}/*.man)
 list(SORT models)
 set(body "")
 set(table "")

@@ -372,7 +372,7 @@ void Player::draw(MB &b, const Snap &s, const View &v) {
   if (s.flags & SNF_HIDE) return;
   bool hide = false;
   if (hide || len(v.eye - s.sk.j[J_HEAD]) < .42f) return;
-  drawPerson(b, s.sk, look, 0);
+  drawPerson(b, s.sk, look, len(v.eye - s.sk.j[J_CHEST]) * v.fov < 14 ? 0 : 1);
   drawItem(s.sk, s.item, s.aim);
   if (s.mode != PM_CAR && s.mode != PM_BIKE && s.mode != PM_SWIM) fx.feet(s.sk, len(s.pos - v.eye));
 }

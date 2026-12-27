@@ -7,6 +7,7 @@
 #include <functional>
 #include <initializer_list>
 
+#include "characters/hero_body.h"
 #include "world/kit.h"
 
 vec3 ik2(vec3 a, vec3 &c, float l1, float l2, vec3 pole) {
@@ -1483,6 +1484,7 @@ struct Figure {
 };
 
 void drawPerson(MB &m, const Skel &s, const Look &L, int lod) {
+  if (L.hero && drawHero(m, s, lod)) return;
   Figure f(m, s, L, lod);
   if (lod > 1) {
     f.small();

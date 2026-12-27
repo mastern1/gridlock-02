@@ -41,7 +41,7 @@ add_custom_command(
   DEPENDS ${FONTS} ${CMAKE_SOURCE_DIR}/cmake/fonts.cmake
   COMMENT "Packing the typefaces"
   VERBATIM)
-file(GLOB MODELS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/models/*.car)
+file(GLOB MODELS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/models/*.car ${CMAKE_SOURCE_DIR}/assets/models/*.man)
 add_custom_command(
   OUTPUT ${CMAKE_BINARY_DIR}/models.cpp
   COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_BINARY_DIR}/models.cpp -DDIR=${CMAKE_SOURCE_DIR}/assets/models

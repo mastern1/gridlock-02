@@ -79,6 +79,13 @@ static void sunk(Stage &) {
   for (auto &t:th) t.join();
   for (auto &e:all) if (e.second.first>.5) printf("SUNK %8.1f m2  %s  at %.1f %.3f %.1f\n", e.second.first, e.first.c_str(), e.second.second.x, e.second.second.y, e.second.second.z);
 }
+// The main character from around, at eye level. at: where the camera looks above his feet, d: how far, turn: 0 from the front.
+static void portrait(Stage &s, const char *n, float turn, float d, float at, float up=0, float fov=.5f) {
+  const vec3 F=yawDir(hero.yaw+turn), c=game.shown.sk.j[J_PELVIS]*1.f; vec3 q{c.x, game.shown.pos.y+at, c.z};
+  View v=s.v; v.eye=q+F*d+vec3{0,up,0}; v.at=q; v.fov=fov; v.live=false; v.dof=0; v.roll=0;
+  for(int k=0;k<6;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
+  s.shot(n);
+}
 """
 SCENES = r"""
     {"cab", [](Stage &s) { s.drive(VK_CAB, {300, 0, -200}, 13.f); s.run(1.5f); around(s,"day"); pose(s,"near",{-2.4f,1.25f,2.6f},{.2f,.9f,0},.8f); pose(s,"far",{32,2.2f,-1.5f},{0,.7f,0},.14f); pose(s,"mid",{13,1.9f,-1.5f},{0,.7f,0},.8f); pose(s,"light",{35,2.4f,-1.5f},{0,.7f,0},.55f); 
@@ -95,6 +102,12 @@ SCENES = r"""
       for (size_t i=0;i<W.tile.size();i+=7) { Tile &t=*W.tile[i]; auto a=std::chrono::steady_clock::now(); std::unique_ptr<Kit> k(W.assemble(t)); auto b=std::chrono::steady_clock::now(); Overlay o; o.build(*k,t.x0,t.x1,t.z0,t.z1);
         auto c=std::chrono::steady_clock::now(); double x=std::chrono::duration<double,std::milli>(c-b).count(); all+=std::chrono::duration<double,std::milli>(b-a).count(); sum+=x; worst=std::max(worst,x); n+=o.tri.size()*12; }
       const size_t k=(W.tile.size()+6)/7; printf("TILES %zu: building %.1f ms each, overlay %.1f ms, at worst %.1f; %zu KB each\n", k, all/k, sum/k, worst, n/k/1024);
+    }},
+    {"hero", [](Stage &s) {
+      s.play({303,0,-220},0,13); for (auto &q:life.npc) q.on=false; s.run(1.f);
+      portrait(s,"h_front",.5f,2.6f,.95f,.2f,.75f); portrait(s,"h_back",2.6f,2.6f,.95f,.2f,.75f); portrait(s,"h_face",.35f,.75f,1.60f,0,.55f); portrait(s,"h_side",1.57f,.9f,1.55f,0,.6f);
+      portrait(s,"h_feet",.7f,1.2f,.2f,.5f,.6f); portrait(s,"h_chest",-.6f,1.1f,1.2f,.1f,.7f);
+      s.hold(K_UP,true); s.run(1.3f); portrait(s,"h_run",.0f,3.f,.9f,.3f,.6f); portrait(s,"h_run2",1.57f,3.f,.9f,.3f,.6f); s.hold(K_MANUAL,true); s.run(1.2f); portrait(s,"h_sprint",-1.2f,3.f,.9f,.3f,.6f); s.hold(K_UP,false); s.hold(K_MANUAL,false);
     }},
     {"stuff", [](Stage &s) {  // wood, metal, bark, cloth, roofs
       spot(s,"wood",{-17,0,12},13,{-20,1.6f,10},{-17,.4f,15},.8f);
@@ -154,7 +167,8 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); build = os.p
 s = open(root+"/tests/harness.cpp").read(); mark = "static const Act SCENES[] = {"
 assert s.count(mark) == 1
 open(build+"/look.cpp", "w").write(s.replace(mark, HELPERS+mark+SCENES))
-subprocess.run(["ninja", "-C", build, "harness"], check=True, stdout=subprocess.DEVNULL)
+r = subprocess.run(["ninja", "-C", build, "harness"], capture_output=True, text=True)
+if r.returncode: sys.exit(r.stdout[-6000:])
 cmds = subprocess.run(["ninja", "-C", build, "-t", "commands", "harness"], check=True, capture_output=True, text=True).stdout.splitlines()
 obj = "CMakeFiles/harness.dir/tests/harness.cpp.o"
 cc = next(c for c in cmds if c.endswith("tests/harness.cpp")).replace(root+"/tests/harness.cpp", build+"/look.cpp -I"+root+"/tests").replace(obj, "look.o")
