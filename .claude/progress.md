@@ -50,6 +50,8 @@
   `Front::option`, taken over in `Window::place`, `stretch`, `picture`; kept in the save file. Tried in the real program on a virtual 144 Hz screen (`mutter --headless --wayland --no-x11
   --wayland-display NAME --virtual-monitor 1920x1080@144`; it gives a window no focus, so the game dozes there unless `Window::active` says true): all of them do what they say; 144 gave 110-134 on the title.
   Not done: quality of shadows as a setting. The first start with an older save file leaves a copy `save.bad.txt`, as with every new version; the game itself goes on.
+- The user's icon starts `gridlock-cool` (card held at 1200 MHz); an install had overwritten it, put back on 2026-12-28. The install now keeps the command of an existing entry. Measurements in these
+  notes were made without that limit.
 - **Rendering, talked over with the user, not started:** the game is a hobby to see what AI can do: best picture for the least load on graphics card and processor. The user wants a complete
   Vulkan renderer next to OpenGL, the game chooses by what the computer supports, on a branch of its own; to be started another day. Order: table of measurements (card, processor, memory, picture;
   day, rain at night, crowd), drawing commands into one place, shaders written once for both, Vulkan piece by piece until it gives the same picture, then motion vectors, TAA, DLSS, rays. DLSS files stay out of the repository (licence).

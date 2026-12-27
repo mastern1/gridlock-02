@@ -86,5 +86,18 @@ endif()
 # cmake --install build --prefix ~/.local puts the game into the menu of the desktop
 install(TARGETS gridlock)
 install(FILES assets/icon.png DESTINATION share/icons/hicolor/256x256/apps RENAME gridlock-02.png)
-install(CODE "configure_file(\"${CMAKE_SOURCE_DIR}/assets/gridlock-02.desktop.in\"
-  \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/applications/gridlock-02.desktop\" @ONLY)")
+# The entry's command stays as it is if the player has pointed it at a script of his own, e.g. one that limits the graphics card.
+install(CODE "
+  set(entry \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/applications/gridlock-02.desktop\")
+  set(own \"\")
+  if(EXISTS \"\${entry}\")
+    file(STRINGS \"\${entry}\" own REGEX \"^Exec=\" LIMIT_COUNT 1)
+  endif()
+  configure_file(\"${CMAKE_SOURCE_DIR}/assets/gridlock-02.desktop.in\" \"\${entry}.new\" @ONLY)
+  file(READ \"\${entry}.new\" text)
+  if(own)
+    string(REGEX REPLACE \"Exec=[^\\n]*\" \"\${own}\" text \"\${text}\")
+  endif()
+  file(WRITE \"\${entry}\" \"\${text}\")
+  file(REMOVE \"\${entry}.new\")
+  message(STATUS \"Menu entry: \${own}\")")

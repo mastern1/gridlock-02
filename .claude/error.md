@@ -114,3 +114,7 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 ## A small rectangle of the shop front sinks into the wall at the door, or flickers above it (2026-12-27, also in the original)
 - Cause: two boxes of different colour end in exactly the same plane (panel and door jamb, header and soffit). Fix: let one lap over by `LAP` (`kit.h`), 15 mm.
 - Find more: `BUILD/look fight`. My own first fix had the same fault at the top of the new stone strip; the scan showed it.
+
+## Installing the game removed the user's limit on the graphics card (2026-12-27, noticed by the user on 2026-12-28)
+- Cause: the user had pointed `Exec=` of the menu entry at `~/.local/bin/gridlock-cool`; `cmake --install` wrote the entry anew. Fix: `CMakeLists.txt` keeps the `Exec=` line of an entry that exists.
+  Look at a file in the user's home before an install replaces it.
