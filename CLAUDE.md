@@ -54,6 +54,7 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
   gives other hashes. `tests/moved.py . COMMIT` lists what did not just move.
 - **After a change that is meant to change the game:** run `tests/scenes.sh` once, it must end with exit code 0, and look
   at the pictures. The hashes will differ (they cover player, board, vehicles and passers-by).
+- Pictures from any place: `python3 tests/look.py BUILD && BUILD/look --out DIR look feet cab` (scenes are listed in its first lines).
 - Memory checks: a folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`), run with
   `ASAN_OPTIONS=detect_leaks=0` (the graphics driver never frees 2,792 bytes).
 - `clang-format -i` on changed files (`.clang-format`).

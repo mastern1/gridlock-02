@@ -75,7 +75,7 @@ rule "rendering must behave as on macOS" no longer holds for what this phase rep
 2. Asset trial: export it to a file, a small loader in the game, use it for `VK_CAB`; lighter versions for far cars; look at speed. Done.
 3. The user played it: cars are good enough, what looks poor are the surfaces and the main character. Done.
 4. Surfaces like real ones: asphalt, pavement, marble and stone, brick. Planned as one street first; the shaders are shared, so it came to the whole
-   city at once. Waiting for the user's verdict.
+   city at once. The user likes it. Still to do the same way: wood, metal, clothes, some roofs.
 5. The main character, made in Blender. After the surfaces, because they fill the screen all the time and a new character has to move with the
    skeleton and all poses of the game, which is the bigger job.
 The user does not want us to worry much about the laptop getting warm; a good-looking game comes first. It must stay smooth, though.

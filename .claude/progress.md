@@ -9,7 +9,6 @@
   real program on virtual X11 and Wayland screens; two independent reviews of each phase, findings fixed.
 - README tried word for word on a real Fedora 45 (Docker image, Clang 23.1.8, SDL 3.4.22, Mesa 26.3.2): all packages exist,
   both branches build without warnings, the program plays on Fedora's Wayland and X11 (virtual screens).
-- Never tested: screens above 60 Hz; frame rate was not measured.
 - The user's cloud environment "gridlock-02" installs the tools and SDL3 at the start of a session (script tested on an empty
   Ubuntu 24.04, not yet by a real new session) and may reach dl.fedoraproject.org.
 - On the user's laptop (Fedora 45, GNOME on Wayland, Intel + RTX 3050, driver 620.85): builds in 17 s, starts and draws on the
@@ -31,4 +30,15 @@
   1.1 ms a picture on the NVIDIA card (11.2 instead of 10.2 at 1080p); compiles and runs on the Intel chip too (25 ms there). `scenes.sh` exit 0.
   Before and after: `art/surfaces-*.jpg`. Still plain: metal, wood, roofs of modelled houses, people's clothes, grass.
 - Seen, not touched: thin dotted black lines around windows and awnings in test pictures, also before phase 3.
-- **Next step:** the user judges the surfaces; then the main character in Blender.
+- The user's verdict on the surfaces (2026-12-27): very happy, no change to asphalt and brick asked for.
+- **Next step - reported by the user, NOT started and not examined yet.** In this order:
+  1. The character's feet also sink a little into the ground (street, sidewalk), not only into cars. Where to look: `player_draw.cpp` (`footL`,
+     `footR`, `W.ground`), sole height in the poses (`ANKLE`), whether the drawn sidewalk or street lies higher than `W.ground` says. Measure first,
+     as `stand()` in `tests/look.py` does for cars; check passers-by too.
+  2. The black doormats in front of shops are sunk into the ground. Find them in `src/world/` (`kit_*`, `city_*`), compare their top with the sidewalk.
+  3. Real surfaces for what is still plain, the user agrees with the list: wood, metal, people's clothes, some roofs. CC0 photos only, same way as
+     the first ten (`art/surfaces.py`, a new layer needs its number in `ph()` calls; the Poly Haven file list is at api.polyhaven.com/files/NAME,
+     ambientCG at ambientcg.com/get?file=NAME_1K-JPG.zip).
+  4. Then the main character in Blender. A picture of the look the user has in mind was asked for, not given yet.
+- Tools: `tests/look.py` builds a test program with a free camera (standing on cars, any street corner, speed, the taxi from all sides).
+  Blender is reached live through the MCP server `blender` (Flatpak Blender must be open), or headless as in `art/export.py`.
