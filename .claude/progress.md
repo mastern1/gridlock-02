@@ -56,6 +56,9 @@
   Vulkan renderer next to OpenGL, the game chooses by what the computer supports, on a branch of its own; to be started another day. Order: table of measurements (card, processor, memory, picture;
   day, rain at night, crowd), drawing commands into one place, shaders written once for both, Vulkan piece by piece until it gives the same picture, then motion vectors, TAA, DLSS, rays. DLSS files stay out of the repository (licence).
   Measured on the RTX 3050 at 1920x1080: day 6.3 ms, rain at night 9.1 ms on the card, about 80% of it the main view; full screen draws at 1700x956.
+  The user sees the frame rate drop a lot with many people and cars (2026-12-28). Measured standing still, 1920x1080, without the card limit, about 70 people and 58 cars: processor 5-6 ms (world 0.7, people
+  and player built and sent anew every picture 2.3-2.6, renderer with all its calls 1.5-2.1), card 4.2 ms by day and 9.1 at night on Times Square. Vulkan alone can only shorten the renderer's part; moving the people on the
+  card (possible in OpenGL too) and DLSS promise more. Not measured: driving fast (loading tiles), the 1200 MHz limit. Asked the user for the line of "Show frame rate" when it drops.
 - **Next steps, asked for by the user on 2026-12-27, in this order** (1 and 2 came with the user's list from another Claude):
   1. **Real recorded sounds, talking people first**, then engine start, doors, crashes, running engines last. Today's sound like an old Nintendo game to the user. The game has no sound files yet
      (`audio/synth`, `noises`; talking: `Scene::chat`, `Mixer::babble`). CC0 only; let the user hear samples before anything goes in. **freesound.org and opengameart.org forbid Claude in robots.txt, itch.io
