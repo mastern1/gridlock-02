@@ -21,6 +21,7 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 - plan.md: update only when a phase ends or the plan changes, with the reason.
 - error.md: add an entry as soon as a problem is understood, not at the end.
 - CLAUDE.md: change only when a command, the structure or a lasting rule changes.
+- What concerns only this project goes into these files, not into Claude's own memory (the user, 2026-12-28).
 - Only the main agent edits these four files. Subagents report back to it.
 
 ## Working rules
