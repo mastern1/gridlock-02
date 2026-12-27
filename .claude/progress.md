@@ -42,7 +42,12 @@
   door next to it. `BUILD/look fight` finds such places in the whole city (63,500 -> 20,000 pieces; what is left is mostly brownstone steps in two like shades and floors
   inside shops). Checked: `scenes.sh` exit 0, ASan + UBSan clean, 12.1 ms a picture at 1080p.
 - The user is away for the evening of 2026-12-27 and wants to go on afterwards; everything is pushed and installed.
-- **Next step, asked about twice by the user, not started, wait for a yes:** real recorded sounds instead of computed ones; engine start, engines and talking people sound to the
+- **Next step 1, asked for by the user (2026-12-27), not started: a hint of a chest.** Take the chest of today as zero and let it stand out about 1.5 cm more in front: the small
+  chest of a slim person, visible but nowhere near the first versions. The shirt is not oversize: it stays narrower at the waist than at the chest. Where: `flat()` in
+  `art/hero_body.py`, the front limits `wf`: about .117 instead of .102 at height 1.28 m, fading out to the present values at 1.05 m and 1.42 m; waist, back and shoulders
+  stay. Then `hero.sh`, `paint.sh`, look at `BUILD/look chest carry hero2` (side view first), measure the tee (front at 1.28 m is 11.2 cm from the spine before the change).
+- **Next step 2, agreed by the user (2026-12-27), not started:** begin with engine start, doors, crashes and talking people, the running engines after that:
+  real recorded sounds instead of computed ones; engine start, engines and talking people sound to the
   user like an old Nintendo game. The game has no sound files today (`audio/synth`, `noises`). CC0 only: freesound.org has a licence for every single clip, so check each
   page; found so far on opengameart.org: "Car engine start 01" (looneybits) and "racing car engine sound loops", both listed as CC0. Several loops of one engine at
   different speeds are rare. A mix is likely: recordings for start, doors, crashes, voices, streets; the engine loops blended by speed.
