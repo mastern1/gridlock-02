@@ -88,4 +88,4 @@ tests/same.sh /tmp/before /tmp/after              # same pictures, worlds, saves
 
 ## License
 
-The game is in the public domain, see [LICENSE](LICENSE). The typefaces in [`assets/fonts`](assets/fonts) are by other people and have their own free licenses, which are kept in [`assets/fonts/licenses`](assets/fonts/licenses). The photographed surfaces in [`assets/surfaces`](assets/surfaces) are CC0 (public domain) from Poly Haven and ambientCG, listed in [SOURCES.md](assets/surfaces/SOURCES.md). `src/render/stb_image.h` by Sean Barrett is public domain.
+The game is in the public domain, see [LICENSE](LICENSE). The typefaces in [`assets/fonts`](assets/fonts) are by other people and have their own free licenses, which are kept in [`assets/fonts/licenses`](assets/fonts/licenses). The photographed surfaces in [`assets/surfaces`](assets/surfaces) are CC0 (public domain) from Poly Haven and ambientCG, listed in [SOURCES.md](assets/surfaces/SOURCES.md). The main character is built on the CC0 body, skin, eyes and eyebrows of the [MakeHuman community](https://static.makehumancommunity.org/about/license.html). `src/render/stb_image.h` by Sean Barrett is public domain.

@@ -69,7 +69,7 @@ floor = mesh("floor", np.array([[-1, -1, .004], [1, -1, .004], [1, 1, .004], [-1
 def mirror(o):
     m = o.data.copy(); m.vertices.foreach_set("co", (coords(o)*[-1, 1, 1]).ravel()); m.flip_normals(); q = bpy.data.objects.new(o.name.split(".")[0]+"_r", m); bpy.context.scene.collection.objects.link(q); return q
 shoes = H.shoe(); shoes += [mirror(o) for o in shoes]
-je, uj, pj = H.jeans(b, [hull, floor]+[o for o in shoes if o.name[:3] in ("upp", "sol", "ton", "lac")]); say("jeans"); sl, us, ps = H.sleeves(b, [hull]); say("sleeves"); te, ut, pt = H.tee(b, [hull, je, sl]); say("tee")
+je, uj, pj = H.jeans(b, [hull, floor]+[o for o in shoes if o.name[:3] in ("upp", "sol", "ton", "lac", "col")]); say("jeans"); sl, us, ps = H.sleeves(b, [hull]); say("sleeves"); te, ut, pt = H.tee(b, [hull, je, sl]); say("tee")
 def cloth(name, o, uv, pl, layer, box, ratios, n, soften=0):
     if soften: c = H.relax(coords(o), [tuple(p.vertices) for p in o.data.polygons], soften, .4); o.data.vertices.foreach_set("co", c.ravel()); o.data.update()
     a, s = H.shelve(uv, pl, box); setuv(o, "UV", a); setuv(o, "M", uv); say(name, "%.0f pixels per metre" % (s*1024))

@@ -4,6 +4,7 @@ import bpy, math
 import numpy as np
 from mathutils import Vector
 
+BUILD = dict(gender=1., age=.44, muscle=.26, weight=.34, height=.5, proportions=.36)   # MakeHuman's sliders, .5 is the average man; proportions: 1 is the ideal of a statue
 J = {}  # joints of the model, as characters/person.cpp would place them for somebody standing straight with his arms held away from the body
 def joints():
     V = lambda *a: np.array(a, float)
@@ -13,7 +14,8 @@ def joints():
         m = V(s, 1, 1); J["hip_"+q] = V(.095, 0, .925)*m; J["an_"+q] = V(.128, .004, .082)*m
         d = J["an_"+q]-J["hip_"+q]; L = np.linalg.norm(d); u = d/L; a = (.43**2-.42**2+L*L)/(2*L); h = math.sqrt(max(0, .43**2-a*a)); p = V(0, -1, 0); p = p-u*(p@u); p /= np.linalg.norm(p)
         J["kn_"+q] = J["hip_"+q]+u*a+p*h; J["toe_"+q] = J["an_"+q]+V(.012, -.1495, 0)*m
-        J["sh_"+q] = V(.185, 0, 1.40)*m; J["el_"+q] = J["sh_"+q]+.28*arm*m; f = arm+V(0, -.20, 0); f /= np.linalg.norm(f); J["ha_"+q] = J["el_"+q]+.27*f*m
+        J["sh_"+q] = V(.166, 0, 1.386)*m;                     # 19 mm further in and 14 mm lower than the game has it (SHOULDER_IN, _DOWN in hero_body.cpp): narrow, sloping shoulders
+        J["el_"+q] = J["sh_"+q]+.28*arm*m; f = arm+V(0, -.20, 0); f /= np.linalg.norm(f); J["ha_"+q] = J["el_"+q]+.27*f*m
 joints()
 
 def shape(o):
@@ -28,10 +30,10 @@ def shape(o):
 def turn(a, b): return np.array(Vector(a).rotation_difference(Vector(b)).to_matrix())
 
 class Body:
-    def __init__(self):
+    def __init__(self, **build):                              # build: other values for BUILD
         from bl_ext.user_default.mpfb.services.humanservice import HumanService
         from bl_ext.user_default.mpfb.services.targetservice import TargetService
-        d = TargetService.get_default_macro_info_dict(); d.update(gender=1., age=.47, muscle=.50, weight=.42, height=.5, proportions=.62); d["race"] = dict(caucasian=.62, african=.2, asian=.18)
+        d = TargetService.get_default_macro_info_dict(); d.update({**BUILD, **build}); d["race"] = dict(caucasian=.62, african=.2, asian=.18)
         self.o = o = HumanService.create_human(macro_detail_dict=d, feet_on_ground=True); self.rig = rig = HumanService.add_builtin_rig(o, "game_engine"); bpy.context.view_layer.update()
         self.src = shape(o)+np.array(o.matrix_world.translation)
         self.bones = {b.name: (np.array(rig.matrix_world@b.head_local), np.array(rig.matrix_world@b.tail_local)) for b in rig.data.bones}

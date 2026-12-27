@@ -109,6 +109,17 @@ SCENES = r"""
       portrait(s,"h_feet",.7f,1.2f,.2f,.5f,.6f); portrait(s,"h_chest",-.6f,1.1f,1.2f,.1f,.7f);
       s.hold(K_UP,true); s.run(1.3f); portrait(s,"h_run",.0f,3.f,.9f,.3f,.6f); portrait(s,"h_run2",1.57f,3.f,.9f,.3f,.6f); s.hold(K_MANUAL,true); s.run(1.2f); portrait(s,"h_sprint",-1.2f,3.f,.9f,.3f,.6f); s.hold(K_UP,false); s.hold(K_MANUAL,false);
     }},
+    {"hero2", [](Stage &s) {  // the same in other poses: on the board, on two wheels, at the wheel, aiming, crouching, falling
+      auto bare=[]{ for (auto &q:life.npc) q.on=false; };
+      s.board({-33,0,-1},0,13); bare(); s.hold(K_UP,true); s.run(1.6f); s.hold(K_UP,false); portrait(s,"p_skate",.9f,2.8f,.9f,.3f,.65f); s.hold(K_OLLIE,true); s.run(.35f); s.hold(K_OLLIE,false); s.run(.28f); portrait(s,"p_ollie",1.2f,2.8f,.9f,.2f,.65f);
+      s.drive(VK_BMX,{300,0,-200},13.f); bare(); s.hold(K_UP,true); s.run(1.f); s.hold(K_UP,false); portrait(s,"p_bmx",1.1f,2.8f,.9f,.3f,.7f);
+      s.drive(VK_CHOPPER,{300,0,-200},13.f); bare(); s.run(.6f); portrait(s,"p_moto",.8f,2.8f,.9f,.4f,.7f);
+      s.drive(VK_SPORT,{300,0,-200},13.f); bare(); s.run(.6f); portrait(s,"p_car",-.6f,2.4f,.6f,.5f,.6f);
+      s.play({303,0,-220},0,13); bare(); s.run(.5f); hero.weapon=WP_PISTOL; s.hold(K_AIM,true); s.run(.8f); portrait(s,"p_aim",.6f,2.2f,1.1f,.2f,.7f); portrait(s,"p_hand",.9f,.75f,1.35f,.1f,.5f); s.hold(K_AIM,false); hero.weapon=WP_BAT; s.run(.6f); portrait(s,"p_back",3.4f,2.f,.95f,.2f,.7f); { const vec3 q=game.shown.sk.j[J_HAL]; View v=s.v; v.eye=q+yawDir(hero.yaw+.9f)*.5f+vec3{0,.12f,0}; v.at=q-vec3{0,.06f,0}; v.fov=.6f; v.live=false; v.dof=0; v.roll=0; for(int k=0;k<6;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1); s.shot("p_palm"); } portrait(s,"p_bat",.5f,2.2f,.9f,.2f,.75f); hero.weapon=WP_FISTS;
+      s.hold(K_X,true); s.run(.8f); portrait(s,"p_sneak",1.0f,2.4f,.7f,.3f,.7f); s.hold(K_X,false); s.run(.4f); s.tap(K_KICK); s.run(.12f); portrait(s,"p_punch",.8f,2.2f,1.f,.2f,.75f); s.run(.6f); s.tap(K_OLLIE); s.run(.3f); portrait(s,"p_jump",.9f,2.6f,.9f,.2f,.7f); s.run(1.f);
+      gEnv.hour=22.5f; s.run(.3f); portrait(s,"p_night",.5f,2.4f,.95f,.2f,.7f); gEnv.hour=13;
+      player.thrown({2.f,2.5f,1.f},{0,0,0},-1); s.run(1.2f); portrait(s,"p_fall",.9f,2.4f,.3f,.9f,.75f);
+    }},
     {"stuff", [](Stage &s) {  // wood, metal, bark, cloth, roofs
       spot(s,"wood",{-17,0,12},13,{-20,1.6f,10},{-17,.4f,15},.8f);
       spot(s,"bark",{303,0,-220},13,{303.5f,1.6f,-222.8f},{305.6f,.9f,-221.2f},.8f);

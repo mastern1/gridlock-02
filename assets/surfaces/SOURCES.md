@@ -22,5 +22,9 @@ no permission or credit needed. We name the makers anyway, with thanks. `art/sur
 | `14_denim_fabric` | [denim_fabric](https://polyhaven.com/a/denim_fabric) | Poly Haven | jeans |
 | `15_jogging_melange` | [jogging_melange](https://polyhaven.com/a/jogging_melange) | Poly Haven | other clothes, awnings |
 | `16_bitumen` | [bitumen](https://polyhaven.com/a/bitumen) | Poly Haven | flat roofs |
+| `17_hero_head` | skin `young_caucasian_male2`, eyebrow `eyebrow001` | [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | head of the main character |
+| `20_hero_things` | the same skin, eyes `brown_eye` | MakeHuman system assets | his hands and eyes; shoes and beanie are painted by `art/hero_paint.py` |
+| `18_hero_jeans`, `19_hero_shirt` | `denim_fabric`, `jogging_melange` (above) | Poly Haven | his clothes, painted by `art/hero_paint.py` |
 
 Licence pages: https://polyhaven.com/license and https://docs.ambientcg.com/license/ (read 2026-12-27).
+MakeHuman: https://static.makehumancommunity.org/about/license.html ("All core assets are shared under Creative Commons, CC0"). The body itself is in `assets/models/hero.man`.

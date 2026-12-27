@@ -75,9 +75,14 @@ rule "rendering must behave as on macOS" no longer holds for what this phase rep
 2. Asset trial: export it to a file, a small loader in the game, use it for `VK_CAB`; lighter versions for far cars; look at speed. Done.
 3. The user played it: cars are good enough, what looks poor are the surfaces and the main character. Done.
 4. Surfaces like real ones: asphalt, pavement, marble and stone, brick. Planned as one street first; the shaders are shared, so it came to the whole
-   city at once. The user likes it. Still to do the same way: wood, metal, clothes, some roofs.
+   city at once. The user likes it. Wood, metal, clothes and roofs
+   followed the same way. Done.
 5. The main character, made in Blender. After the surfaces, because they fill the screen all the time and a new character has to move with the
-   skeleton and all poses of the game, which is the bigger job.
+   skeleton and all poses of the game, which is the bigger job. In the game since 2026-12-27.
+- **The hero's body comes from MakeHuman** (CC0, used through its Blender add-on MPFB) and is bent into the measures of the game's skeleton, so all poses, the
+  falling body and the replays work unchanged. Same clothes as before, so that he stays the same person. An ordinary slim skater, not an athlete (user).
+- **The program moves him on the processor**, about 21,000 corners a picture: he goes into the same mesh as everybody else, no new kind of drawing needed.
+- **Feet stand on what is drawn:** paving and paint lie up to 7 cm above the ground of the physics. The physics stays; only the pictures are lifted (`World::drawn`).
 The user does not want us to worry much about the laptop getting warm; a good-looking game comes first. It must stay smooth, though.
 
 - **Target 25,000-35,000 triangles near** was a guess: the game's cab has about 23,000 with its wheels, the new one 45,000.

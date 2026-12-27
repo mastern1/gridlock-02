@@ -75,14 +75,14 @@ for name in names:
                 for i in range(16):
                     for y0 in (30, 538):
                         if (i+r_) % 2 == 0: g.rectangle((8+i*c, y0+r_*32, 8+(i+1)*c, y0+r_*32+31), fill=(18, 18, 20, 255))
-            ft = ImageFont.truetype([ROOT+"/assets/fonts/"+q for q in sorted(os.listdir(ROOT+"/assets/fonts")) if "anton" in q.lower() or "impact" in q.lower() or "bebas" in q.lower()][0], 372); bx = g.textbbox((0, 0), "NYC", font=ft); g.text((520-(bx[0]+bx[2])/2, 319-(bx[1]+bx[3])/2), "NYC", font=ft, fill=(176, 30, 20, 255), stroke_width=9, stroke_fill=(18, 18, 20, 255))
-            im = np.asarray(im, np.float32)/255; pu = np.stack([(.135-x)/.27, (z-1.115)/.166], -1); inside = (pu > 0).all(-1) & (pu < 1).all(-1) & (y > .02) & (np.abs(x) < .15); q = sample(np.dstack([lin(im[..., :3]), im[..., 3]]), np.clip(pu, 0, 1)); worn = sm(.30, .42, noise(1.6, 5)*.5+noise(7, 6)*.5); a = q[..., 3]*inside*(.62+.38*worn); col = col*(1-a[..., None])+q[..., :3]*.9*a[..., None]; ro = np.where(a > .4, .6, ro)
+            ft = ImageFont.truetype([ROOT+"/assets/fonts/"+q for q in sorted(os.listdir(ROOT+"/assets/fonts")) if "anton" in q.lower() or "impact" in q.lower() or "bebas" in q.lower()][0], 350); bx = g.textbbox((0, 0), "NYC", font=ft); g.text((520-(bx[0]+bx[2])/2, 319-(bx[1]+bx[3])/2), "NYC", font=ft, fill=(176, 30, 20, 255), stroke_width=9, stroke_fill=(18, 18, 20, 255))
+            im = np.asarray(im, np.float32)/255; pu = np.stack([(.140-rest[..., 0])/.28, (rest[..., 2]-1.125)/.172], -1); inside = (pu > 0).all(-1) & (pu < 1).all(-1) & (rest[..., 1] > .02); q = sample(np.dstack([lin(im[..., :3]), im[..., 3]]), np.clip(pu, 0, 1)); worn = sm(.30, .42, noise(1.6, 5)*.5+noise(7, 6)*.5); a = q[..., 3]*inside*(.72+.28*worn); col = col*(1-a[..., None])+q[..., :3]*.9*a[..., None]; ro = np.where(a > .4, .6, ro)
             ring = sm(1.418, 1.424, z)*sm(.125, .115, np.hypot(x, y-.01)); rib = np.sin(np.arctan2(x, y)*95); col *= (1-ring*.16*(rib > 0))[..., None]; s = s+slope(rib*ring, .12)
         else:
             col = hexc(0x8d887c)*ph; w = np.minimum(np.linalg.norm(pos-J["ha_l"], axis=-1), np.linalg.norm(pos-J["ha_r"], axis=-1)); cuff = sm(.050, .046, w); rib = np.sin(uvm[..., 0]*2*np.pi/.0050); col *= (1-.13*cuff*(rib > 0))[..., None]; s = s+slope(rib*cuff, .14); col *= (1-.25*np.exp(-((w-.049)/.0025)**2))[..., None]
         rz = rest[..., 2]; n1 = noise(9, 21)
         q = rest; lie = folds(31, q[..., 2]/.16+q[..., 0]*2, (np.arctan2(q[..., 0], -q[..., 1])*.16)/.034+q[..., 2]*4, .55*sm(1.30, 1.05, q[..., 2])+.25)+folds(32, (np.abs(q[..., 0])+q[..., 2])/.13, (q[..., 2]-np.abs(q[..., 0])*1.0)/.030, .6*np.exp(-((q[..., 2]-1.24)/.09)**2)*sm(.04, .15, np.abs(q[..., 0]))) if name == "tee" else folds(33, (np.abs(q[..., 0])-q[..., 2])*0+np.arctan2(q[..., 1], np.abs(q[..., 0])-.4)*1.2, (np.abs(q[..., 0])*.56-q[..., 2]*.83)/.022, .8+0*x)
-        lie = nd.gaussian_filter(lie, .8); s = s+slope(lie, 1.1); col *= np.clip(1+.16*lie, .7, 1.15)[..., None]
+        lie = nd.gaussian_filter(lie, .8); s = s+slope(lie, 1.1); col *= np.clip(1+.09*lie, .8, 1.1)[..., None]
         if name == "tee": arm = np.abs(rest[..., 0]) > .235; hz = np.where(arm, d*1., rz-.826); seam = np.where(~arm & (rz < 1.30), np.abs(rest[..., 1]-.012), 1)
         else: hz = np.ones((N, N)); seam = np.ones((N, N))
         dash = np.sin((np.abs(rest[..., 0])+np.abs(rest[..., 1]))*2*np.pi/.0045) > -.2; col *= (1-.35*lines(hz, 0, .0018)-.30*dash*np.maximum(lines(hz, .019, .0011), lines(hz, .0225, .0011))-.10*lines(hz, .020, .005)-.35*lines(seam, 0, .0020))[..., None]; s = s+slope(nd.gaussian_filter(-lines(seam, 0, .0025)-.5*lines(hz, .0207, .003), .6), .25)
@@ -108,8 +108,8 @@ for name in names:
     else:
         n1, n2 = noise(1.3, 13), noise(10, 14); ax = -(y-J["an_l"][1]); az = z-J["an_l"][2]; ro[:] = .85
         if name[:-1] == "upper":
-            col = hexc(0x2c2c32)*(.75+.5*n1)[..., None]; toe = sm(.128, .131, ax); heel = sm(-.030, -.033, ax); q = ax-az*.9; strip = ((q > .050) & (q < .078) | (q > .092) & (q < .108)) & (az < -.004) & (ax < .125); col = np.where(strip[..., None], hexc(0x8f8b80)*(.8+.4*n1)[..., None], col); col = col*(1-.25*heel)[..., None]
-            stv = lambda v: np.maximum(lines(v, .0022, .0008), lines(v, .0048, .0008)); th = np.maximum(np.maximum(stv(np.abs(ax-.129)), stv(np.abs(ax+.031))), np.maximum(stv(np.abs(q-.050)), stv(np.abs(q-.108)))*(az < -.004)*(ax < .125))*(np.sin((x+az)*2*np.pi/.0035) > -.3); col = col*(1-th[..., None]*.8)+hexc(0x9a968c)*th[..., None]*.8; s = s+slope(n1, .10)-slope(lines(np.abs(ax-.129), 0, .001), .3); scuff = sm(.60, .8, n2)*sm(.10, .16, ax)*n1; col = col*(1-scuff[..., None])+hexc(0x6a665e)*scuff[..., None]
+            col = hexc(0x2c2c32)*(.75+.5*n1)[..., None]; toe = sm(.128, .131, ax); heel = sm(-.030, -.033, ax); q = ax-az*.9; strip = (q > .046) & (q < .100) & (az < -.004) & (ax < .125); col = np.where(strip[..., None], hexc(0x56565e)*(.8+.4*n1)[..., None], col); col = col*(1-.25*heel)[..., None]
+            stv = lambda v: np.maximum(lines(v, .0022, .0008), lines(v, .0048, .0008)); th = np.maximum(np.maximum(stv(np.abs(ax-.129)), stv(np.abs(ax+.031))), np.maximum(stv(np.abs(q-.046)), stv(np.abs(q-.100)))*(az < -.004)*(ax < .125))*(np.sin((x+az)*2*np.pi/.0035) > -.3); col = col*(1-th[..., None]*.8)+hexc(0x9a968c)*th[..., None]*.8; s = s+slope(n1, .10)-slope(lines(np.abs(ax-.129), 0, .001), .3); scuff = sm(.60, .8, n2)*sm(.10, .16, ax)*n1; col = col*(1-scuff[..., None])+hexc(0x6a665e)*scuff[..., None]
         elif name[:-1] == "sole":
             col = hexc(0xcfcabd)*(.86+.14*n1)[..., None]; band = lines(az, -.0605, .0022); col = col*(1-band[..., None])+hexc(0x26262b)*band[..., None]; bot = sm(-.0785, -.081, az); col = col*(1-bot[..., None])+hexc(0x7d6242)*bot[..., None]; dirt = np.clip(sm(-.055, -.080, az)*.55+n2*.45-.15, 0, 1); col *= (1-.45*dirt)[..., None]*np.array([1, .95, .84])**dirt[..., None]; ro[:] = .7
         elif name[:-1] == "tongue": col = hexc(0x3a3a40)*(.8+.4*n1)[..., None]
@@ -130,6 +130,9 @@ def level(i):
         try: a = get(n, str(i))
         except KeyError: continue
         if "tri" not in a: continue
+        if n == "jeans":                                       # what the tee hides lies closer to the body, the top is left out
+            z = a["co"][:, 2]; a["co"] = a["co"]-a["no"]*(.016*sm(.80, .86, z))[:, None]; k = ~(z[a["tri"]] > .93).all(1); a["tri"], a["UV"] = a["tri"][k], a["UV"][k]
+        if n == "tee": a["co"] = a["co"]+a["no"]*(.008*sm(.95, .88, a["co"][:, 2]))[:, None]
         t = a["tri"]; co = a["co"]+a.get("relax", 0); fist = a["co"]+a.get("curl", 0); W = a["W"]
         def normals(c):
             f = np.cross(c[t[:, 1]]-c[t[:, 0]], c[t[:, 2]]-c[t[:, 0]]); o = np.zeros_like(c); [np.add.at(o, t[:, k], f) for k in range(3)]; return unit(o)

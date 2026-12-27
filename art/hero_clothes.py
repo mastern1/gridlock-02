@@ -77,7 +77,7 @@ def jeans(b, solid):
     f, _ = b.part("helper-tights"); W = b.W; arm = W[:, [i for i, n in enumerate(b.names) if n.split("_")[0] in ("upperarm", "lowerarm", "hand", "clavicle")]].sum(1); co = b.co
     top, low = 1.015, .115; f = [q for q in f if all(low < co[v][2] < top and arm[v] < .3 for v in q)]; ix, p, f = compact(co, f)
     s = np.sign(p[:, 0]); z = p[:, 2]; ax = legx(z); ax[:, 0] *= s; r = p[:, :2]-ax; n = np.linalg.norm(r, axis=1); leg = sm(.86, .74, z)
-    want = curve([(.05, .094), (.2, .086), (.45, .080), (.62, .087), (.80, .100)], z); new = r/np.maximum(n, 1e-6)[:, None]*np.maximum(n+.012, want)[:, None]; q = p.copy(); q[:, :2] = ax+new
+    want = curve([(.05, .097), (.12, .096), (.22, .084), (.45, .075), (.62, .080), (.80, .092)], z); new = r/np.maximum(n, 1e-6)[:, None]*np.maximum(n+.012, want)[:, None]; q = p.copy(); q[:, :2] = ax+new
     mid = np.abs(q[:, 0]) < .006; q[mid & (z < .80), 0] = (s*.006)[mid & (z < .80)]; bad = np.sign(q[:, 0]) != s; q[bad, 0] = s[bad]*.006
     o0 = mesh("n", p, f); nn = np.zeros(len(p)*3); o0.data.vertices.foreach_get("normal", nn); nn = nn.reshape(-1, 3); bpy.data.objects.remove(o0); p = q*leg[:, None]+(p+nn*.013)*(1-leg)[:, None]
     # the legs reach down over the shoes: two more rows
@@ -122,17 +122,17 @@ def tee(b, solid):
     neckv = sorted({v for e, n in rim.items() if n == 1 for v in e if p[v][2] > 1.38 and abs(p[v][0]) < .20})
     c = p[neckv].mean(0)
     for v in neckv: a = math.atan2(p[v][0]-c[0], -(p[v][1]-c[1])); p[v] = [c[0]+math.sin(a)*.079, c[1]+.004-math.cos(a)*.077, 1.452-.030*math.cos(a)-.006*abs(math.sin(a))]; nn[v] = 0
-    up = sm(1.40, 1.36, p[:, 2]); loose = .004+.020*up*(1-arm)+.022*sm(.30, .8, t)*arm; p = p+nn*loose[:, None]
+    up = sm(1.40, 1.36, p[:, 2]); loose = .004+.013*up*(1-arm)+.017*sm(.30, .8, t)*arm; p = p+nn*loose[:, None]
     bm = bmesh.new(); vs = [bm.verts.new(c) for c in p]; [bm.faces.new([vs[i] for i in q]) for q in f]; bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0005); neck = [e for e in bm.edges if len(e.link_faces) == 1 and min(v.co.z for v in e.verts) > 1.38 and max(abs(v.co.x) for v in e.verts) < .20]; print("neckline", len(neck), "edges")
     for k in (1, 2):
         g = bmesh.ops.extrude_edge_only(bm, edges=neck)["geom"]; neck = [e for e in g if isinstance(e, bmesh.types.BMEdge)]
         for v in {v for e in neck for v in e.verts}: v.co += Vector((-v.co.x*.05, -(v.co.y-c[1])*.05, .010))
     ring = [e for e in bm.edges if len(e.link_faces) == 1 and max(v.co.z for v in e.verts) < 1.12 and max(abs(v.co.x) for v in e.verts) < .20]
     base = {v for e in ring for v in e.verts}; cy = sum(v.co.y for v in base)/len(base)
-    for v in base: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.178, cy+d.y*.142, 1.035))
+    for v in base: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.160, cy+d.y*.122, 1.035))
     for z1, w in ((.990, .985), (.945, 1.0), (.905, 1.025), (.865, 1.04), (.826, 1.05)):
         g = bmesh.ops.extrude_edge_only(bm, edges=ring)["geom"]; ring = [e for e in g if isinstance(e, bmesh.types.BMEdge)]
-        for v in {v for e in ring for v in e.verts}: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.185*w, cy+d.y*.150*w, z1))
+        for v in {v for e in ring for v in e.verts}: d = Vector((v.co.x/.185, (v.co.y-cy)/.150)).normalized(); v.co = Vector((d.x*.170*w, cy+d.y*.133*w, z1))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); m = bpy.data.meshes.new("tee"); bm.to_mesh(m); bm.free(); o = bpy.data.objects.new("tee", m); bpy.context.scene.collection.objects.link(o); m.polygons.foreach_set("use_smooth", [True]*len(m.polygons))
     if sum(p.normal.x*p.center.x for p in m.polygons if p.center.z < 1.2) < 0: m.flip_normals()
     dress(o, 2); c = coords(o); s = c[:, 0] > 0; a = np.where(s, armt(c, "l")[0], armt(c, "r")[0]); cen = np.array([p.center for p in o.data.polygons]); nor = np.array([p.normal for p in o.data.polygons]); ta = np.where(cen[:, 0] > 0, armt(cen, "l")[0], armt(cen, "r")[0]); isarm = (ta > .24) & (np.abs(cen[:, 0]) > .20)
@@ -166,7 +166,7 @@ def shoe():
         t = v; a = u*2*np.pi; c = np.array([.052-.040*t, 0, -.004+.066*t]); w, th = .029*(1-.12*t)*(1 if t < .92 else .8), .010*(1 if t < .92 else .6); return B(c[0]+np.sin(a)*th*.8, np.cos(a)*w, c[2]+np.sin(a)*th*.55)
     out.append(grid(tongue, 24, 14, "tongue"))
     def collar(u, v):
-        a = u*2*np.pi; k = v*2*np.pi; cx = -.022+.052*np.cos(a); r = .0085; z = .026-.004*np.cos(a); return B(cx+np.cos(a)*np.cos(k)*r, np.sin(a)*(.030+np.cos(k)*r), z+np.sin(k)*r*1.2)
+        a = u*2*np.pi; k = v*2*np.pi; cx = -.020+.044*np.cos(a); r = .0075; z = .026-.004*np.cos(a); return B(cx+np.cos(a)*np.cos(k)*r, np.sin(a)*(.027+np.cos(k)*r), z+np.sin(k)*r*1.2)
     out.append(grid(collar, 32, 9, "collar"))
     lv, lf, luv = [], [], []
     for i in range(6):                                       # laces, wide and flat, crossing over the tongue

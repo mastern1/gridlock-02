@@ -98,3 +98,15 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 - Cause: `bodyTop()` is a rough formula along the length, up to 11 cm off, and the feet were not fitted to the ground on a car at all.
 - Fix: `CarArt::survey` measures every model from above at the start, `CarArt::top` + `latticeAt` (dents) give the height in `carsGround`; `player_draw`
   asks for each foot. Collisions, camera and people lying on cars still use `bodyTop()`.
+
+## Feet and doormats look sunk into the ground (2026-12-27)
+- Cause 1: flat things are drawn above the ground that `W.ground()` knows (paving 6-12 mm, plazas 20, mats 30). `BUILD/look sunk` lists them all. Fix: `World::drawn`.
+- Cause 2: at the end of every step the stiff shoe turned around the ball of the foot and pushed its tip 6 cm into the street. Fix: the toes bend.
+- Cause 3: the black mats were a rectangle without thickness.
+
+## Long beams coming out of people after moving `hips()` behind `leg()` (2026-12-27)
+- Cause: the methods of `Figure` share the counter `n`; `hips()` relied on being first. It sets `n = 0` itself now.
+
+## The hero looks like a bodybuilder (2026-12-27)
+- MakeHuman's `proportions` and `muscle` change the chest by 1-2 cm only (measured one by one). The width came from the game's shoulder joints (37 cm apart, high),
+  which pull the muscles of the neck up, and from a tee blown up around them. Fix: `SHOULDER_IN/DOWN` in `hero_body.cpp` together with `J["sh_"]` in `hero_body.py`.
