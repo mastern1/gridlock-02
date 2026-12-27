@@ -27,7 +27,7 @@ struct Renderer {
   std::vector<Fade> fades;  // fades: pairs of meshes changing places in the main view. The first covers k of each pixel's samples, the other the rest
   std::vector<Light> lights;
   int statVer = 0;
-  GLuint noise = 0, wear = 0, wave = 0, atlas = 0, font = 0, words = 0, emptyVao = 0, ubo = 0, ivb = 0, defTex = 0, leaf = 0, lDat = 0, lIdx = 0, smTex = 0,
+  GLuint noise = 0, wear = 0, wave = 0, atlas = 0, font = 0, words = 0, emptyVao = 0, ubo = 0, ivb = 0, defTex = 0, leaf = 0, surf = 0, surfN = 0, lDat = 0, lIdx = 0, smTex = 0,
          smFb[CASC] = {}, keepTex = 0, keepFb[2] = {}, roofTex = 0, roofFb = 0;
   int W = 0, H = 0;
   GLuint msFb = 0, msCol = 0, msDep = 0;
@@ -71,6 +71,7 @@ struct Renderer {
   void makeWear();                                    // tiling road wear, 12 m across.  R: cracks  G: tar sealant  B: alligator cracking  A: drips
   void makeWaves();   // tiling wind waves. RG: slope  B: slope squared, so that mip levels know how rough the water inside a pixel is  A: height
   void makeLeaves();  // R: light and shade on each leaf  G: its hue  B: how near the front it lies  A: cover. See LEAF_GLSL for the layers
+  void makeSurfaces();
   // Height of the mirror plane: the street, the raised park or the fountain pool, whichever water is closest in view.
   float mirrorPlane(vec3 eye, vec3 fwd) const;
   // Screen rectangle, in mirror-texture pixels, that covers the skate block's visible puddles. Returns false when there are none within sight.

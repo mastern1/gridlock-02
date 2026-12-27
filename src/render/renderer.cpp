@@ -50,6 +50,7 @@ void Renderer::init(const std::function<void(float)> &show) {
   makeWear();
   makeWaves();
   makeLeaves();
+  makeSurfaces();
   glGenBuffers(1, &ubo);
   glGenBuffers(1, &ivb);
   auto depthArray = [&](GLuint &t, GLuint *fb, int n, bool cmp) {

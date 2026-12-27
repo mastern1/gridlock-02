@@ -49,6 +49,14 @@ add_custom_command(
   DEPENDS ${MODELS} ${CMAKE_SOURCE_DIR}/cmake/models.cmake
   COMMENT "Packing the models"
   VERBATIM)
+file(GLOB SURFACES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/surfaces/*.jpg)
+add_custom_command(
+  OUTPUT ${CMAKE_BINARY_DIR}/surfaces.cpp
+  COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_BINARY_DIR}/surfaces.cpp -DDIR=${CMAKE_SOURCE_DIR}/assets/surfaces
+          -P ${CMAKE_SOURCE_DIR}/cmake/surfaces.cmake
+  DEPENDS ${SURFACES} ${CMAKE_SOURCE_DIR}/cmake/surfaces.cmake
+  COMMENT "Listing the surfaces"
+  VERBATIM)
 add_library(common INTERFACE)
 target_include_directories(common INTERFACE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(common INTERFACE SDL3::SDL3 OpenGL::OpenGL PkgConfig::CAIRO PkgConfig::FREETYPE Threads::Threads)
@@ -63,7 +71,8 @@ endif()
 # Everything but the window. A new file in src/ is found by itself.
 file(GLOB_RECURSE MODULES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
 list(REMOVE_ITEM MODULES ${CMAKE_SOURCE_DIR}/src/main.cpp ${CMAKE_SOURCE_DIR}/src/platform/window.cpp)
-add_library(game OBJECT ${MODULES} ${CMAKE_BINARY_DIR}/fonts.cpp ${CMAKE_BINARY_DIR}/models.cpp)
+add_library(game OBJECT ${MODULES} ${CMAKE_BINARY_DIR}/fonts.cpp ${CMAKE_BINARY_DIR}/models.cpp ${CMAKE_BINARY_DIR}/surfaces.cpp)
+set_source_files_properties(${CMAKE_BINARY_DIR}/surfaces.cpp PROPERTIES OBJECT_DEPENDS "${SURFACES}")
 target_link_libraries(game PRIVATE common)
 
 add_executable(gridlock src/main.cpp src/platform/window.cpp $<TARGET_OBJECTS:game>)

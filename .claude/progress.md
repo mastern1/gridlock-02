@@ -2,7 +2,7 @@
 
 **Branches:** `claude/relaxed-pascal-dbarek` = phase 1 (one file, kept as it is). `claude/phase-2-modules` = phase 1 + 2.
 `claude/realistic-models` = that + phase 3.
-**Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi is in the game; surfaces come next.
+**Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi and photographed surfaces are in the game; the main character comes next.
 
 - Checked on this branch: `scenes.sh` + `same.sh` the same as before the reorganization (14 files, 35 world states, sound,
   4,985 built parts); AddressSanitizer + UBSan clean; clang 18 and 23, gcc 13 and 16 compile; same speed as phase 1; the
@@ -27,4 +27,8 @@
 - The user played it (2026-12-27): cars are nice as they are, also the generated ones. Reported and fixed: feet sinking into cars, the car hopping at
   high speed (error.md). The laptop's screen runs at 144 Hz with a variable rate; the game shows 72 pictures a second on it.
 - The user's reference photos lie untracked in the project folder: other people's pictures, never commit them.
-- **Next step:** phase 3, step 4: real surfaces, starting with one street (asphalt, pavement, brick, marble).
+- Real surfaces (phase 3, step 4), 2026-12-27: ten CC0 photos on streets, sidewalks, pavers, brick, stone, marble and granite in the whole city. Costs about
+  1.1 ms a picture on the NVIDIA card (11.2 instead of 10.2 at 1080p); compiles and runs on the Intel chip too (25 ms there). `scenes.sh` exit 0.
+  Before and after: `art/surfaces-*.jpg`. Still plain: metal, wood, roofs of modelled houses, people's clothes, grass.
+- Seen, not touched: thin dotted black lines around windows and awnings in test pictures, also before phase 3.
+- **Next step:** the user judges the surfaces; then the main character in Blender.

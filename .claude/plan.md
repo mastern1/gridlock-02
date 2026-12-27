@@ -74,7 +74,8 @@ rule "rendering must behave as on macOS" no longer holds for what this phase rep
 1. Taxi model: `art/taxi.py` builds it in Blender (a script, so it can be changed and rebuilt). Done.
 2. Asset trial: export it to a file, a small loader in the game, use it for `VK_CAB`; lighter versions for far cars; look at speed. Done.
 3. The user played it: cars are good enough, what looks poor are the surfaces and the main character. Done.
-4. Surfaces like real ones: asphalt, pavement, marble and stone, brick. One street first, the user judges it, then the whole city.
+4. Surfaces like real ones: asphalt, pavement, marble and stone, brick. Planned as one street first; the shaders are shared, so it came to the whole
+   city at once. Waiting for the user's verdict.
 5. The main character, made in Blender. After the surfaces, because they fill the screen all the time and a new character has to move with the
    skeleton and all poses of the game, which is the bigger job.
 The user does not want us to worry much about the laptop getting warm; a good-looking game comes first. It must stay smooth, though.
@@ -85,3 +86,7 @@ The user does not want us to worry much about the laptop getting warm; a good-lo
   axles, collisions and driving stay as they are.
 - **A small format of our own** (`.car`) instead of glTF: no library needed, and it is built into the program like the typefaces.
 - **Lettering is that of 2002** ("N.Y.C. TAXI", fare panel, GRID 02 everywhere); the round "T" on the user's photos came later. No Ford badge.
+- **Photos, CC0 only** (the user's rule, the repository is public): Poly Haven and ambientCG. Everything in 6 MB, 1024 x 1024 for each.
+- **Only the pattern comes from the photo, the colour from the game** (`_c` is relative to the material's average): thousands of buildings keep their own
+  colours. For bricks the joints are kept apart, or grey mortar would take on the colour of the brick.
+- **`stb_image.h`** reads the JPEGs (one public domain file) instead of a new library to install.

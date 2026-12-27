@@ -89,6 +89,8 @@ written in several .cpp files; `grep -n 'Garage::draw' -r src` finds a part fast
 `art/` - models made in Blender 5.3 by scripts (`taxi.py`), with a photo studio (`studio.py`, `pictures.py`).
 `art/export.py` (command in its first lines) writes `assets/models/*.car`, which the build packs into the program and `vehicles/car_file` reads:
 after a change in `taxi.py` export, then build. So far only the yellow cab is made this way.
+`art/surfaces.py FOLDER` makes `assets/surfaces/*.jpg` from the CC0 originals named in `SOURCES.md` there; `render/surfaces.cpp` loads them, the shaders
+use them through `ph()`, `phn()`, `phGround()` (`shaders.cpp`). The game's own colour tints them. The repository is public: only CC0 material goes in.
 
 Shared objects are `inline` variables in headers (`W` world, `cars`, `life`, `traffic`, `police`, `hero`, `sk8`,
 `player`, `missions`, `places`, `snd`, `R` renderer, `gMap`, `gEnv` time and weather, `gDash` messages, `gEvents` what

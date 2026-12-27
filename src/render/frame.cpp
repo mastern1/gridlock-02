@@ -228,6 +228,8 @@ void Renderer::upload() {
   tex(TU_WEAR, GL_TEXTURE_2D, wear);
   tex(TU_WAVE, GL_TEXTURE_2D, wave);
   tex(TU_LEAF, GL_TEXTURE_2D_ARRAY, leaf);
+  tex(TU_SURF, GL_TEXTURE_2D_ARRAY, surf);
+  tex(TU_SURFN, GL_TEXTURE_2D_ARRAY, surfN);
   tex(TU_WORDS, GL_TEXTURE_2D, words);
   tex(TU_LDAT, GL_TEXTURE_2D, lDat);
   tex(TU_LIDX, GL_TEXTURE_2D, lIdx);
