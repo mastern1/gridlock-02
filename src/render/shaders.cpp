@@ -149,14 +149,17 @@ float above(float e,float x,float f){ return clamp((x-e)/max(f,1e-4)+.5,0.,1.); 
 float inside(vec2 q,vec2 lo,vec2 hi,vec2 f){ vec2 k=clamp((min(q+f*.5,hi)-max(q-f*.5,lo))/f,0.,1.); return k.x*k.y; }      // share of the pixel that a rectangle covers
 float bar(float x,float c,float w,float f){ return clamp((min(x+f*.5,c+w)-max(x-f*.5,c-w))/f,0.,1.); }
 vec3 desat(vec3 c,float s){ return mix(vec3(lum(c)),c,s); }
-#if defined(P_GROUND)||defined(P_WALL)
-// Photographed surfaces. l: 0 asphalt, 1 old cracked asphalt, 2 concrete, 3 brick, 4 old brick, 5 mixed brick, 6 light marble, 7 dark marble, 8 granite, 9 limestone.
+#if defined(P_GROUND)||defined(P_WALL)||defined(P_BASE)
+// Photographed surfaces. l: 0 asphalt, 1 old cracked asphalt, 2 concrete, 3 brick, 4 old brick, 5 mixed brick, 6 light marble, 7 dark marble, 8 granite, 9 limestone,
+// 10 planks, 11 plywood, 12 bark, 13 painted metal, 14 denim, 15 jersey, 16 roofing felt.
 uniform sampler2DArray uSurf,uSurfN;
 vec3 ph(vec2 p,float l){ return texture(uSurf,vec3(p.x,-p.y,l)).rgb*2.5; }      // colour against the average of the material
 vec3 phn(vec2 p,float l){ vec3 n=texture(uSurfN,vec3(p.x,-p.y,l)).rgb; return vec3(n.xy*2.-1.,n.z); }      // slope to the right and up; roughness, or mortar
 // Ground: two views of the same photo, turned and shifted, change places in patches, so that nobody sees it repeat.
 void phGround(vec2 p,float l,float size,out vec3 c,out vec3 n){ const mat2 M=mat2(.8,.6,-.6,.8); float k=smoothstep(.42,.58,nsl(p*.061+l*.3,2.)); vec2 a=p/size,b=M*p/size*.93+.37; c=mix(ph(a,l),ph(b,l),k);
   if(hi){ vec3 na=phn(a,l),nb=phn(b,l); nb.xy=nb.xy*M; n=mix(na,nb,k); } else n=vec3(0.,0.,.8); }
+// A slope measured along the picture, laid onto a surface that is curved any way.
+vec3 onto(vec3 N,vec2 uv,vec2 s){ vec3 a=cross(dFdy(vP),N),b=cross(N,dFdx(vP)); vec2 x=dFdx(uv),y=dFdy(uv); vec3 T=a*x.x+b*y.x,B=a*x.y+b*y.y; float m=max(dot(T,T),dot(B,B)); return m>0.?normalize(N+(T*s.x+B*s.y)*inversesqrt(m)):N; }
 #endif
 vec3 ambient(vec3 n,float y){                      // sky above, glow from the sun side, light bounced off sunny walls. Down in a street less sky shows, and more of what arrives has been thrown from wall to wall, which makes it warmer
   vec3 sf=normalize(vec3(uSky.x,0.,uSky.z)+1e-5); vec3 a=mix(uPal[9].rgb,uPal[8].rgb,n.y*.5+.5)+uPal[10].rgb*max(dot(n,sf),0.)+uPal[11].rgb*max(-dot(n,sf),0.); float open_=smoothstep(-.5,24.,y+n.y*4.);
@@ -461,13 +464,13 @@ void main(){
 
 #ifdef P_BASE
   if(id==7){                                // metal; param = bare metal amount
-    metal=par; float s=ns(uv*vec2(.7,3.)); rough=clamp(rough*(.75+.5*s),.05,1.); alb*=.82+.3*s; float rust=smoothstep(.60,.86,ns(uv*vec2(.37,.21)+vP.zx*.043)*.65+ns(uv*vec2(1.9,.55))*.45)*(1.-par); alb=mix(desat(alb,.82)*mix(.92,1.,par),vec3(.16,.075,.035),rust*.40); clear=(1.-par)*.35*(1.-rust);
+    metal=par; float s=ns(uv*vec2(.7,3.)); vec3 pc=ph(uv/1.1,13.),pn=phn(uv/1.1,13.); rough=clamp(rough*(.75+.5*s)*mix(.80+1.1*(pn.z-.30),1.,par*.5),.05,1.); alb*=(.82+.3*s)*mix(vec3(1.),pc,.9-.5*par); if(hi) N=onto(N,uv,pn.xy*.6); float rust=smoothstep(.60,.86,ns(uv*vec2(.37,.21)+vP.zx*.043)*.65+ns(uv*vec2(1.9,.55))*.45)*(1.-par); alb=mix(desat(alb,.82)*mix(.92,1.,par),vec3(.16,.075,.035),rust*.40); clear=(1.-par)*.35*(1.-rust);
   } else if(id==8||id==9){                         // planks / skate-lite plywood
-    if(id==8&&par>.5){ float br=ns(uv*vec2(1.7,.30)); alb*=.45+1.0*br; rough=.95; if(hi) N=bump(N,br*close,.010); }      // bark: furrows running up the trunk
-    else { float w=id==8?.14:1.22; float k=floor(uv.y/w); float f=fract(uv.y/w); vec2 q=vec2(uv.x*.35+h11(k)*7.,uv.y*(id==8?3.5:1.2)); float gr=ns(q)*.7+ns(q*vec2(3.,4.))*.3;
-    alb=desat(alb,.86)*(.62+.55*gr)*(id==8?.82+.3*h11(k+2.):1.); float j=pline(uv.y/w,.004/w,f2.y/w); alb*=1.-.65*j; rough=id==8?.75:.55; if(hi) N=bump(N,gr*close-j,.0016);
-    if(id==9){ float sc=smoothstep(.56,.72,texture(uNoise,uv*vec2(.12,1.9)).r); alb=mix(alb,alb*.58,sc*.5); alb*=1.-.35*smoothstep(.55,.8,ns(uv*.17+.2)); } }
-  } else if(id==11){ float w=ns(uv*2.3); alb=desat(alb,.94)*(.88+.10*w+.08*ns(uv*7.1)); wrap=.30; rough=.95; spec=.03;           // cloth
+    vec3 pc,pn; if(id==8&&par>.5){ vec2 q=uv/vec2(1.,1.3); pc=ph(q,12.); pn=phn(q,12.); alb*=.90*pc; rough=.95; if(hi) N=onto(N,uv,pn.xy*1.3); }      // bark
+    else if(id==8){ pc=ph(uv/1.8,10.); pn=phn(uv/1.8,10.); alb=desat(alb,.86)*.88*mix(vec3(1.),pc,.9); rough=clamp(pn.z,.45,.95); if(hi) N=onto(N,uv,pn.xy*1.1); }
+    else { float w=1.22,gr=ns(uv*vec2(.35,1.2))*.7+.15; pc=ph(uv/.9,11.); pn=phn(uv/.9,11.); alb=desat(alb,.86)*(.66+.45*gr)*pc; float j=pline(uv.y/w,.004/w,f2.y/w); alb*=1.-.65*j; rough=.55; if(hi) N=bump(N,-j,.0016);
+    float sc=smoothstep(.56,.72,texture(uNoise,uv*vec2(.12,1.9)).r); alb=mix(alb,alb*.58,sc*.5); alb*=1.-.35*smoothstep(.55,.8,ns(uv*.17+.2)); }
+  } else if(id==11){ float w=ns(uv*2.3); bool jean=par>.5; float sz=jean?.62:.30; vec3 pc=ph(uv/sz,jean?14.:15.); alb=desat(alb,.94)*(.86+.10*w+.08*ns(uv*7.1))*mix(vec3(1.),pc,jean?.85:.75); wrap=.30; rough=.95; spec=.03; if(hi) N=onto(N,uv,phn(uv/sz,jean?14.:15.).xy*(jean?1.2:.8));           // cloth; param: denim
   } else if(id==16){ emi=alb*(em+1.5*uGain);             // neon, lamps
   } else if(id==17){                               // car paint under clear coat. Some colours carry flakes, all carry dust near the sills and streaks where the rain ran down
     vec3 b=vB; float sat_=max(alb.r,max(alb.g,alb.b)),fl=(vId>>24&1)!=0?step(sat_,.62):0.; clear=1.; rough=max(rough,.42); alb=desat(alb,.94)*(.80+.08*ns(vP.xz*.5));
@@ -479,7 +482,7 @@ void main(){
       vec4 e4=smoothstep(vec4(.80),vec4(.985),abs(f))*vec4(k.x+k.z*.5,k.x+k.z*.5,k.x*.6,k.y); float crack=max(max(e4.x,e4.y),max(e4.z,e4.w)); crack=smoothstep(.16,.46,crack*(.35+1.3*m)*smoothstep(.42,.60,n+dm*.12));
       vec3 mark=mix(vec3(.115,.11,.105),vec3(.05,.047,.044),smoothstep(.03,.30,lum(alb))); alb=mix(alb*mix(1.,.80,smoothstep(.05,.7,dm)),mark,rub*.62); alb=mix(alb,vec3(.20,.195,.19),crack*.75); metal=max(metal,crack*.55); clear*=1.-.80*max(rub,crack); rough=mix(rough,mix(.66,.42,crack),max(rub,crack)); }
   } else if(id==18){ wrap=.25; rough=.6; alb=desat(alb,1.12)*.86;            // skin
-  } else if(id==20){ float g=texture(uNoise,uv*.9).b,l=ns(uv*.07); alb*=(.6+.6*l)*(.8+.4*g); rough=.95;
+  } else if(id==20){ float l=ns(uv*.07); vec3 pc=ph(uv/9.,16.)*mix(vec3(1.),ph(uv/3.1,0.),.6),pn=phn(uv/9.,16.); alb*=(.6+.6*l)*pc; rough=.95; if(hi) N=onto(N,uv,pn.xy);      // felt laid in strips, with grit on it
   } else if(id==21){ float f=fract(uv.y/.09),k=smoothstep(.045,.012,f2.y); f=sqrt(max(4.*f*(1.-f),0.)); alb*=mix(.92,.52+.48*f,k); if(hi) N=bump(N,f*k,.004); metal=.35; rough=.5;
   } else if(id==23){ rough=.9; alb*=.8+.4*texture(uNoise,uv*2.).b;
   } else if(id==24){ float g=texture(uNoise,uv*9.).b; alb*=.6+.9*g; rough=.95; }

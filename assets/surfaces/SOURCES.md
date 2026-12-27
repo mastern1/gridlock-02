@@ -15,5 +15,12 @@ no permission or credit needed. We name the makers anyway, with thanks. `art/sur
 | `07_marble016` | [Marble016](https://ambientcg.com/view?id=Marble016) | ambientCG | dark marble |
 | `08_granite002a` | [Granite002A](https://ambientcg.com/view?id=Granite002A) | ambientCG | granite plinths, steps, fountains |
 | `09_concrete048` | [Concrete048](https://ambientcg.com/view?id=Concrete048) | ambientCG | limestone fronts and trim |
+| `10_weathered_brown_planks` | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Poly Haven | planks, benches, piers, scaffolds |
+| `11_plywood` | [plywood](https://polyhaven.com/a/plywood) | Poly Haven | ramps and other plywood |
+| `12_bark_willow` | [bark_willow](https://polyhaven.com/a/bark_willow) | Poly Haven | tree trunks |
+| `13_green_metal_rust` | [green_metal_rust](https://polyhaven.com/a/green_metal_rust) | Poly Haven | painted metal: lamp posts, railings, fire escapes |
+| `14_denim_fabric` | [denim_fabric](https://polyhaven.com/a/denim_fabric) | Poly Haven | jeans |
+| `15_jogging_melange` | [jogging_melange](https://polyhaven.com/a/jogging_melange) | Poly Haven | other clothes, awnings |
+| `16_bitumen` | [bitumen](https://polyhaven.com/a/bitumen) | Poly Haven | flat roofs |
 
 Licence pages: https://polyhaven.com/license and https://docs.ambientcg.com/license/ (read 2026-12-27).

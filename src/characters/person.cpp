@@ -523,6 +523,7 @@ struct Skin {  // lofted cloth and limbs, plus trim laid on the last tube
   MB *mb = nullptr;
   int n = 0, sg = 0, lap = 0;
   vec3 P[34 * 33], N[34 * 33], la[2], ld[2];
+  uint8_t weave = 0;  // 255 denim
   float lr = 0, ll = 0;  // the first lap rows of a tube are kept off the thighs: start, direction, radius and length of each
   static const vec2 *circle(int seg, bool box) {
     static vec2 T[2][33][33];
@@ -535,7 +536,7 @@ struct Skin {  // lofted cloth and limbs, plus trim laid on the last tube
     return t;
   }
   uint32_t put(vec3 p, vec3 nn, vec2 uv, vec3 c, Mat mt) {
-    mb->out->v.push_back({p, nn, uv, {MB::b8(c.x), MB::b8(c.y), MB::b8(c.z), 255}, {mt, mt == M_SKIN ? (uint8_t)140 : (uint8_t)235, 0, 0}});
+    mb->out->v.push_back({p, nn, uv, {MB::b8(c.x), MB::b8(c.y), MB::b8(c.z), 255}, {mt, mt == M_SKIN ? (uint8_t)140 : (uint8_t)235, 0, mt == M_CLOTH ? weave : (uint8_t)0}});
     return (uint32_t)mb->out->v.size() - 1;
   }
   void tube(const Sec *s, int n_, int seg, int c0 = 1, int c1 = 1) {  // caps: 0 open, 1 flat, 2 hollow and dark like a sleeve end
@@ -561,15 +562,19 @@ struct Skin {  // lofted cloth and limbs, plus trim laid on the last tube
       }
     }
     uint32_t base = (uint32_t)mb->out->v.size();
-    for (int j = 0; j < n; j++)
+    const float round = PI * (len(s[n / 2].a) + len(s[n / 2].b));  // the cloth is measured in metres, so that its weave has its true size
+    float down = 0;
+    for (int j = 0; j < n; j++) {
+      if (j) down += len(s[j].c - s[j - 1].c);
       for (int i = 0; i <= seg; i++) {
         int jp = std::min(j + 1, n - 1), jm = std::max(j - 1, 0);
         vec3 q = P[j * w + i], nn = cross(P[j * w + (i + 1) % seg] - P[j * w + (i + seg - 1) % seg], P[jp * w + i] - P[jm * w + i]), rad = q - s[j].c;
         if (dot(nn, nn) < 1e-16f) nn = rad;
         if (dot(nn, rad) < 0) nn = -nn;
         N[j * w + i] = nn = norm(nn);
-        put(q, nn, {.9f * i / seg, .35f * j}, s[j].col, s[j].mat);
+        put(q, nn, {round * i / seg, -down}, s[j].col, s[j].mat);
       }
+    }
     for (int j = 0; j + 1 < n; j++)
       for (int i = 0; i < seg; i++) {
         uint32_t k = base + j * w + i;
@@ -885,6 +890,7 @@ struct Figure {
 
   // ---- hips, legs and shoes
   void hips() {
+    n = 0;
     vec3 pc = tt == 3 ? T : L.pants;
     {  // what a long coat hides has the coat's colour, so nothing dark shows through it in mid stride
       const float V[] = {-.182f, -.165f, -.135f, -.09f, -.03f, .04f, .10f};
@@ -1482,8 +1488,11 @@ void drawPerson(MB &m, const Skel &s, const Look &L, int lod) {
     f.small();
     return;
   }
-  f.hips();
+  sk.weave = L.pants.z > L.pants.x * 1.3f ? 255 : 0;  // blue trousers are jeans
+  if (!(L.skirt || L.topT == 3)) f.hips();
   for (int q = 0; q < 2; q++) f.leg(q);
+  sk.weave = 0;
+  if (L.skirt || L.topT == 3) f.hips();
   if (L.skirt) f.skirt();
   f.top();
   f.topTrim();

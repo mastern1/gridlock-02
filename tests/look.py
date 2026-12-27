@@ -96,6 +96,19 @@ SCENES = r"""
         auto c=std::chrono::steady_clock::now(); double x=std::chrono::duration<double,std::milli>(c-b).count(); all+=std::chrono::duration<double,std::milli>(b-a).count(); sum+=x; worst=std::max(worst,x); n+=o.tri.size()*12; }
       const size_t k=(W.tile.size()+6)/7; printf("TILES %zu: building %.1f ms each, overlay %.1f ms, at worst %.1f; %zu KB each\n", k, all/k, sum/k, worst, n/k/1024);
     }},
+    {"stuff", [](Stage &s) {  // wood, metal, bark, cloth, roofs
+      spot(s,"wood",{-17,0,12},13,{-20,1.6f,10},{-17,.4f,15},.8f);
+      spot(s,"bark",{303,0,-220},13,{303.5f,1.6f,-222.8f},{305.6f,.9f,-221.2f},.8f);
+      spot(s,"park",{300,0,-560},14,{300,1.7f,-560},{310,1,-566});
+      spot(s,"crowd",{480,0,-6},13,{478,1.6f,-7},{486,1.1f,-9},.6f);
+      spot(s,"crowd2",{120,0,-8},15,{118,1.6f,-8.6f},{128,1,-9},.5f);
+      spot(s,"roof",{300,0,-226},14,{300,46,-226},{340,20,-200});
+      spot(s,"escape",{880,0,40},16,{872,1.7f,38},{880,7,46});
+      spot(s,"tree",{104,0,9.5f},13,{102,1.5f,9.4f},{100.4f,1.f,6.5f},.8f);
+      spot(s,"bench",{620,0,-560},13,{620,1.7f,-560},{626,.5f,-566});
+      spot(s,"pier",{-520,0,300},15,{-520,1.7f,300},{-540,.5f,310});
+      spot(s,"scaf",{-33,0,-1},13,{-31,1.6f,-8},{-24,1.6f,-12});
+    }},
     {"doors", [](Stage &s) {
       spot(s,"d1",{303,0,-220},13,{304,1.7f,-223.5f},{307,.1f,-215});
       spot(s,"d2",{330,0,-220},13,{331,1.7f,-223.5f},{334,.1f,-215});

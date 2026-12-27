@@ -9,7 +9,8 @@ from PIL import Image, ImageFilter
 SRC = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../assets/surfaces")
 # name, how much uneven light to take out, how much of the photo's own colour differences to keep, for bricks: pixels wider than a joint
 LIST = [("asphalt_04", .75, .6, 0), ("asphalt_02", .7, .5, 0), ("Concrete047A", .75, .12, 0), ("red_brick", .5, .9, 30), ("brick_wall_006", .5, .9, 15), ("brick_wall_09", .6, .9, 12),
-        ("Marble012", .3, .8, 0), ("Marble016", .3, .8, 0), ("Granite002A", .5, .8, 0), ("Concrete048", .6, .7, 0)]
+        ("Marble012", .3, .8, 0), ("Marble016", .3, .8, 0), ("Granite002A", .5, .8, 0), ("Concrete048", .6, .7, 0),
+        ("weathered_brown_planks", .5, .7, 0), ("plywood", .6, .8, 0), ("bark_willow", .5, .8, 0), ("green_metal_rust", .4, .35, 0), ("denim_fabric", .5, .4, 0), ("jogging_melange", .6, .2, 0), ("bitumen", .4, .6, 0)]
 def find(n, kinds):
     for k in kinds:
         f = glob.glob("%s/**/%s_%s.jpg" % (SRC, n, k), recursive=True)
