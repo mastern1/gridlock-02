@@ -269,9 +269,11 @@ Skel Player::doorway(const Vehicle &c) const {
 void Player::hold(BodyIn &b) const {
   float w = 1 - stow;
   vec3 F = yawDir(hero.yaw), rt = cross(F, vec3{0, 1, 0}), sh = shoulderAt(b, 0);
-  reachTo(b, 0, sh - vec3{0, .50f, 0} - rt * .055f + F * .03f, -F - rt * .3f, w, rt * .085f);
+  // the board is between arm and body: the hand goes out far enough for it, the fingers close under its edge
+  reachTo(b, 0, sh - vec3{0, .485f, 0} - rt * .085f + F * .035f, -F - rt * .5f, w, rt * .098f);
 }
 
+static const float DECK_LOW = .014f;
 bool Player::carried(vec3 &p, quat &q) const {
   if (hero.riding())
     put = true;
@@ -280,8 +282,10 @@ bool Player::carried(vec3 &p, quat &q) const {
   if (!board || put || hero.mode == PM_BOARD || (hero.mode == PM_ENTER && (stage == S_IN || (stage == S_OUT && stT < .35f)))) return false;
   const vec3 *j = sk.j;
   vec3 up = norm(j[J_CHEST] - j[J_PELVIS]), rt = norm(j[J_SHR] - j[J_SHL]), f = norm(cross(up, rt));
-  vec3 a = norm(f + up * .12f), lie = cross(norm(j[J_ELL] - j[J_HAL]), a), n = norm(projPlane((dot(lie, rt) < 0 ? lie : -lie) - rt * .30f - up * .03f, a)),
-       p0 = j[J_HAL] + vec3{0, .105f, 0} + n * .058f + f * .02f - n * DECK_Y;  // flat against the outside of the forearm
+  // Under the arm: grip tape against his side, the forearm between the two trucks, the lower edge in the fingers, the upper one leaning in towards the ribs.
+  vec3 a = -norm(f + up * .10f), n = norm(projPlane(rt - up * .10f, a)), w_ = cross(a, n);  // tail ahead: the picture is the right way up
+  if (dot(w_, up) < 0) w_ = -w_;
+  vec3 p0 = j[J_HAL] + f * .02f + w_ * .012f + n * (.046f + DECK_LOW - DECK_Y);  // DECK_LOW: thickness, so that its underside touches the forearm
   quat q0 = qbasis(a, n);
   a = norm(up + rt * .35f);
   n = norm(projPlane(-f, a));

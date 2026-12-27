@@ -14,7 +14,7 @@ def joints():
         m = V(s, 1, 1); J["hip_"+q] = V(.095, 0, .925)*m; J["an_"+q] = V(.128, .004, .082)*m
         d = J["an_"+q]-J["hip_"+q]; L = np.linalg.norm(d); u = d/L; a = (.43**2-.42**2+L*L)/(2*L); h = math.sqrt(max(0, .43**2-a*a)); p = V(0, -1, 0); p = p-u*(p@u); p /= np.linalg.norm(p)
         J["kn_"+q] = J["hip_"+q]+u*a+p*h; J["toe_"+q] = J["an_"+q]+V(.012, -.1495, 0)*m
-        J["sh_"+q] = V(.151, 0, 1.384)*m;                     # 34 mm further in and 16 mm lower than the game has it (SHOULDER_IN, _DOWN in hero_body.cpp): narrow, sloping shoulders
+        J["sh_"+q] = V(.151, -.026, 1.384)*m;                 # 34 mm further in, 26 mm further ahead and 16 mm lower than the game has it (SHOULDER_IN, _AHEAD, _DOWN in hero_body.cpp): narrow, sloping shoulders
         J["el_"+q] = J["sh_"+q]+.28*arm*m; f = arm+V(0, -.20, 0); f /= np.linalg.norm(f); J["ha_"+q] = J["el_"+q]+.27*f*m
 joints()
 

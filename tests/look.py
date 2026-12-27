@@ -3,7 +3,7 @@
 #   python3 tests/look.py build-test && build-test/look --out DIR --size 1280x720 look feet
 # (BUILD: a folder made with -DGRIDLOCK_TESTS=ON.) Scenes: cab, night2, wreck (the taxi from all sides), speed (ms per picture), sway (does the car hop
 # against the camera), feet (standing on cars), soles, steps (walking close up), sunk (list of what is drawn above the ground), doors, stuff (wood, cloth, roofs),
-# hero, hero2, chest (the main character in all poses), fight (two colours in one plane), front, kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
+# hero, hero2, chest, carry (the main character in all poses), fight (two colours in one plane), front, kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
 import os, subprocess, sys
 HELPERS = r"""
 #include <map>
@@ -142,6 +142,10 @@ SCENES = r"""
       s.play({303,0,-220},0,13); for (auto &q:life.npc) q.on=false; s.run(1.f); portrait(s,"c_front",.0f,1.9f,1.15f,.0f,.6f); portrait(s,"c_side",1.57f,1.9f,1.15f,.0f,.6f); portrait(s,"c_half",.8f,1.9f,1.15f,.0f,.6f);
       s.hold(K_UP,true); s.run(1.3f); portrait(s,"c_run",1.57f,2.2f,1.05f,.0f,.6f); s.hold(K_UP,false);
       s.board({-33,0,-1},0,13); s.hold(K_UP,true); s.run(1.6f); s.hold(K_UP,false); portrait(s,"c_skate",.9f,2.4f,1.f,.1f,.65f);
+    }},
+    {"carry", [](Stage &s) {  // the board under his arm
+      s.play({303,0,-220},0,13); for (auto &q:life.npc) q.on=false; s.run(1.f); portrait(s,"b_front",.0f,2.f,1.0f,.0f,.7f); portrait(s,"b_left",-1.2f,2.f,1.0f,.1f,.7f); portrait(s,"b_side",1.57f,2.f,1.0f,.0f,.7f); portrait(s,"b_back",3.0f,2.f,1.0f,.1f,.7f); portrait(s,"b_hand",-.7f,.9f,.95f,.1f,.6f);
+      s.hold(K_UP,true); s.run(1.2f); for (int i=0;i<3;i++) { s.run(.13f); portrait(s,(std::string("b_run")+char('0'+i)).c_str(),i==1?.0f:-1.0f,2.2f,1.f,.0f,.7f); } s.hold(K_UP,false);
     }},
     {"front", [](Stage &s) {  // the foot and the head of shop fronts beside their doors, old block and city
       const vec3 P[]={{104,0,9.5f},{-26,0,-9},{118,0,9.5f},{560,0,-155},{140,0,9.5f},{-12,0,-9}};

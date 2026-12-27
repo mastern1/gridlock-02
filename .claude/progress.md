@@ -34,12 +34,15 @@
 - Feet and doormats (2026-12-27): paving, paint and mats are drawn 3-70 mm above the ground of the physics; `Overlay` / `World::drawn` lifts player, passers-by and
   board onto them. The shoe bends at the ball (`bendL/R` in `BodyIn`, carried in `J_SOL/R`). Doormats are real mats now (`Kit::doormat`).
 - Main character from Blender (2026-12-27): 35,400 triangles near, 7,400 far. The user played him: clothes and feet are excellent, the chest was too big, twice. Now
-  slim: sliders lowered (`BUILD` in `hero_body.py`), `flat()` takes depth out of the chest (tee 26.5 -> 20.7 cm), shoulders 34 mm further in than the poses have them,
-  thinner sleeves. Known: in a fall some skin shows through the collar; laces are mostly hidden by the jeans.
+  slim: sliders lowered (`BUILD` in `hero_body.py`), `flat()` takes depth out of the chest (tee 26.5 -> 20.7 cm), shoulders 34 mm further in and 26 mm
+  further ahead than the poses have them (they looked pulled back), thinner sleeves. Known: laces are mostly hidden by the jeans.
+- The board is carried under the arm (2026-12-27): between forearm and side, fingers under its edge (`Player::carried`, `Player::hold`); it used to stick to the outside of
+  the forearm. Pictures: `BUILD/look carry`.
 - Shop fronts (2026-12-27): panel, stone and header lay in the same plane at every doorway and showed through each other. Now they lap by `LAP`, and a pillar reaches a
   door next to it. `BUILD/look fight` finds such places in the whole city (63,500 -> 20,000 pieces; what is left is mostly brownstone steps in two like shades and floors
   inside shops). Checked: `scenes.sh` exit 0, ASan + UBSan clean, 12.1 ms a picture at 1080p.
-- **Next step, asked about by the user, not started, wait for a yes:** real recorded sounds instead of computed ones; engine start, engines and talking people sound to the
+- The user is away for the evening of 2026-12-27 and wants to go on afterwards; everything is pushed and installed.
+- **Next step, asked about twice by the user, not started, wait for a yes:** real recorded sounds instead of computed ones; engine start, engines and talking people sound to the
   user like an old Nintendo game. The game has no sound files today (`audio/synth`, `noises`). CC0 only: freesound.org has a licence for every single clip, so check each
   page; found so far on opengameart.org: "Car engine start 01" (looneybits) and "racing car engine sound loops", both listed as CC0. Several loops of one engine at
   different speeds are rare. A mix is likely: recordings for start, doors, crashes, voices, streets; the engine loops blended by speed.

@@ -22,7 +22,7 @@ static_assert(sizeof(Corner) == 32, "must match the file");
 enum { R_PELVIS, R_CHEST, R_NECK, R_HEAD, R_SHL, R_ELL, R_HAL, R_SHR, R_ELR, R_HAR, R_HIPL, R_KNL, R_ANL, R_HIPR, R_KNR, R_ANR, R_TOEL, R_TOER, R_PMR_L, R_PMR_R, R_N };
 enum { B_PELVIS, B_SPINE, B_CHEST, B_NECK, B_HEAD, B_LEFT, B_CLAV = 0, B_UA, B_UB, B_FA, B_FB, B_HAND, B_TA, B_TB, B_SA, B_SB, B_FOOT, B_TOE, B_SIDE, B_N = B_LEFT + 2 * B_SIDE };
 
-const float SHOULDER_IN = .034f, SHOULDER_DOWN = .016f;  // his shoulders are narrower than those of the poses; elbows and hands stay where the pose has them
+const float SHOULDER_IN = .034f, SHOULDER_DOWN = .016f, SHOULDER_AHEAD = .026f;  // his shoulders are narrower than those of the poses; elbows and hands stay where the pose has them
 struct Bone {
   vec3 x, y, z, p;
   float len = 1;  // y runs along the bone, len is how long it is
@@ -88,7 +88,7 @@ void pose(const Skel &s, const Bone *rest, Bone *o) {
       b[A + 2] = axes(k, f, b[A + 1].z, len(c - k));
     };
     vec3 sh = j[q ? J_SHR : J_SHL];
-    if (rest) sh += sr * (q ? -SHOULDER_IN : SHOULDER_IN) - o[B_CHEST].y * SHOULDER_DOWN;
+    if (rest) sh += sr * (q ? -SHOULDER_IN : SHOULDER_IN) - o[B_CHEST].y * SHOULDER_DOWN + o[B_CHEST].x * SHOULDER_AHEAD;
     const vec3 el = j[q ? J_ELR : J_ELL], ha = j[q ? J_HAR : J_HAL];
     b[B_CLAV] = o[B_CHEST];
     b[B_CLAV].p = sh;

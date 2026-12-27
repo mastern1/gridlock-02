@@ -132,6 +132,7 @@ def level(i):
         if "tri" not in a: continue
         if n == "jeans":                                       # what the tee hides lies closer to the body, the top is left out
             z = a["co"][:, 2]; a["co"] = a["co"]-a["no"]*(.016*sm(.80, .86, z))[:, None]; k = ~(z[a["tri"]] > .93).all(1); a["tri"], a["UV"] = a["tri"][k], a["UV"][k]
+        if n == "head": a["co"] = a["co"]-a["no"]*(.014*sm(1.440, 1.405, a["co"][:, 2]))[:, None]      # neck and shoulders stay inside the collar when he moves
         if n == "tee": a["co"] = a["co"]+a["no"]*(.008*sm(.95, .88, a["co"][:, 2]))[:, None]
         t = a["tri"]; co = a["co"]+a.get("relax", 0); fist = a["co"]+a.get("curl", 0); W = a["W"]
         def normals(c):
