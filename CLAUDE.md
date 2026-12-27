@@ -55,6 +55,7 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 - **After a change that is meant to change the game:** run `tests/scenes.sh` once, it must end with exit code 0, and look
   at the pictures. The hashes will differ (they cover player, board, vehicles and passers-by).
 - Pictures from any place: `python3 tests/look.py BUILD && BUILD/look --out DIR look feet cab hero hero2 fight` (scenes are listed in its first lines).
+- The same on one sheet, after building: `tests/shoot.sh BUILD OUT.png 900x900 4 "chest carry" c_front c_side b_left` (picture names are in the scenes).
 - Memory checks: a folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`), run with
   `ASAN_OPTIONS=detect_leaks=0` (the graphics driver never frees 2,792 bytes).
 - `clang-format -i` on changed files (`.clang-format`).
@@ -90,7 +91,7 @@ written in several .cpp files; `grep -n 'Garage::draw' -r src` finds a part fast
 `art/` - models made in Blender 5.3 by scripts (`taxi.py`), with a photo studio (`studio.py`, `pictures.py`).
 `art/export.py` (command in its first lines) writes `assets/models/*.car`, which the build packs into the program and `vehicles/car_file` reads:
 after a change in `taxi.py` export, then build. So far only the yellow cab is made this way.
-The main character: `art/hero.py` (Blender with MPFB: `hero_body.py` the body, `hero_clothes.py` cloth simulation, shoes, beanie) -> a `.npz` -> `art/hero_paint.py` ->
+The main character: `art/hero.sh` does it all: `art/hero.py` (Blender with MPFB: `hero_body.py` the body, `hero_clothes.py` cloth simulation, shoes, beanie) -> a `.npz` -> `art/hero_paint.py` ->
 `assets/models/hero.man` + `assets/surfaces/17..20`; `characters/hero_body` moves it by the 23 joints of `Skel`, `drawPerson` calls it for `Look::hero`. Commands in the first lines of both.
 `art/surfaces.py FOLDER` makes `assets/surfaces/*.jpg` from the CC0 originals named in `SOURCES.md` there; `render/surfaces.cpp` loads them, the shaders
 use them through `ph()`, `phn()`, `phGround()` (`shaders.cpp`). The game's own colour tints them. The repository is public: only CC0 material goes in.

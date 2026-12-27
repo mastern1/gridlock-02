@@ -1,4 +1,4 @@
-# Builds the main character in Blender and writes what art/hero_paint.py turns into assets/models/hero.man and assets/surfaces/17-20.
+# Run by art/hero.sh. Builds the main character in Blender and writes what art/hero_paint.py turns into assets/models/hero.man and assets/surfaces/17-20.
 #   Blender 5.3 with the add-on MPFB 2.0.18 (extensions.blender.org). DATA: folder with the pack "makehuman system assets" (CC0), only eyes, eyebrows, skins
 #   flatpak run org.blender.Blender --background --python "$PWD/art/hero.py" -- DATA OUT.npz [picture folder]
 # hero_body.py: the body in the game's measures. hero_clothes.py: jeans, tee, sleeves (cloth simulation), shoes, beanie.

@@ -42,17 +42,24 @@
   door next to it. `BUILD/look fight` finds such places in the whole city (63,500 -> 20,000 pieces; what is left is mostly brownstone steps in two like shades and floors
   inside shops). Checked: `scenes.sh` exit 0, ASan + UBSan clean, 12.1 ms a picture at 1080p.
 - The user is away for the evening of 2026-12-27 and wants to go on afterwards; everything is pushed and installed.
-- **Next step 1, asked for by the user (2026-12-27), not started: a hint of a chest.** Take the chest of today as zero and let it stand out about 1.5 cm more in front: the small
-  chest of a slim person, visible but nowhere near the first versions. The shirt is not oversize: it stays narrower at the waist than at the chest. Where: `flat()` in
-  `art/hero_body.py`, the front limits `wf`: about .117 instead of .102 at height 1.28 m, fading out to the present values at 1.05 m and 1.42 m; waist, back and shoulders
-  stay. Then `hero.sh`, `paint.sh`, look at `BUILD/look chest carry hero2` (side view first), measure the tee (front at 1.28 m is 11.2 cm from the spine before the change).
-- **Next step 2, agreed by the user (2026-12-27), not started:** begin with engine start, doors, crashes and talking people, the running engines after that:
-  real recorded sounds instead of computed ones; engine start, engines and talking people sound to the
-  user like an old Nintendo game. The game has no sound files today (`audio/synth`, `noises`). CC0 only: freesound.org has a licence for every single clip, so check each
-  page; found so far on opengameart.org: "Car engine start 01" (looneybits) and "racing car engine sound loops", both listed as CC0. Several loops of one engine at
-  different speeds are rare. A mix is likely: recordings for start, doors, crashes, voices, streets; the engine loops blended by speed.
-  Other ideas: passers-by in the quality of the hero, grass.
-- To rebuild the hero: MPFB and the asset pack are in `~/.cache/gridlock-art/hero` (`hero.sh`, `paint.sh`; Blender runs there with its own settings folder, the user's
-  Blender is untouched; `hero.blend` there can be opened to look at him). If the folder is gone: extensions.blender.org (MPFB 2.0.18) and files1.makehumancommunity.org.
+- **Next steps, all asked for by the user on 2026-12-27, none started. In this order:**
+  1. **A hint of a chest.** Take the chest of today as zero, let it stand out about 1.5 cm more in front: the small chest of a slim person, nowhere near the first versions.
+     `flat()` in `art/hero_body.py`, front limits `wf`: about .117 instead of .102 at 1.28 m, fading to the present values at 1.05 and 1.42 m; waist, back, shoulders stay.
+  2. **The tee really oversize:** longer at the bottom, wider too (today it is narrower at the waist than at the chest). `tee()` in `art/hero_clothes.py`: the rows below the
+     waist (last one at z = .826) and their widths, `loose`; the hem line is also in `art/hero_paint.py` (`rz-.826`), as is the part of the jeans that hides under it.
+     The user finds the shirt itself fine.
+  3. **The collar is what is wrong with the shirt** (the user). Seen in our pictures: a wide, uneven neckline that stands off at the nape. `tee()`: `neckv` (place of the
+     neckline), the two rows extruded from `neck`, the pins in `drop`; ribs in `hero_paint.py` (`ring`). Look at it close, from front, side and behind, also in a fall.
+  4. **Movements more like a real person.** Falling is very good already, the user only wants it finer. `characters/poses.cpp` (`moveBody` walk and run, `walkSkel` passers-by,
+     clips `CL_*`), `player/player_draw.cpp` (`standing`), `characters/ragdoll`. This changes the look only: speeds, reach and timing of driving, skating and fights stay.
+     Ask or show a comparison before going far: the user has not said which movement bothers most.
+  5. **Real recorded sounds** (agreed): begin with engine start, doors, crashes and talking people, the running engines after that. The user: today's sound like an old Nintendo
+     game. The game has no sound files (`audio/synth`, `noises`). CC0 only; freesound.org has a licence for every single clip, so read each page. Found on opengameart.org,
+     both listed as CC0: "Car engine start 01" (looneybits, node/93658) and "racing car engine sound loops". One engine recorded at several speeds is rare.
+  Other ideas, not asked for: passers-by in the quality of the hero, grass.
+- **To rebuild the hero:** `art/hero.sh` (one minute, fetches what is missing; tried from an empty folder), `art/hero.sh paint` for colours only. Jeans and tee do not come out the same in
+  every run (everything else does), so look at the pictures each time; the version the user likes is the one in git. Pictures: `tests/shoot.sh` (example in its first lines), scenes `chest carry hero hero2`.
+- Kept outside git, only on the laptop: `~/.cache/gridlock-art/hero` (MPFB, MakeHuman parts, `hero.blend` to look at him, `hero.npz`), `~/.cache/gridlock-art/surfaces` (the original photos
+  for `art/surfaces.py`; all can be fetched again, see SOURCES.md). Test builds: any folder, e.g. `cmake -B build-test -G Ninja -DGRIDLOCK_TESTS=ON`.
 - Tools: `tests/look.py` builds a test program with a free camera (standing on cars, any street corner, speed, the taxi from all sides).
   Blender is reached live through the MCP server `blender` (Flatpak Blender must be open), or headless as in `art/export.py`.
