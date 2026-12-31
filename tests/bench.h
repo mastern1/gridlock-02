@@ -60,6 +60,9 @@ static void picture(Stage &s, const View &v, float dt, std::vector<Part> &P, GLu
   static Mesh m;
   m.clear();
   MB b(&m);
+  b.card = &R.bodies;
+  R.bodies.begin();
+  R.behold(v);
   const Snap &n = game.shown;
   Kit::westLive(b, v.eye);
   player.draw(b, n, v);
@@ -120,7 +123,7 @@ static void place(Stage &s, const char *name, int pictures) {
   printf("BENCH %-12s card %5.2f (95%% %5.2f, worst %5.2f)  cpu %5.2f (95%% %5.2f, worst %5.2f) =", name, card.mean(), card.at(.95f), card.at(1), cpu.mean(), cpu.at(.95f),
          cpu.at(1));
   for (auto &p : P) printf(" %s %.2f", p.name, p.mean());
-  printf("  | moving %.0fk corners %.0fk triangles, %d people, %d cars, memory %.0f MB, card free %.0f MB\n", corners / pictures / 1000, tris / pictures / 1000, people, veh,
+  printf("  | moving %.0fk corners %.0fk triangles, %d of %d people behind walls, %d people, %d cars, memory %.0f MB, card free %.0f MB\n", corners / pictures / 1000, tris / pictures / 1000, R.bodies.hidden, R.bodies.shown, people, veh,
          resident(), cardFree());
   fflush(stdout);
 }

@@ -146,7 +146,8 @@ float Overlay::top(float x, float z, float y) const {
 
 float World::drawn(float x, float z, float y) const {
   float best = y;
-  for (auto &t : tile)
+  const int a = std::max(0, std::min(AX - 1, (int)floorf((x + 2060) / AC))), b = std::max(0, std::min(AZ - 1, (int)floorf((z + 1480) / AC)));
+  for (const Tile *t : about[(size_t)(b * AX + a)])
     if (t->state == Tile::LIVE && x >= t->x0 && x <= t->x1 && z >= t->z0 && z <= t->z1) best = std::max(best, t->overlay.top(x, z, y));
   return best;
 }
@@ -294,6 +295,13 @@ void World::listTiles() {
   for (int j = 0; j < 20; j++)
     for (int i = 0; i < 4; i++) addTile(TK_JERSEY, i, j, -1960 + 175.f * i, -1960 + 175.f * (i + 1), -1500 + 135.f * j, -1500 + 135.f * (j + 1));
   addTile(TK_WATER, 0, 0, MAP_X0 - 1500, MAP_X1 + 1500, MAP_Z0 - 1500, MAP_Z1 + 1500);
+  about.assign((size_t)(AX * AZ), {});
+  for (auto &t : tile)
+    for (int b = 0; b < AZ; b++)
+      for (int a = 0; a < AX; a++) {
+        const float x = -2060 + AC * a, z = -1480 + AC * b;  // the outermost squares go on for ever, as places outside the map are looked up there
+        if ((a == 0 || t->x1 >= x) && (a == AX - 1 || t->x0 <= x + AC) && (b == 0 || t->z1 >= z) && (b == AZ - 1 || t->z0 <= z + AC)) about[(size_t)(b * AX + a)].push_back(t.get());
+      }
 }
 
 void World::buildNear(const Tile &t, Kit &k) {

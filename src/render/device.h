@@ -40,9 +40,11 @@ void noTexture(int unit);
 // ---- buffers and what is in them ---------------------------------------------
 struct Buffer {
   uint32_t id = 0;
+  size_t room = 0;
 };
 void writeBuffer(Buffer &b, const void *p, size_t bytes, bool often);  // makes it when it is new. New contents: whatever was drawn before keeps the old ones
 void freeBuffer(Buffer &b);
+void reserve(Buffer &b, size_t bytes);  // room for what a compute shader writes; what was in it is gone when it has to grow
 void uniforms(const Buffer &b);  // the block "Frame" of the shaders
 enum Kind : uint8_t { F32, U8, S10 };  // floats; bytes as 0 .. 1; four numbers -1 .. 1 in 10, 10, 10 and 2 bits
 struct Attr {
@@ -73,6 +75,12 @@ struct Prog {
 };
 // The parts are put one behind the other. unit: which sampler reads which texture place. Ends the program with a message if the driver refuses.
 Prog makeProg(const char *name, const std::vector<const char *> &vs, const std::vector<const char *> &fs, const std::vector<std::pair<const char *, int>> &unit);
+
+// Work without drawing: a compute shader run in so many groups, on the buffers given to storage().
+Prog makeCompute(const char *name, const std::vector<const char *> &cs);
+void storage(int place, const Buffer &b);
+void compute(int groups);
+void computed();  // what follows sees all that was written, as corners and triangles
 
 // ---- where to draw ---------------------------------------------------------------
 struct Surface {

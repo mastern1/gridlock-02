@@ -71,7 +71,7 @@ float Front::sharpOf(int i) {
 }
 
 void Front::point(float x, float y) {
-  vec2 q{x * ink.H * ink.pw / std::max(1, ink.ph), y * ink.H};
+  vec2 q{x * ink.W, y * ink.H};
   if (len(q - mouse) > .3f) {
     mouse = q;
     moved = true;

@@ -32,6 +32,7 @@ void drawFar(MB &b, const Skel &s, const Look &L) {
               {j[J_PELVIS] + up * .13f, f * (.115f * w), hr * (.165f * w), c, M_CLOTH},
               {j[J_CHEST] + up * .02f, f * (.125f * w), sr * (.20f * w), c, M_CLOTH},
               {j[J_NECK] - up * .01f, f * .055f, sr * .075f, c * .9f, M_CLOTH}};
+  b.st = S(c, M_CLOTH, .9f);  // or he would shine like whatever was drawn last
   b.loft(r, 4, 5);
   for (int q = 0; q < 2; q++) {
     int h = q ? J_HIPR : J_HIPL, a = q ? J_SHR : J_SHL;
@@ -256,6 +257,7 @@ static void dog(MB &b, const NpcS &n, bool fine) {
   float bob = .008f * sinf(ph * 2), nod = .02f * sinf(ph);
   Ring body[] = {G(-.33f, .46f + bob, .03f, .04f, dk),  G(-.29f, .455f + bob, .085f, .075f, c), G(-.10f, .45f + bob, .09f, .085f, c),
                  G(.12f, .445f - bob, .115f, .095f, c), G(.26f, .475f - bob, .095f, .080f, c),  G(.36f, .56f - bob + nod * .4f, .070f, .055f, c)};
+  b.st = S(c, M_CLOTH, .9f);
   b.loft(body, 6, seg);
   float hy = .64f - bob + nod;
   Ring head[] = {G(.34f, hy, .05f, .05f, c), G(.40f, hy + .01f, .072f, .064f, c), G(.47f, hy, .062f, .055f, c),
@@ -494,6 +496,7 @@ void pigeon(MB &b, const BirdS &q, int i, bool fine) {
                  G(-.01f, .004f, .058f, .058f, c),
                  G(.045f, .014f, .054f, .050f, c),
                  G(.075f, .026f, .036f, .036f, c)};
+  b.st = S(c, M_CLOTH, .9f);
   b.loft(body, 6, fine ? 9 : 5);
   vec3 hd = vec3{.092f + walk + pk * .030f, .096f - pk * .040f, 0};
   Ring neck[] = {{{.040f, .024f, 0}, {.024f, .036f, 0}, {0, 0, .044f}, c, M_CLOTH, .6f},

@@ -107,6 +107,7 @@ void Game::warm(const dev::Surface &out, float scale, const std::function<void(f
     R.thin = 0;
     R.light(v.at, {1, 1, 1}, 30);
     R.parts.assign(3, PartV());
+    R.bodies.begin();
     R.dyn.upload(m, true);
     R.render(v, v.at, out);
   }
@@ -432,6 +433,9 @@ void Game::draw(const View &v, float dt, const dev::Surface &out, float scale) {
   static Mesh m;
   m.clear();
   MB b(&m);
+  b.card = &R.bodies;
+  R.bodies.begin();
+  R.behold(v);
   const Snap &s = shown;
   Kit::westLive(b, v.eye);
   player.draw(b, s, v);

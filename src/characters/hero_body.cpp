@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "render/bodies.h"
 #include "vehicles/car_file.h"
 
 namespace {
@@ -177,7 +178,14 @@ bool drawHero(MB &mb, const Skel &s, int lod) {
   }
   const auto &V = M.v[lod ? 1 : 0];
   const auto &I = M.i[lod ? 1 : 0];
-  auto &o = *mb.out;
+  if (mb.card) {
+    static const int HAND[] = {B_LEFT + B_HAND, B_LEFT + B_SIDE + B_HAND};
+    static_assert(sizeof X == B_N * 12 * sizeof(float), "the shader reads twelve numbers for each bone");
+    mb.card->skin(V.data(), V.size(), I, &X[0].x.x, B_N, grip, HAND);
+    mb.card->reach(s.j[J_PELVIS], 1.3f);
+    if (!mb.card->twin) return true;
+  }
+  auto &o = mb.card ? *mb.card->twin : *mb.out;
   const uint32_t base = (uint32_t)o.v.size();
   o.v.resize(base + V.size());
   Vtx *d = &o.v[base];

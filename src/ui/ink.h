@@ -86,7 +86,6 @@ struct Ink {
   dev::Texture tex;
   dev::Buffer vbo;
   dev::Surface out;
-  int pw = 0, ph = 0;
   Prog prog;  // dim: alpha of everything drawn; y0, y1: letters are cut off outside
   struct Tf {
     float c = 1, s = 0, x = 0, y = 0, k = 1;

@@ -57,6 +57,7 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
   rounds some numbers differently when code moves. Compare only runs from the same machine: another system's maths library
   gives other hashes. `tests/moved.py . COMMIT` lists what did not just move.
 - The graphics card does not give the same picture twice to the last bit. For a change of the renderer: `SOFT=1 tests/scenes.sh` before and after (drawn by the processor, 2 minutes each), then `same.sh`; on the card `tests/near.py /tmp/before /tmp/after`.
+- After a change to `characters/person.cpp` or `render/bodies.cpp`: `BUILD/look --no-draw --out DIR bodies` (people made on the card against the same made by the processor).
 - What a picture costs: `BUILD/look --fast --no-draw --out DIR --size 1920x1080 bench` (12 s, `tests/bench.h`); let the card cool down before.
 - **After a change that is meant to change the game:** run `tests/scenes.sh` once, it must end with exit code 0, and look
   at the pictures. The hashes will differ (they cover player, board, vehicles and passers-by).

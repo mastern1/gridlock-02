@@ -69,8 +69,10 @@ struct Ring {
 Finish S(vec3 c, Mat m = M_PLAIN, float r = .7f, float e = 0, float p = 0);
 inline Finish S(unsigned h, Mat m = M_PLAIN, float r = .7f, float e = 0, float p = 0) { return S(rgb(h), m, r, e, p); }
 
+struct Bodies;
 struct MB {  // mesh builder: writes into a Mesh through a transform
   Mesh *out;
+  Bodies *card = nullptr;  // where people go whose corners the graphics card works out; none: they are made here like everything else
   mat4 X;
   Finish st;
   explicit MB(Mesh *m) : out(m) {}

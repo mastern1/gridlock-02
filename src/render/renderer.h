@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/math.h"
+#include "render/bodies.h"
 #include "render/environment.h"
 #include "render/device.h"
 #include "render/gpu.h"
@@ -17,7 +18,8 @@ struct Renderer {
   static const int SM = 2048, CASC = 4, GRID = 96, LMAX = 480, DMAX = 80;
   static constexpr float CELL = 7;  // shadow map size and cascades, light grid cells and their size in metres, lights and bent vehicles per frame
   Prog scene[FM_N], low[FM_N], depth, depthCut, sky, part, rainP, linz, ssr, ssrMix, air, copy, meter, ao, blur, down, up, post, ui;
-  GpuMesh dyn;
+  GpuMesh dyn;    // all that moves and is made anew for every picture,
+  Bodies bodies;  // but for people
   std::vector<const GpuMesh *> statics, glassy;
   struct Fade {
     const GpuMesh *m;
@@ -112,6 +114,12 @@ struct Renderer {
   Veil veil;
   std::vector<vec4> air_;                               // what FS_AIR needs: the lights in view that show in the air
   void hang(const Cull &cu, const mat4 &vp, vec3 eye);  // draws the veil from the walls that fill most of the view
+  bool hung = false;                                    // it is already there for this picture
+  bool hiding = true;                                   // for tests: false draws everybody
+  static mat4 facing(const View &v);
+  void behold(const View &v);  // hangs the veil before anybody asks behind(); the still meshes of this picture must be known
+  // Is somebody who stands at p, with all he carries and his shadow, wholly behind buildings? Then nobody can tell whether he is drawn.
+  bool behind(vec3 p) const;
   // Instances inside a view, grouped by mesh and detail. small and fine as in see(); whole things below these sizes go as well.
   std::vector<Batch> pick(const Cull &cu, vec3 eye, float small, float fine = 0, float maxD = 1e9f, const Veil *veil = nullptr, int only = -1);
   void play(const std::vector<Batch> &b, int f) const {

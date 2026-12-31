@@ -84,6 +84,13 @@
   `tests/near.py`), same speed; resident memory about 70 MB more (driver). The real program opens on a virtual Wayland screen.
   Step 3 done: the drawing layer, `render/device.h` (no word of OpenGL in it) and `render/device_gl.cpp` (the only file that calls OpenGL; the test programs call it too). `dev::state` sets the whole state each time, meshes of the city are drawn as one instance that stands still
   (first entry of `Renderer::iv`), corners' layouts are kept once per kind instead of once per mesh. Software picture the same to the last bit, `render` 5% faster, 70 MB less memory.
+  Step 4a done: people on the card (`render/bodies`, compute shaders in `bodies.cpp`). `drawPerson` sends rings, rigid pieces and the hero's bones when the `MB` has a `card`; trim, bags, balls and boxes (4% of the corners) and people inside cars (`carArt.crew`) are still made
+  by the processor. `BUILD/look --no-draw --out DIR bodies` compares both ways corner by corner: 0.07 mm apart at most, no colour or triangle different. Pictures: one to three pixels in 130,000 differ. Processor per picture before -> now, OpenGL 4.6: street 4.7 -> 3.2 ms,
+  crowd by day 5.5 -> 3.5, crowd in rain at night 6.5 -> 4.0, old quarter 5.0 -> 3.6, driving 4.1 -> 2.9. The card needs up to 0.4 ms more. Next: 4b people behind buildings, 4c far people less often, 4d far figures (`drawFar`, balls and boxes of `small`).
+  Step 4b done: whoever stands with his shadow wholly behind buildings is not built (`Renderer::behold` hangs the veil before people are drawn, `Renderer::behind` asks it). `BUILD/look --out DIR --size 960x540 hiding`: 60 places with and without, 39% of the people left out, no pixel
+  different. Processor now: street 2.9, crowd by day 2.8, crowd in rain 3.4, old quarter 3.5, driving 2.7 ms. `W.drawn` looks only at the tiles of its neighbourhood.
+  4c and 4d not done: people cost 0.4-0.5 ms a picture now, sending 0.2; what holds the picture up is the card.
+  An independent review of steps 2 and 3 found one fault (no mouse in menus and on the map), fixed; the harness now checks the pointer.
 - Seen, not touched, also in the original: in about 1 of 30 motorcycle falls near walls a bone is torn to twice its length or far more for a moment (12 of 360 before, 5 to 8 of 360 now). Cause not looked for.
 - README rewritten on 2027-01-01 (fork of the YouTuber Bijan Bowen's game, AI experiment, work in progress). GitHub shows the one on `main`, which is old: proposed to the user to move everything to `main` after the falls are approved, not answered yet.
   Its pictures are partly old (cab without the new surfaces); the user: no hurry, renew them now and then once the renderer is done.

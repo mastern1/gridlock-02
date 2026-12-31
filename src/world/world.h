@@ -63,6 +63,9 @@ struct World {
   static constexpr float GC = 8, PAD = 1.3f, NEAR_R = 150, DROP_R = 230, SWAP = .7f;
   static const int GX = 512, GZ = 340;  // collision cells; NEAR_R: tiles closer than this are built in full, and dropped beyond DROP_R; SWAP: seconds in which
                                         // one look melts into the other
+  static constexpr float AC = 64;
+  static const int AX = 64, AZ = 43;
+  std::vector<std::vector<const Tile *>> about;  // the tiles that touch each square of 64 m
   std::vector<Solid> sol;
   std::vector<Rail> rails;
   std::vector<Prop> props;

@@ -26,7 +26,7 @@ mat4 Renderer::sunView(vec3 ctr, vec3 sn, float r) {
 void Renderer::cast(const mat4 &vp, bool still_, const std::vector<Batch> *moving, float fine) {
   Cull cu(vp, false);
   static std::vector<const GpuMesh *> dy;
-  dy = {&dyn};
+  dy = {&dyn, &bodies.mesh};
   for (int k = 0; k < 2; k++) {
     if (k ? !moving : !still_) continue;
     see(cu, k ? dy : statics, {0, 0, 0}, 0, k ? 0 : fine);
@@ -103,9 +103,8 @@ float Renderer::TX(int c) const {
 void Renderer::render(const View &v, vec3 focus, const dev::Surface &out) {
   clockStart();
   mat4 P = mPersp(v.fov, (float)W / H, nearZ, farZ);
-  vec3 fwd = norm(v.at - v.eye), upv = v.up;
-  if (v.roll != 0) upv = qrot(qaxis(fwd, v.roll), upv);
-  mat4 Vm = mLook(v.eye, v.at, upv), VP = P * Vm;
+  const vec3 fwd = norm(v.at - v.eye), upv = v.roll != 0 ? qrot(qaxis(fwd, v.roll), v.up) : v.up;
+  const mat4 Vm = facing(v), VP = P * Vm;
   environment();
   lampLights(v.eye);
   airLights(v.eye, fwd);
@@ -129,7 +128,8 @@ void Renderer::render(const View &v, vec3 focus, const dev::Surface &out) {
   vec3 rcam{v.eye.x, 2 * plane - v.eye.y, v.eye.z};
   const float px = 2 * tanf(v.fov * .5f) / H * (lite ? 2.8f : 1.6f);
   const Cull view(VP, true);
-  hang(view, VP, v.eye);
+  if (!hung) hang(view, VP, v.eye);
+  hung = false;
   std::vector<Batch> inMain = pick(view, v.eye, px, 0, 1e9f, &veil, 0), inMirror, inSh[3], inThin[3];
   bool any = false;
   for (auto &q : insts) any |= q.thin > 0;
@@ -139,12 +139,14 @@ void Renderer::render(const View &v, vec3 focus, const dev::Surface &out) {
   if (lit)
     for (int c = 0; c < 3; c++) inSh[c] = pick(Cull(fr.sh[c], false), v.eye, c ? .004f : 0.f, TX(c));
   upload();
+  bodies.make();
 
   drawShadows(lit, redo, inSh, raining, ra);
 
   if (!parts.empty()) dev::writeBuffer(partVb, parts.data(), parts.size() * sizeof(PartV), true);
   all = statics;
   all.push_back(&dyn);
+  all.push_back(&bodies.mesh);
   for (auto &q : fades)
     if (!q.rest) all.erase(std::find(all.begin(), all.end(), q.m));
   if (mirror) drawMirror(RVP, rcam, rc, px, inMirror);

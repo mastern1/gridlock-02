@@ -3,7 +3,7 @@
 #   python3 tests/look.py build-test && build-test/look --out DIR --size 1280x720 look feet
 # (BUILD: a folder made with -DGRIDLOCK_TESTS=ON.) Scenes: cab, night2, wreck (the taxi from all sides), speed (ms per picture), sway (does the car hop
 # against the camera), feet (standing on cars), soles, steps (walking close up), sunk (list of what is drawn above the ground), doors, stuff (wood, cloth, roofs),
-# hero, hero2, chest, collar, carry, options (the main character in all poses), fight (two colours in one plane), falls (falling bodies in numbers, see falls.h), fallpics (the same in pictures), bench (what a picture costs, see bench.h), front, kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
+# hero, hero2, chest, collar, carry, options (the main character in all poses), fight (two colours in one plane), falls (falling bodies in numbers, see falls.h), fallpics (the same in pictures), bench (what a picture costs, see bench.h), bodies (people made on the card against those of the processor), hiding (pictures with and without the people behind walls), front, kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
 import os, subprocess, sys
 HELPERS = r"""
 #include <map>
@@ -11,6 +11,7 @@ HELPERS = r"""
 #include <mutex>
 #include "falls.h"
 #include "bench.h"
+#include "bodies.h"
 static Vehicle *myCab() { Vehicle *b=nullptr; float d=1e9f; for (auto &c:cars.v) if (c.on&&c.kind==VK_CAB&&len(c.p-hero.p)<d) d=len(c.p-hero.p), b=&c; return b; }
 static void pose(Stage &s, const char *n, vec3 e, vec3 t, float fov=.75f) {
   Vehicle *c=myCab(); if(!c) return;
@@ -116,7 +117,7 @@ SCENES = r"""
     {"sway", [](Stage &s) { sway(s,"even 72",{2}); sway(s,"even 144",{1}); sway(s,"1-2 mixed",{2,2,1,2,2,2,1}); sway(s,"2-3 mixed",{2,3,2,2,3,2}); sway(s,"hitch",{2,2,2,2,2,2,5}); }},
     {"feet", [](Stage &s) { stand(s,VK_SEDAN,"g_sedan",1.8f,.3f); stand(s,VK_SPORT,"g_sport",1.5f,.2f); stand(s,VK_SPORT,"g_sportroof",-.4f,.2f); stand(s,VK_COMPACT,"g_pico",1.3f,.1f); stand(s,VK_MUSCLE,"g_muscle",-2.f,.3f); stand(s,VK_LIMO,"g_limo",0,.2f); stand(s,VK_CAB,"d_cab",-.7f,.2f); stand(s,VK_SEDAN,"d_sedan",1.7f,.2f); }},
     {"soles", [](Stage &s) { soles(s,"s_street",{300,0,-226},13); soles(s,"s_walk",{303,0,-220},13); soles(s,"s_plaza",{735,0,-190},12); soles(s,"s_avenue",{140,0,-40},15); soles(s,"s_park",{100,0,-900},15); }},
-    {"sunk", sunk}, {"fight", fight}, {"falls", falls::all}, {"bench", bench::all}, {"falls2", falls::effects}, {"fallpics", falls::pictures},
+    {"sunk", sunk}, {"fight", fight}, {"falls", falls::all}, {"bench", bench::all}, {"bodies", bodies::all}, {"hiding", bodies::hiding}, {"falls2", falls::effects}, {"fallpics", falls::pictures},
     {"tiles", [](Stage &) {  // what a worker needs for a tile
       double sum=0, all=0, worst=0; size_t n=0;
       for (size_t i=0;i<W.tile.size();i+=7) { Tile &t=*W.tile[i]; auto a=std::chrono::steady_clock::now(); std::unique_ptr<Kit> k(W.assemble(t)); auto b=std::chrono::steady_clock::now(); Overlay o; o.build(*k,t.x0,t.x1,t.z0,t.z1);

@@ -126,3 +126,9 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 - Weights also in `hinge` and `apart`: no gain, and far more knocks above 5 m/s, so more people limp.
 - Weights make a blow stronger unless it is corrected by the weighed average (`Ragdoll::hit`).
 - Measuring a blow alone is not enough: a real cab goes on pushing the body and threw it 17-23% farther with weights. Grip on cars and ground put that right. Ways scatter a lot: at least 500 runs, +-5%.
+
+## No mouse in the menus after the drawing layer (2027-01-01, found by a review, never installed)
+- Cause: `Ink::begin` no longer set `pw` and `ph`, but `Front::point` still read them; they were still declared, so it compiled. No picture shows it. Fix: use `ink.W`, delete the two. When a member loses its last writer, delete it, then the compiler finds its readers.
+
+## A rucksack changes its colour with who is drawn before its owner (2027-01-01, also in the original)
+- Cause: `MB::loft` takes colour and roughness from its rings but glow and `param` from `m.st`, and the rucksack, far people, dogs and pigeons never set it. Fix: set `st` before each loft. Found by drawing the same picture with and without hidden people.

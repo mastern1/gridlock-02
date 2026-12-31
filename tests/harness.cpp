@@ -48,6 +48,7 @@
 #include "traffic/traffic.h"
 #include "ui/dash.h"
 #include "ui/front.h"
+#include "ui/ink.h"
 #include "vehicles/garage.h"
 #include "vehicles/vehicle.h"
 #include "world/world.h"
@@ -623,6 +624,10 @@ int main(int argc, char **argv) {
     if (((ape > 0 || all || work) && want.empty()) || (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end())) continue;
     c.play(s);
     s.shot(c.name);
+  }
+  if (s.draw && s.frames) {  // the pointer must land where the player points
+    front.point(.5f, .25f);
+    if (fabsf(front.mouse.x - ink.W * .5f) > .5f || fabsf(front.mouse.y - ink.H * .25f) > .5f) fprintf(stderr, "the pointer is at %.1f %.1f\n", front.mouse.x, front.mouse.y), bad++;
   }
   if (all) parts(s);
   if (work) jobs(s);

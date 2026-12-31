@@ -69,7 +69,7 @@ void writeTexture(const Texture &t, int w, int h, const void *px, int level, int
   const Gl g = glOf(t.fmt);
   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
   if (layer < 0)
-    glTextureSubImage2D(t.id, level, 0, 0, w, h, g.order, g.type, px);
+    glTextureSubImage2D(t.id, level, 0, 0, w, h, bgra ? GL_BGRA : g.order, g.type, px);
   else
     glTextureSubImage3D(t.id, level, 0, 0, layer, w, h, 1, bgra ? GL_BGRA : g.order, g.type, px);
 }
@@ -96,6 +96,14 @@ static struct {
 void writeBuffer(Buffer &b, const void *p, size_t bytes, bool often) {
   if (!b.id) glCreateBuffers(1, &b.id);
   glNamedBufferData(b.id, (GLsizeiptr)bytes, p, often ? GL_STREAM_DRAW : GL_STATIC_DRAW);
+  b.room = bytes;
+}
+
+void reserve(Buffer &b, size_t bytes) {
+  if (b.id && b.room >= bytes) return;
+  if (!b.id) glCreateBuffers(1, &b.id);
+  b.room = bytes + bytes / 2;
+  glNamedBufferData(b.id, (GLsizeiptr)b.room, nullptr, GL_DYNAMIC_COPY);
 }
 
 void freeBuffer(Buffer &b) {
@@ -103,7 +111,7 @@ void freeBuffer(Buffer &b) {
   if (now_.v == b.id) now_.v = 0;
   if (now_.index == b.id) now_.index = 0;
   if (now_.inst == b.id) now_.inst = 0;  // the next one may get the same number
-  b.id = 0;
+  b = Buffer();
 }
 
 void uniforms(const Buffer &b) { glBindBufferBase(GL_UNIFORM_BUFFER, 0, b.id); }
@@ -157,21 +165,24 @@ static GLuint stage(GLenum t, const char *name, const std::vector<const char *> 
   return s;
 }
 
+static void link(GLuint p, const char *name) {
+  glLinkProgram(p);
+  GLint ok;
+  glGetProgramiv(p, GL_LINK_STATUS, &ok);
+  if (ok) return;
+  char log[4096];
+  glGetProgramInfoLog(p, sizeof log, nullptr, log);
+  fprintf(stderr, "link %s failed:\n%s\n", name, log);
+  exit(1);
+}
+
 Prog makeProg(const char *name, const std::vector<const char *> &vs, const std::vector<const char *> &fs, const std::vector<std::pair<const char *, int>> &unit) {
   Prog p;
   p.id = glCreateProgram();
   const GLuint a = stage(GL_VERTEX_SHADER, name, vs), b = stage(GL_FRAGMENT_SHADER, name, fs);
   glAttachShader(p.id, a);
   glAttachShader(p.id, b);
-  glLinkProgram(p.id);
-  GLint ok;
-  glGetProgramiv(p.id, GL_LINK_STATUS, &ok);
-  if (!ok) {
-    char log[4096];
-    glGetProgramInfoLog(p.id, sizeof log, nullptr, log);
-    fprintf(stderr, "link %s failed:\n%s\n", name, log);
-    exit(1);
-  }
+  link(p.id, name);
   glDeleteShader(a);
   glDeleteShader(b);
   const GLuint k = glGetUniformBlockIndex(p.id, "Frame");
@@ -180,6 +191,22 @@ Prog makeProg(const char *name, const std::vector<const char *> &vs, const std::
     if (const GLint l = glGetUniformLocation(p.id, q.first); l >= 0) glProgramUniform1i(p.id, l, q.second);
   return p;
 }
+
+Prog makeCompute(const char *name, const std::vector<const char *> &cs) {
+  Prog p;
+  p.id = glCreateProgram();
+  const GLuint a = stage(GL_COMPUTE_SHADER, name, cs);
+  glAttachShader(p.id, a);
+  link(p.id, name);
+  glDeleteShader(a);
+  return p;
+}
+
+void storage(int place, const Buffer &b) { glBindBufferBase(GL_SHADER_STORAGE_BUFFER, (GLuint)place, b.id); }
+
+void compute(int groups) { glDispatchCompute((GLuint)groups, 1, 1); }
+
+void computed() { glMemoryBarrier(GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_ELEMENT_ARRAY_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT); }
 
 // ---- where to draw ---------------------------------------------------------------
 Surface makeSurface(int w, int h, const Texture *colour, const Texture *depth, int layer) {
