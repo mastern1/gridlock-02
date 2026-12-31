@@ -1,7 +1,7 @@
 # Progress
 
 **Branches:** `claude/relaxed-pascal-dbarek` = phase 1 (one file, kept as it is). `claude/phase-2-modules` = phase 1 + 2.
-`claude/realistic-models` = that + phase 3.
+`claude/realistic-models` = that + phase 3. `claude/ragdoll` = that + the falling bodies and the new README; **not to be merged before the user approves**.
 **Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi, photographed surfaces and the new main character are in the game. The user played all of it on 2026-12-27 and is happy with it.
 
 - Checked on this branch: `scenes.sh` + `same.sh` the same as before the reorganization (14 files, 35 world states, sound,
@@ -59,6 +59,18 @@
   The user sees the frame rate drop a lot with many people and cars (2026-12-28). Measured standing still, 1920x1080, without the card limit, about 70 people and 58 cars: processor 5-6 ms (world 0.7, people
   and player built and sent anew every picture 2.3-2.6, renderer with all its calls 1.5-2.1), card 4.2 ms by day and 9.1 at night on Times Square. Vulkan alone can only shorten the renderer's part; moving the people on the
   card (possible in OpenGL too) and DLSS promise more. Not measured: driving fast (loading tiles), the 1200 MHz limit. Asked the user for the line of "Show frame rate" when it drops.
+- **Falling bodies (branch `claude/ragdoll`, from the user's `ragdoll-fix.patch`, 2027-01-01), state:** code done and pushed (7c294ba). **Still to do: (1) the independent review was running and had not reported; if
+  the session was closed, start a fresh one (read-only, on 7c294ba) and fix what it finds; (2) install on the laptop, check `gridlock-cool` in the menu entry; (3) tell the user in plain Arabic what to try; (4) merge only after approval.**
+  What it does: weights per joint (`EASE`), braking between neighbouring joints without the turning of the whole body (`Ragdoll::brake`), blows corrected so that they push the whole body as before. Differs from the patch: head .5 instead
+  of .8 (keeps the neck from getting shorter), the old spread of a blow (spreading it brought nothing for the bones), no neck rule (a bending limit made it worse).
+  Measured with `BUILD/look --no-draw --out DIR falls` (`tests/falls.h`), today / full patch / this: punch 0.89 / 1.61 / 0.88 m, bat 1.73 / 3.39 / 1.70, car at 15 m/s 4.68 / 11.84 / 4.66, turning left after half a second in the air
+  80 / 56 / 89%, neck in the hardest crash .74 / .56 / .76, bones off their length about a fifth less than today. Over 480 angles a shot in the leg throws 12% (8 cm) further, from 24 angles 6%. Motorcycle falls slide 7-10% further.
+  Fewer people limp after being hit by a car at low speed (knocks above 5 m/s: 75 -> 25% at 8 m/s). `scenes.sh` exit 0, ASan + UBSan clean; pictures of car, punch and bat looked at (`fallpics`).
+  Skate bails have a solver of their own (`Skater::ragdoll`), untouched; only getting up early goes over to `Ragdoll`.
+- Seen, not touched, also in the original: in about 1 of 30 motorcycle falls near walls a bone is torn to twice its length or far more for a moment (12 of 360 before, 5 of 360 now). Cause not looked for.
+- README rewritten on 2027-01-01 (fork of the YouTuber Bijan Bowen's game, AI experiment, work in progress). GitHub shows the one on `main`, which is old: proposed to the user to move everything to `main` after the falls are approved, not answered yet.
+  Its pictures are partly old (cab without the new surfaces); the user: no hurry, renew them now and then once the renderer is done.
+- `clang-format` is not installed on the laptop (Fedora: `clang-tools-extra`); lines kept under 160 by hand.
 - **Next steps, asked for by the user on 2026-12-27, in this order** (1 and 2 came with the user's list from another Claude):
   1. **Real recorded sounds, talking people first**, then engine start, doors, crashes, running engines last. Today's sound like an old Nintendo game to the user. The game has no sound files yet
      (`audio/synth`, `noises`; talking: `Scene::chat`, `Mixer::babble`). CC0 only; let the user hear samples before anything goes in. **freesound.org and opengameart.org forbid Claude in robots.txt, itch.io

@@ -118,3 +118,10 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 ## Installing the game removed the user's limit on the graphics card (2026-12-27, noticed by the user on 2026-12-28)
 - Cause: the user had pointed `Exec=` of the menu entry at `~/.local/bin/gridlock-cool`; `cmake --install` wrote the entry anew. Fix: `CMakeLists.txt` keeps the `Exec=` line of an entry that exists.
   Look at a file in the user's home before an install replaces it.
+
+## Falling bodies: what does not work (2027-01-01, measured with `tests/falls.h`)
+- Weights in some bone constraints and equal shares in others of the same body part: the body pushes itself along (a collapse slid 3.2 m instead of 0.4). All 33 bones use `EASE`.
+- Braking joints against each other without leaving out the common turning stops somersaults. Fix: `Ragdoll::brake` takes the turning out and puts back what is lost.
+- A short neck in hard crashes is not bending: the ground lifts the head out by a whole step's way after the bones were solved. A bending limit or a chest-to-head distance makes it shorter still. A heavier head helps.
+- Weights also in `hinge` and `apart`: no gain, and far more knocks above 5 m/s, so more people limp.
+- Weights make a blow stronger unless it is corrected by the weighed average (`Ragdoll::hit`).

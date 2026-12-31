@@ -96,8 +96,20 @@ The user does not want us to worry much about the laptop getting warm; a good-lo
   colours. For bricks the joints are kept apart, or grey mortar would take on the colour of the brick.
 - **`stb_image.h`** reads the JPEGs (one public domain file) instead of a new library to install.
 
+## Phase 4 - rendering (talked over with the user on 2027-01-01, to start on a branch of its own once the falls are approved)
+1. Table of measurements: card, processor, memory, picture; day, rain at night, crowd.
+2. OpenGL 4.6 instead of 4.1 (the Mac's limit; the user wants the newest). Ask for 4.6, accept 4.5: software screens may stop there. The number alone brings no speed, it opens compute shaders, storage buffers, lasting mapped buffers, many
+   draws in one call. Same picture before and after.
+3. All drawing commands into one place, still OpenGL, same picture.
+4. **People on the graphics card (important to the user)**, in this order, each measured, what does not help is taken out again: (a) bodies built once and kept on the card with a memory limit, only the bones are sent, computed once a picture for
+   shadows and view; (b) people behind buildings are not built or drawn (today only the view cone is checked), worked out on the processor from the known buildings; (c) a time budget for movement: far people move every second picture or less;
+   (d) the 320 far figures in a few draws. Bends at knees and elbows may look a little different: show pictures first.
+5. Vulkan beside OpenGL, piece by piece until the picture is the same.
+- Ideas come from Unreal's public documentation (skin cache, animation budget, City Sample crowds, occlusion). Its source is closed to the user's GitHub account and its licence does not fit this public repository: no line of it goes in. The user would like it read for
+  ideas; agreed to begin with the documentation and come back to it if step 4 gets stuck. Unreal's Mass system is too much for under 500 people.
+- Hiding people saves next to no memory: their data is small, the cost is building every visible body anew for every picture.
+
 ## Proposals for later (user, 2026-12-27) - only noted, not to be started without a word from the user
-- **Vulkan next to OpenGL** on a branch of its own, see progress.md.
 - **Buildings from a kit made in Blender:** windows, doors, cornices, fire escapes, shop fronts; the game puts its buildings together from them, with a light version for far away. Begin with one
   street in Hell's Kitchen, pictures before and after, and a measurement of speed.
 - **The story:** the user plays the 12 jobs, a summary of one page is written, then the jobs move to scripts in Lua. This would be the first library for scripts in the game and touches the rule
