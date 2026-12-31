@@ -80,6 +80,8 @@
 
   The card gets 84-87 degrees and slows down: a second run right after is about 10% slower on the card, the processor's numbers stay within 5%. "send" is `brew` + upload of everything that moves. In rain at night the card is what holds the picture up, so moving
   people helps the processor only; the card needs something else (main view, 4x MSAA).
+  Step 2 done: OpenGL 4.6, or 4.5 where the driver ends (`platform/context.h`), shaders `#version 450`. The same picture to the last bit on the software screen (`SOFT=1 tests/scenes.sh`), within one step of 256 on the RTX 3050 (two runs of one program differ as much:
+  `tests/near.py`), same speed; resident memory about 70 MB more (driver). The real program opens on a virtual Wayland screen.
 - Seen, not touched, also in the original: in about 1 of 30 motorcycle falls near walls a bone is torn to twice its length or far more for a moment (12 of 360 before, 5 to 8 of 360 now). Cause not looked for.
 - README rewritten on 2027-01-01 (fork of the YouTuber Bijan Bowen's game, AI experiment, work in progress). GitHub shows the one on `main`, which is old: proposed to the user to move everything to `main` after the falls are approved, not answered yet.
   Its pictures are partly old (cab without the new surfaces); the user: no hurry, renew them now and then once the renderer is done.

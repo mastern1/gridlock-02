@@ -3,6 +3,8 @@
 # Takes about three minutes and 5 GB of memory. same.sh compares two such folders.
 [ -x "$1" ] && [ -n "$2" ] || { echo "usage: scenes.sh HARNESS DIR"; exit 1; }
 P=$(realpath "$1"); D=$(realpath -m "$2"); mkdir -p "$D"/{a,b,m1,m2,s,p,j}
+# SOFT=1: drawn by the processor (Mesa llvmpipe) instead of the graphics card: 4.5 minutes, but the same picture to the last bit in every run.
+[ -n "$SOFT" ] && export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 export LP_NUM_THREADS=1 SDL_AUDIO_DRIVER=dummy XDG_DATA_HOME="$D/xdg"
 S="--size 480x270"
 { "$P" --out "$D/a" $S title skate ollie walk drive crash > "$D/a.txt" 2>&1; echo "exit $?" >> "$D/a.txt"; } &

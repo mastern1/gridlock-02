@@ -71,7 +71,7 @@ cmake --install build --prefix ~/.local
 gsettings set org.gnome.desktop.peripherals.touchpad disable-while-typing false
 ```
 
-You need a graphics chip with OpenGL 4.1, which every laptop of the last ten years has. The game runs on Wayland and on X11 and picks the right one by itself. To force one of them:
+You need a graphics chip with OpenGL 4.5 or newer, which nearly every laptop of the last ten years has. The game runs on Wayland and on X11 and picks the right one by itself. To force one of them:
 
 ```sh
 SDL_VIDEO_DRIVER=wayland ./build/gridlock

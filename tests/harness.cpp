@@ -38,6 +38,7 @@
 #include "map/roads.h"
 #include "missions/missions.h"
 #include "places/places.h"
+#include "platform/context.h"
 #include "player/player.h"
 #include "render/environment.h"
 #include "render/gl.h"
@@ -603,11 +604,9 @@ int main(int argc, char **argv) {
     return 1;
   }
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
   if (!fast) SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
   SDL_Window *win = SDL_CreateWindow("harness", 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-  SDL_GLContext ctx = win ? SDL_GL_CreateContext(win) : nullptr;
+  SDL_GLContext ctx = win ? newestGL(win) : nullptr;
   if (!ctx) {
     fprintf(stderr, "OpenGL: %s\n", SDL_GetError());
     return 1;

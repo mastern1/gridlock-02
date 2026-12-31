@@ -18,6 +18,7 @@
 #include "core/math.h"
 #include "game/game.h"
 #include "paint/canvas.h"
+#include "platform/context.h"
 #include "render/gl.h"
 #include "render/renderer.h"
 #include "save/saves.h"
@@ -92,8 +93,6 @@ void Window::open() {
   SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");  // looking around follows the pointer speed of the desktop, as on a Mac
   if (!SDL_Init(SDL_INIT_VIDEO)) fail("SDL cannot open the screen.");
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
   SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
   SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
   SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
@@ -111,8 +110,8 @@ void Window::open() {
   win = SDL_CreateWindow("Gridlock '02", (int)w, (int)h, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
   if (!win) fail("The window cannot be opened.");
   SDL_SetWindowMinimumSize(win, 640, 360);
-  ctx = SDL_GL_CreateContext(win);
-  if (!ctx) fail("OpenGL 4.1 is not available on this computer.");
+  ctx = newestGL(win);
+  if (!ctx) fail("OpenGL 4.5 is not available on this computer.");
   SDL_GL_SetSwapInterval(1);
   SDL_RaiseWindow(win);
   icon();

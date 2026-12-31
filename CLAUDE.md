@@ -56,6 +56,8 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
   takes 3 minutes and 5 GB of memory: never two at once. It runs 92% of all lines. Without GRIDLOCK_EXACT the compiler
   rounds some numbers differently when code moves. Compare only runs from the same machine: another system's maths library
   gives other hashes. `tests/moved.py . COMMIT` lists what did not just move.
+- The graphics card does not give the same picture twice to the last bit. For a change of the renderer: `SOFT=1 tests/scenes.sh` before and after (drawn by the processor, 4.5 minutes each), then `same.sh`; on the card `tests/near.py /tmp/before /tmp/after`.
+- What a picture costs: `BUILD/look --fast --no-draw --out DIR --size 1920x1080 bench` (12 s, `tests/bench.h`); let the card cool down before.
 - **After a change that is meant to change the game:** run `tests/scenes.sh` once, it must end with exit code 0, and look
   at the pictures. The hashes will differ (they cover player, board, vehicles and passers-by).
 - Pictures from any place: `python3 tests/look.py BUILD && BUILD/look --out DIR look feet cab hero hero2 fight` (scenes are listed in its first lines).

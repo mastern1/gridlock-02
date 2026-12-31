@@ -1,7 +1,5 @@
 // Renderer: shadows and the passes that make one picture.
 
-#include <SDL3/SDL.h>
-
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -433,8 +431,7 @@ void Renderer::reflectionsAndBeams(const View &v, const mat4 &VP, vec3 fwd, vec3
     ssrMix.use();
     glEnable(GL_BLEND);
     glBlendFuncSeparate(GL_DST_ALPHA, GL_ONE, GL_ZERO, GL_ONE);
-    static const bool barrier = SDL_GL_ExtensionSupported("GL_ARB_texture_barrier");
-    if (barrier) glTextureBarrier();  // this pass reads the alpha of the very pixel it paints on; the barrier makes that well defined
+    glTextureBarrier();  // this pass reads the alpha of the very pixel it paints on; the barrier makes that well defined
     tri();
     glDisable(GL_BLEND);
   }
