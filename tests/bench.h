@@ -79,9 +79,9 @@ static void picture(Stage &s, const View &v, float dt, std::vector<Part> &P, GLu
   R.dyn.upload(m, true);
   lap();
   fx.emitQuads(v);
-  R.render(v, n.pos + vec3{0, .8f, 0}, s.fb, s.w, s.h);
+  R.render(v, n.pos + vec3{0, .8f, 0}, {s.fb, s.w, s.h});
   lap();
-  front.paint(true, false, n, v, dt, s.fb, s.w, s.h);
+  front.paint(true, false, n, v, dt, {s.fb, s.w, s.h});
   lap();
   glQueryCounter(q[1], GL_TIMESTAMP);
 }

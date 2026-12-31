@@ -11,7 +11,7 @@
 
 #include "core/math.h"
 #include "paint/canvas.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "render/gpu.h"
 
 enum Face {
@@ -83,7 +83,9 @@ struct Ink {
   std::vector<V> vb;
   Glyph gl[FN_N][96], ic[IC_N];
   float cap[FN_N] = {}, em[FN_N] = {}, rim[FN_N] = {}, px = 1, W = 1280, H = 720, dim = 1, y0 = -1e9f, y1 = 1e9f;
-  GLuint tex = 0, vao = 0, vbo = 0, fb = 0;
+  dev::Texture tex;
+  dev::Buffer vbo;
+  dev::Surface out;
   int pw = 0, ph = 0;
   Prog prog;  // dim: alpha of everything drawn; y0, y1: letters are cut off outside
   struct Tf {
@@ -115,7 +117,7 @@ struct Ink {
   void init();
 
   // ---- the frame ----
-  void begin(GLuint f, int w, int h);
+  void begin(const dev::Surface &o);
   void flush();  // sends what has been drawn so far; the map draws itself in between
   static uint8_t b8(float v) { return (uint8_t)(sat(v) * 255 + .5f); }
   V vert(vec2 p, vec2 u, const float *k, float m0, float m1, vec4 c, vec4 d) const;

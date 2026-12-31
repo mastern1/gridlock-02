@@ -7,7 +7,7 @@
 
 #include "core/math.h"
 #include "render/environment.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "render/gpu.h"
 #include "render/mesh.h"
 #include "render/renderer.h"
@@ -37,39 +37,27 @@ void Renderer::cast(const mat4 &vp, bool still_, const std::vector<Batch> *movin
       p.f("uGust", gTime);
       for (int f : {(int)FM_BASE, (int)FM_WALL, (int)FM_RICH, (int)FM_CUT})
         if ((f == FM_CUT) == (cut == 1)) {
-          solidSides(f, false);
+          dev::state({dev::SOLID, true, true, solidSides(f, false), true});
           play(f);
           if (k) play(*moving, f);
         }
     }
   }
-  glDisable(GL_CULL_FACE);
 }
 
 // ---- profiling, and the resolution the main loop should use ----------------
 void Renderer::clockStart() {
   if (tqTurn = (tqTurn + 1) & 3; tqTurn) return;
-  if (!tq[0]) glGenQueries(4, tq);
-  if (tqOn[tqAt]) {
-    GLint ok = 0;
-    glGetQueryObjectiv(tq[tqAt], GL_QUERY_RESULT_AVAILABLE, &ok);
-    if (ok) {
-      GLuint64 ns = 0;
-      glGetQueryObjectui64v(tq[tqAt], GL_QUERY_RESULT, &ns);
-      float ms = ns * 1e-6f;
-      if (ms > .05f && ms < 400) {
-        gpuMs = gpuMs == 0 ? ms : lerp(gpuMs, ms, .2f);
-        pace();
-      }
-    }
+  if (float ms = 0; tq[tqAt].read(ms) && ms > .05f && ms < 400) {
+    gpuMs = gpuMs == 0 ? ms : lerp(gpuMs, ms, .2f);
+    pace();
   }
-  glBeginQuery(GL_TIME_ELAPSED, tq[tqAt]);
+  tq[tqAt].start();
 }
 
 void Renderer::clockStop() {
   if (tqTurn) return;
-  glEndQuery(GL_TIME_ELAPSED);
-  tqOn[tqAt] = true;
+  tq[tqAt].stop();
   tqAt = (tqAt + 1) & 3;
 }
 
@@ -111,9 +99,8 @@ float Renderer::TX(int c) const {
   return REACH[c] / SM * crude;
 }
 
-static void tri() { glDrawArrays(GL_TRIANGLES, 0, 3); }
 
-void Renderer::render(const View &v, vec3 focus, GLuint outFb, int outW, int outH) {
+void Renderer::render(const View &v, vec3 focus, const dev::Surface &out) {
   clockStart();
   mat4 P = mPersp(v.fov, (float)W / H, nearZ, farZ);
   vec3 fwd = norm(v.at - v.eye), upv = v.up;
@@ -155,10 +142,7 @@ void Renderer::render(const View &v, vec3 focus, GLuint outFb, int outW, int out
 
   drawShadows(lit, redo, inSh, raining, ra);
 
-  if (!parts.empty()) {
-    glBindBuffer(GL_ARRAY_BUFFER, partVb);
-    glBufferData(GL_ARRAY_BUFFER, parts.size() * sizeof(PartV), parts.data(), GL_STREAM_DRAW);
-  }
+  if (!parts.empty()) dev::writeBuffer(partVb, parts.data(), parts.size() * sizeof(PartV), true);
   all = statics;
   all.push_back(&dyn);
   for (auto &q : fades)
@@ -172,19 +156,19 @@ void Renderer::render(const View &v, vec3 focus, GLuint outFb, int outW, int out
   vec3 c = xform(VP, sp);
   vec3 ss{0, 0, 0};
   if (cw > 0 && sunCol.x > .3f) ss = {c.x / cw * .5f + .5f, c.y / cw * .5f + .5f, sat(dot(fwd, sun) * 2.f - .4f) * sat(sunCol.x)};
-  glDisable(GL_DEPTH_TEST);
-  full(zT);
+  dev::state({});
+  dev::onto(zT.fb);
   linz.use();
-  tex(TU_C, GL_TEXTURE_2D_MULTISAMPLE, msDep);
+  dev::texture(TU_C, msDep);
   linz.m("uP", P);
-  tri();
-  tex(TU_B, GL_TEXTURE_2D, zT.tex);
-  tex(TU_A, GL_TEXTURE_2D, hdr.tex);
+  dev::drawBare(3);
+  dev::texture(TU_B, zT.tex);
+  dev::texture(TU_A, hdr.tex);
   reflectionsAndBeams(v, VP, fwd, upv, raining);
   adapt(v);
   occlusion(v, P, ss);
   glow();
-  grade(v, ss, outFb, outW, outH);
+  grade(v, ss, out);
   clockStop();
 }
 
@@ -218,194 +202,150 @@ void Renderer::planShadows(const View &v, vec3 focus, vec3 fwd, bool lit, bool *
 }
 
 void Renderer::upload() {
-  glBindBuffer(GL_ARRAY_BUFFER, ivb);
-  if (!iv.empty()) glBufferData(GL_ARRAY_BUFFER, iv.size() * sizeof(InstV), iv.data(), GL_STREAM_DRAW);
-  tex(TU_DEF, GL_TEXTURE_2D, defTex);
-  if (defN) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, LN + 1, defN, GL_RGBA, GL_FLOAT, defs.data());
+  dev::writeBuffer(ivb, iv.data(), iv.size() * sizeof(InstV), true);
+  if (defN) dev::writeTexture(defTex, LN + 1, defN, defs.data());
   defN = 0;
-  glBindBuffer(GL_UNIFORM_BUFFER, ubo);
-  glBufferData(GL_UNIFORM_BUFFER, sizeof fr, &fr, GL_STREAM_DRAW);
-  glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
-  tex(TU_NOISE, GL_TEXTURE_2D, noise);
-  tex(TU_ATLAS, GL_TEXTURE_2D_ARRAY, atlas);
-  tex(TU_WEAR, GL_TEXTURE_2D, wear);
-  tex(TU_WAVE, GL_TEXTURE_2D, wave);
-  tex(TU_LEAF, GL_TEXTURE_2D_ARRAY, leaf);
-  tex(TU_SURF, GL_TEXTURE_2D_ARRAY, surf);
-  tex(TU_SURFN, GL_TEXTURE_2D_ARRAY, surfN);
-  tex(TU_WORDS, GL_TEXTURE_2D, words);
-  tex(TU_LDAT, GL_TEXTURE_2D, lDat);
-  tex(TU_LIDX, GL_TEXTURE_2D, lIdx);
-  tex(TU_REFL, GL_TEXTURE_2D, noise);
+  dev::writeBuffer(ubo, &fr, sizeof fr, true);
+  dev::uniforms(ubo);
+  dev::texture(TU_DEF, defTex);
+  dev::texture(TU_NOISE, noise);
+  dev::texture(TU_ATLAS, atlas);
+  dev::texture(TU_WEAR, wear);
+  dev::texture(TU_WAVE, wave);
+  dev::texture(TU_LEAF, leaf);
+  dev::texture(TU_SURF, surf);
+  dev::texture(TU_SURFN, surfN);
+  dev::texture(TU_WORDS, words);
+  dev::texture(TU_LDAT, lDat);
+  dev::texture(TU_LIDX, lIdx);
+  dev::texture(TU_REFL, noise);
 }
 
 void Renderer::drawShadows(bool lit, const bool *redo, const std::vector<Batch> *inSh, bool raining, vec3 ra) {
-  glEnable(GL_DEPTH_TEST);
-  glDepthMask(GL_TRUE);
-  glDisable(GL_BLEND);
-  glDisable(GL_CULL_FACE);
-  glDepthFunc(GL_LEQUAL);
-  glEnable(GL_POLYGON_OFFSET_FILL);
-  glPolygonOffset(1.6f, 2.f);
-  glEnable(GL_DEPTH_CLAMP);
-  glViewport(0, 0, SM, SM);
-  tex(TU_SHADOW, GL_TEXTURE_2D_ARRAY, 0);
+  dev::noTexture(TU_SHADOW);
   if (lit)
     for (int c = 0; c < CASC; c++) {
       const mat4 &M_ = fr.sh[c];
       if (c == 0 || c == 3) {
         if (!redo[c]) continue;
-        glBindFramebuffer(GL_FRAMEBUFFER, smFb[c]);
-        glClear(GL_DEPTH_BUFFER_BIT);
+        dev::onto(smFb[c]);
+        dev::clear(false, true);
         cast(M_, true, c ? nullptr : &inSh[0], TX(c));
         continue;
       }
       if (redo[c]) {
-        glBindFramebuffer(GL_FRAMEBUFFER, keepFb[c - 1]);
-        glClear(GL_DEPTH_BUFFER_BIT);
+        dev::onto(keepFb[c - 1]);
+        dev::clear(false, true);
         cast(M_, true, nullptr, TX(c));
       }
       if (c == 2 && !redo[2] && (farTurn = !farTurn)) continue;  // what moves more than fifty metres away may do so every other picture
-      glBindFramebuffer(GL_READ_FRAMEBUFFER, keepFb[c - 1]);
-      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, smFb[c]);
-      glBlitFramebuffer(0, 0, SM, SM, 0, 0, SM, SM, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
-      glBindFramebuffer(GL_FRAMEBUFFER, smFb[c]);
+      dev::copy(keepFb[c - 1], smFb[c], true);
+      dev::onto(smFb[c]);
       cast(M_, false, &inSh[c], 0);
     }
   if (raining && (len(ra - roofAt) > .1f || roofVer != statVer)) {
     roofAt = ra;
     roofVer = statVer;
-    glBindFramebuffer(GL_FRAMEBUFFER, roofFb);
-    glViewport(0, 0, 512, 512);
-    glClear(GL_DEPTH_BUFFER_BIT);
+    dev::onto(roofFb);
+    dev::clear(false, true);
     cast(fr.rainM, true, nullptr, .6f);
   }  // what shelters the ground from the rain
-  glDisable(GL_POLYGON_OFFSET_FILL);
-  glDisable(GL_DEPTH_CLAMP);
-  tex(TU_SHADOW, GL_TEXTURE_2D_ARRAY, smTex);
-  tex(TU_E, GL_TEXTURE_2D, roofTex);
+  dev::texture(TU_SHADOW, smTex);
+  dev::texture(TU_E, roofTex);
 }
 
 void Renderer::drawParts(const mat4 &vp, vec3 cam, float w, float h) {
   if (parts.empty()) return;
   common(part, cam, w, h);
   part.m("uVP", vp);
-  glBindVertexArray(partVao);
-  glDrawArrays(GL_TRIANGLES, 0, (GLsizei)parts.size());
+  static const dev::Layout L = dev::makeLayout({{0, 4, dev::F32, 0}, {1, 4, dev::U8, 16}, {2, 2, dev::F32, 20}, {3, 2, dev::F32, 28}}, sizeof(PartV));
+  dev::vertices(L, partVb);
+  dev::draw(0, (int)parts.size());
 }
 
 void Renderer::drawSky(const mat4 &vp, vec3 cam, float w, float h) {
   common(sky, cam, w, h);
   sky.m("uIVP", mInv(vp));
-  glBindVertexArray(emptyVao);
-  glDepthMask(GL_FALSE);
-  glDrawArrays(GL_TRIANGLES, 0, 3);
-  glDepthMask(GL_TRUE);
+  dev::state({dev::SOLID, true});
+  dev::drawBare(3);
 }
 
-void Renderer::opaque(Prog *pr, const mat4 &vp, vec3 cam, float w, float h, const std::vector<Batch> &b) {
+void Renderer::opaque(Prog *pr, const mat4 &vp, vec3 cam, float w, float h, const std::vector<Batch> &b, uint8_t samples) {
   for (int f : {(int)FM_BASE, (int)FM_WALL, (int)FM_RICH, (int)FM_GROUND, (int)FM_CUT}) {
-    if (f == FM_CUT) {
-      glEnable(GL_BLEND);
-      glBlendFuncSeparate(GL_ONE, GL_ZERO, GL_ZERO, GL_ZERO);
-      if (pr == scene) glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
-    }
+    dev::State s{f == FM_CUT ? dev::CUT : dev::SOLID, true, true, solidSides(f, pr == low)};
+    s.clip = pr == low;
+    s.alphaCover = f == FM_CUT && pr == scene;
+    s.samples = samples;
+    dev::state(s);
     Prog &p = pr[f];
     common(p, cam, w, h);
     p.m("uVP", vp);
     p.f("uPlane", plane);
     p.f("uGust", gTime);
-    solidSides(f, pr == low);
     play(f);
     play(b, f);
   }
-  glDisable(GL_CULL_FACE);
-  glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
-  glDisable(GL_BLEND);
 }
 
 // mirrored scene for the puddles; only the part of the screen that shows them is worth drawing
 void Renderer::drawMirror(const mat4 &RVP, vec3 rcam, const int *rc, float px, const std::vector<Batch> &inMirror) {
-  full(refl);
-  glEnable(GL_SCISSOR_TEST);
-  glScissor(rc[0], rc[1], rc[2], rc[3]);
-  glClearColor(0, 0, 0, 0);
-  glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-  glEnable(GL_CLIP_DISTANCE0);
+  dev::onto(refl.fb);
+  dev::window(rc[0], rc[1], rc[2], rc[3]);
+  dev::clear(true, true);
   see(Cull(RVP, true), all, rcam, px * 3, 0, 260);
   float w = (float)refl.w, h = (float)refl.h;
   opaque(low, RVP, rcam, w, h, inMirror);
-  glDisable(GL_CLIP_DISTANCE0);
   drawSky(RVP, rcam, w, h);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-  glDepthMask(GL_FALSE);
+  dev::state({dev::LAYER, true});
   drawParts(RVP, rcam, w, h);
-  glDepthMask(GL_TRUE);
-  glDisable(GL_BLEND);
-  glDisable(GL_SCISSOR_TEST);
-  tex(TU_REFL, GL_TEXTURE_2D, refl.tex);
+  dev::anywhere();
+  dev::texture(TU_REFL, refl.tex);
 }
 
 void Renderer::mainView(const View &v, const mat4 &VP, const Cull &view, float px, const std::vector<Batch> &inMain, const std::vector<Batch> *inThin,
                         bool any) {
   const float fw = (float)W, fh = (float)H;
-  glBindFramebuffer(GL_FRAMEBUFFER, msFb);
-  glViewport(0, 0, W, H);
-  glClearColor(0, 0, 0, 0);
-  glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-  glEnable(GL_MULTISAMPLE);
+  dev::onto(msFb);
+  dev::clear(true, true);
   see(view, all, v.eye, px, 0, 1e9f, &veil);
   opaque(scene, VP, v.eye, fw, fh, inMain);
-  if (!fades.empty()) {
-    static const GLbitfield some[] = {0, 1, 9, 11, 15};
-    glEnable(GL_SAMPLE_MASK);
-    for (auto &q : fades) {
-      const GLbitfield b = some[(int)(q.k * 4 + .5f)];
-      glSampleMaski(0, q.rest ? 15 & ~b : b);
-      see(view, {q.m}, v.eye, px, 0, 1e9f, &veil);
-      opaque(scene, VP, v.eye, fw, fh, {});
-    }
-    glDisable(GL_SAMPLE_MASK);
+  for (auto &q : fades) {
+    static const uint8_t some[] = {0, 1, 9, 11, 15};
+    const uint8_t b = some[(int)(q.k * 4 + .5f)];
+    see(view, {q.m}, v.eye, px, 0, 1e9f, &veil);
+    opaque(scene, VP, v.eye, fw, fh, {}, q.rest ? 15 & ~b : b);
   }
-  auto thinly = [&](const std::function<void(const std::vector<Batch> &)> &draw) {
-    static const GLbitfield some[] = {11, 9, 1};
+  auto thinly = [&](const std::function<void(const std::vector<Batch> &, uint8_t)> &draw) {
+    static const uint8_t some[] = {11, 9, 1};
     if (!any) return;
-    glEnable(GL_SAMPLE_MASK);
     for (int k = 0; k < 3; k++)
-      if (!inThin[k].empty()) {
-        glSampleMaski(0, some[k]);
-        draw(inThin[k]);
-      }
-    glDisable(GL_SAMPLE_MASK);
+      if (!inThin[k].empty()) draw(inThin[k], some[k]);
   };
-  thinly([&](const std::vector<Batch> &b) {
+  thinly([&](const std::vector<Batch> &b, uint8_t samples) {
     see(view, {}, v.eye, px);
-    opaque(scene, VP, v.eye, fw, fh, b);
+    opaque(scene, VP, v.eye, fw, fh, b, samples);
   });
   drawSky(VP, v.eye, fw, fh);
-  glEnable(GL_BLEND);
-  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA);
-  glDepthMask(GL_FALSE);
+  dev::State glass{dev::GLASS, true};
+  dev::state(glass);
   see(view, glassy, v.eye, px, 0, 1e9f, &veil);
   common(scene[FM_PANE], v.eye, fw, fh);
   scene[FM_PANE].m("uVP", VP);
   play(FM_PANE);
   play(inMain, FM_PANE);
-  thinly([&](const std::vector<Batch> &b) { play(b, FM_PANE); });
-  glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA);
+  thinly([&](const std::vector<Batch> &b, uint8_t samples) {
+    glass.samples = samples;
+    dev::state(glass);
+    play(b, FM_PANE);
+  });
+  dev::state({dev::SMOKE, true});
   drawParts(VP, v.eye, fw, fh);
   if (gEnv.rain > .02f) {
     common(rainP, v.eye, fw, fh);
     rainP.m("uVP", VP);
-    glBindVertexArray(emptyVao);
-    glDrawArrays(GL_TRIANGLES, 0, 6 * 14000);
+    dev::drawBare(6 * 14000);
   }
-  glDisable(GL_BLEND);
-  glDepthMask(GL_TRUE);
-  glBindFramebuffer(GL_READ_FRAMEBUFFER, msFb);
-  glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hdr.fb);
-  glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+  dev::copy(msFb, hdr.fb, false);
 }
 
 void Renderer::reflectionsAndBeams(const View &v, const mat4 &VP, vec3 fwd, vec3 upv, bool raining) {
@@ -418,40 +358,35 @@ void Renderer::reflectionsAndBeams(const View &v, const mat4 &VP, vec3 fwd, vec3
     p.v3("uUp", top);
   };
   if (screenMirrors && (raining || ((river || fr.envA.x > .05f) && !lite))) {  // wet streets, open water and, after dark, polished asphalt mirror what is on the screen
-    tex(TU_A, GL_TEXTURE_2D, hdr.tex);
-    glGenerateMipmap(GL_TEXTURE_2D);
-    full(ssrT);
+    dev::makeLevels(hdr.tex);
+    dev::state({});
+    dev::onto(ssrT.fb);
     common(ssr, v.eye, (float)ssrT.w, (float)ssrT.h);
     ssr.m("uVP", VP);
     rays(ssr);
-    tri();
-    glBindFramebuffer(GL_FRAMEBUFFER, hdr.fb);
-    glViewport(0, 0, W, H);
-    tex(TU_D, GL_TEXTURE_2D, ssrT.tex);
+    dev::drawBare(3);
+    dev::onto(hdr.fb);
+    dev::texture(TU_D, ssrT.tex);
     ssrMix.use();
-    glEnable(GL_BLEND);
-    glBlendFuncSeparate(GL_DST_ALPHA, GL_ONE, GL_ZERO, GL_ONE);
-    glTextureBarrier();  // this pass reads the alpha of the very pixel it paints on; the barrier makes that well defined
-    tri();
-    glDisable(GL_BLEND);
+    dev::state({dev::MIRROR});
+    dev::readOwn();  // the alpha of the very pixel it paints on
+    dev::drawBare(3);
   }
   if (!air_.empty() && !lite) {
-    full(airT);
+    dev::state({});
+    dev::onto(airT.fb);
     common(air, v.eye, (float)airT.w, (float)airT.h);
     rays(air);
-    glUniform4fv(air.u("uL"), (GLsizei)air_.size(), &air_[0].x);
+    air.v4("uL", air_.data(), (int)air_.size());
     air.i("uN", (int)air_.size() / 3);
     air.f("uDens", .010f + .018f * fr.envA.z + .10f * sat(gEnv.fog));
-    tri();
-    glBindFramebuffer(GL_FRAMEBUFFER, hdr.fb);
-    glViewport(0, 0, W, H);
-    tex(TU_A, GL_TEXTURE_2D, airT.tex);
+    dev::drawBare(3);
+    dev::onto(hdr.fb);
+    dev::texture(TU_A, airT.tex);
     copy.use();
-    glEnable(GL_BLEND);
-    glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
-    tri();
-    glDisable(GL_BLEND);
-    tex(TU_A, GL_TEXTURE_2D, hdr.tex);
+    dev::state({dev::LIGHT});
+    dev::drawBare(3);
+    dev::texture(TU_A, hdr.tex);
   }
 }
 
@@ -461,58 +396,52 @@ void Renderer::adapt(const View &v) {
   lastEye = v.eye;
   lastHour = gEnv.hour;
   lastT = gTime;
-  full(eyeT);
+  dev::onto(eyeT.fb);
   common(meter, v.eye, 1, 1);
   meter.f("uRate", cut ? 1.f : 1 - expf(-1.4f * dt));
-  if (cut)
-    glDisable(GL_BLEND);
-  else
-    glEnable(GL_BLEND);
-  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
-  tri();
-  glDisable(GL_BLEND);
-  tex(TU_METER, GL_TEXTURE_2D, eyeT.tex);
+  dev::state({cut ? dev::SOLID : dev::EASE});
+  dev::drawBare(3);
+  dev::texture(TU_METER, eyeT.tex);
 }
 
 void Renderer::occlusion(const View &v, const mat4 &P, vec3 ss) {
-  full(aoT);
+  dev::state({});
+  dev::onto(aoT.fb);
   common(ao, v.eye, (float)aoT.w, (float)aoT.h);
   ao.m("uP", P);
-  tri();
-  full(aoB);
+  dev::drawBare(3);
+  dev::onto(aoB.fb);
   common(blur, v.eye, (float)aoT.w, (float)aoT.h);
-  tex(TU_A, GL_TEXTURE_2D, aoT.tex);
+  dev::texture(TU_A, aoT.tex);
   blur.v3("uSunS", ss);
-  tri();
+  dev::drawBare(3);
 }
 
 void Renderer::glow() {
+  dev::state({});
   down.use();
   for (int i = 0; i < BL; i++) {
-    full(bloom[i]);
-    tex(TU_A, GL_TEXTURE_2D, i ? bloom[i - 1].tex : hdr.tex);
+    dev::onto(bloom[i].fb);
+    dev::texture(TU_A, i ? bloom[i - 1].tex : hdr.tex);
     down.f("uFirst", i ? 0 : 1);
-    tri();
+    dev::drawBare(3);
   }
   up.use();
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_ONE, GL_ONE);
+  dev::state({dev::GLOW});
   for (int i = BL - 1; i > 0; i--) {
-    full(bloom[i - 1]);
-    tex(TU_A, GL_TEXTURE_2D, bloom[i].tex);
-    tri();
+    dev::onto(bloom[i - 1].fb);
+    dev::texture(TU_A, bloom[i].tex);
+    dev::drawBare(3);
   }
-  glDisable(GL_BLEND);
 }
 
-void Renderer::grade(const View &v, vec3 ss, GLuint outFb, int outW, int outH) {
-  glBindFramebuffer(GL_FRAMEBUFFER, outFb);
-  glViewport(0, 0, outW, outH);
-  glBindVertexArray(emptyVao);
-  common(post, v.eye, (float)outW, (float)outH);
-  tex(TU_A, GL_TEXTURE_2D, hdr.tex);
-  tex(TU_D, GL_TEXTURE_2D, bloom[0].tex);
-  tex(TU_E, GL_TEXTURE_2D, aoB.tex);
+void Renderer::grade(const View &v, vec3 ss, const dev::Surface &out) {
+  dev::state({});
+  dev::onto(out);
+  common(post, v.eye, (float)out.w, (float)out.h);
+  dev::texture(TU_A, hdr.tex);
+  dev::texture(TU_D, bloom[0].tex);
+  dev::texture(TU_E, aoB.tex);
   post.v3("uSunS", ss);
   post.f("uVhs", v.vhs);
   post.f("uDof", v.dof);
@@ -521,5 +450,5 @@ void Renderer::grade(const View &v, vec3 ss, GLuint outFb, int outW, int outH) {
   post.f("uSat", v.sat);
   post.f("uNear", nearZ);
   post.f("uFar", farZ);
-  tri();
+  dev::drawBare(3);
 }

@@ -8,59 +8,13 @@
 
 #include "render/shaders.h"
 
-GLint Prog::u(const char *n) {
-  for (auto &l : loc)
-    if (l.first == n) return l.second;
-  GLint g = glGetUniformLocation(id, n);
-  loc.push_back({n, g});
-  return g;
-}
-
-static GLuint compileStage(GLenum t, const char *name, const char *src, bool common, const std::string &defs) {
-  GLuint s = glCreateShader(t);
-  const char *p[4] = {"#version 450 core\n", defs.c_str(), common ? GLSL_COMMON : "", src};
-  glShaderSource(s, 4, p, nullptr);
-  glCompileShader(s);
-  GLint ok;
-  glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-  if (!ok) {
-    char log[4096];
-    glGetShaderInfoLog(s, sizeof log, nullptr, log);
-    fprintf(stderr, "shader %s failed:\n%s\n", name, log);
-    exit(1);
-  }
-  return s;
-}
 Prog makeProg(const char *name, const char *vs, const char *fs, const std::string &defs, bool vsCommon, bool fsCommon) {
-  Prog p;
-  p.id = glCreateProgram();
-  GLuint a = compileStage(GL_VERTEX_SHADER, name, vs, vsCommon, defs), b = compileStage(GL_FRAGMENT_SHADER, name, fs, fsCommon, defs);
-  glAttachShader(p.id, a);
-  glAttachShader(p.id, b);
-  glLinkProgram(p.id);
-  GLint ok;
-  glGetProgramiv(p.id, GL_LINK_STATUS, &ok);
-  if (!ok) {
-    char log[4096];
-    glGetProgramInfoLog(p.id, sizeof log, nullptr, log);
-    fprintf(stderr, "link %s failed:\n%s\n", name, log);
-    exit(1);
-  }
-  glDeleteShader(a);
-  glDeleteShader(b);
-  GLuint k = glGetUniformBlockIndex(p.id, "Frame");
-  if (k != GL_INVALID_INDEX) glUniformBlockBinding(p.id, k, 0);
-  p.use();
-  static const std::pair<const char *, int> un[] = {{"uNoise", TU_NOISE}, {"uAtlas", TU_ATLAS}, {"uRefl", TU_REFL}, {"uShadow", TU_SHADOW}, {"uWear", TU_WEAR},
-                                                    {"uLDat", TU_LDAT},   {"uLIdx", TU_LIDX},   {"uWave", TU_WAVE}, {"uWords", TU_WORDS},   {"uDef", TU_DEF},
-                                                    {"uLeaf", TU_LEAF},   {"uMeter", TU_METER}, {"uTex", TU_A},     {"uZ", TU_B},           {"uDepth", TU_C},
-                                                    {"uBloom", TU_D},     {"uSsr", TU_D},       {"uAO", TU_E},      {"uRoof", TU_E},        {"uFont", TU_A},
-                                                    {"uSurf", TU_SURF},   {"uSurfN", TU_SURFN}};
-  for (auto &q : un) {
-    GLint l = glGetUniformLocation(p.id, q.first);
-    if (l >= 0) glUniform1i(l, q.second);
-  }
-  return p;
+  static const std::vector<std::pair<const char *, int>> unit{{"uNoise", TU_NOISE}, {"uAtlas", TU_ATLAS}, {"uRefl", TU_REFL}, {"uShadow", TU_SHADOW}, {"uWear", TU_WEAR},
+                                                              {"uLDat", TU_LDAT},   {"uLIdx", TU_LIDX},   {"uWave", TU_WAVE}, {"uWords", TU_WORDS},   {"uDef", TU_DEF},
+                                                              {"uLeaf", TU_LEAF},   {"uMeter", TU_METER}, {"uTex", TU_A},     {"uZ", TU_B},           {"uDepth", TU_C},
+                                                              {"uBloom", TU_D},     {"uSsr", TU_D},       {"uAO", TU_E},      {"uRoof", TU_E},        {"uFont", TU_A},
+                                                              {"uSurf", TU_SURF},   {"uSurfN", TU_SURFN}};
+  return dev::makeProg(name, {defs.c_str(), vsCommon ? GLSL_COMMON : "", vs}, {defs.c_str(), fsCommon ? GLSL_COMMON : "", fs}, unit);
 }
 
 Cull::Cull(const mat4 &a, bool persp) : n(persp ? 5 : 4) {
@@ -439,36 +393,30 @@ static void brew(const Mesh &m, Cooked &o) {
     k += 3;
   }
 }
-void GpuMesh::layout(GLuint &a) const {
-  glGenVertexArrays(1, &a);
-  glBindVertexArray(a);
-  glBindBuffer(GL_ARRAY_BUFFER, vb);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib);
-  for (int k = 0; k < 5; k++) glEnableVertexAttribArray(k);
-  glVertexAttribPointer(0, 3, GL_FLOAT, 0, sizeof(GVtx), (void *)offsetof(GVtx, p));
-  glVertexAttribPointer(1, 4, GL_INT_2_10_10_10_REV, 1, sizeof(GVtx), (void *)offsetof(GVtx, n));
-  glVertexAttribPointer(2, 2, GL_FLOAT, 0, sizeof(GVtx), (void *)offsetof(GVtx, uv));
-  glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, sizeof(GVtx), (void *)offsetof(GVtx, c));
-  glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, sizeof(GVtx), (void *)offsetof(GVtx, m));
+void GpuMesh::ready(const dev::Buffer &inst) const {
+  static const dev::Layout L = dev::makeLayout({{0, 3, dev::F32, offsetof(GVtx, p)},
+                                                {1, 4, dev::S10, offsetof(GVtx, n)},
+                                                {2, 2, dev::F32, offsetof(GVtx, uv)},
+                                                {3, 4, dev::U8, offsetof(GVtx, c)},
+                                                {4, 4, dev::U8, offsetof(GVtx, m)},
+                                                {5, 4, dev::F32, 0, true},
+                                                {6, 4, dev::F32, 16, true},
+                                                {7, 4, dev::F32, 32, true},
+                                                {8, 4, dev::F32, offsetof(InstV, tint), true},
+                                                {9, 1, dev::F32, offsetof(InstV, def), true}},
+                                               sizeof(GVtx), sizeof(InstV));
+  dev::vertices(L, vb, &ib, &inst);
 }
 
 void GpuMesh::commit(const Cooked &m, bool dyn) {
-  if (!vb) {
-    glGenBuffers(1, &vb);
-    glGenBuffers(1, &ib);
-    layout(vao);
-  }
-  glBindVertexArray(vao);
-  glBindBuffer(GL_ARRAY_BUFFER, vb);
-  GLenum use = dyn ? GL_STREAM_DRAW : GL_STATIC_DRAW;
   ch = m.ch;
   wall = m.wall;
   c = (m.lo + m.hi) * .5f;
   h = (m.hi - m.lo) * .5f;
-  glBufferData(GL_ARRAY_BUFFER, m.v.size() * sizeof(GVtx), m.v.data(), use);
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER, m.i.size() * 4, m.i.data(), use);
+  dev::writeBuffer(vb, m.v.data(), m.v.size() * sizeof(GVtx), dyn);
+  dev::writeBuffer(ib, m.i.data(), m.i.size() * 4, dyn);
   n = 0;
-  for (auto &q : ch) n += (GLsizei)q.n[0];
+  for (auto &q : ch) n += (int)q.n[0];
 }
 
 void GpuMesh::upload(const Mesh &m, bool dyn) {
@@ -479,44 +427,17 @@ void GpuMesh::upload(const Mesh &m, bool dyn) {
 }
 
 void GpuMesh::free() {
-  if (vb) {
-    glDeleteVertexArrays(1, &vao);
-    if (vaoI) glDeleteVertexArrays(1, &vaoI);
-    glDeleteBuffers(1, &vb);
-    glDeleteBuffers(1, &ib);
-  }
-  vao = vaoI = vb = ib = 0;
+  dev::freeBuffer(vb);
+  dev::freeBuffer(ib);
   n = 0;
   ch.clear();
   wall.clear();
 }
 
-void GpuMesh::instances(GLuint ivb, size_t at, int k, int fam, int lod) const {
+void GpuMesh::instances(const dev::Buffer &inst, int at, int k, int fam, int lod) const {
   for (auto &q : ch)
     if (q.fam == fam && q.n[lod]) {
-      if (!vaoI) {
-        layout(vaoI);
-        for (int a = 5; a < 10; a++) {
-          glEnableVertexAttribArray(a);
-          glVertexAttribDivisor(a, 1);
-        }
-      }
-      glBindVertexArray(vaoI);
-      glBindBuffer(GL_ARRAY_BUFFER, ivb);
-      for (int a = 0; a < 4; a++) glVertexAttribPointer(5 + a, 4, GL_FLOAT, 0, sizeof(InstV), (void *)(at + a * 16));
-      glVertexAttribPointer(9, 1, GL_FLOAT, 0, sizeof(InstV), (void *)(at + offsetof(InstV, def)));
-      glDrawElementsInstanced(GL_TRIANGLES, (GLsizei)q.n[lod], GL_UNSIGNED_INT, (void *)(size_t)(q.first[lod] * 4), k);
+      ready(inst);
+      dev::drawIndexed(q.first[lod], (int)q.n[lod], k, at);
     }
-}
-
-GLuint makeTex(int w, int h, GLenum ifmt, GLenum fmt, GLenum type, const void *px, bool lin, GLenum wrap) {
-  GLuint t;
-  glGenTextures(1, &t);
-  glBindTexture(GL_TEXTURE_2D, t);
-  glTexImage2D(GL_TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, px);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, lin ? GL_LINEAR : GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, lin ? GL_LINEAR : GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
-  return t;
 }

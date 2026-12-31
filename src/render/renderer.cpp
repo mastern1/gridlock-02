@@ -46,69 +46,44 @@ void Renderer::init(const std::function<void(float)> &show) {
   up = makeProg("up", VS_FULL, FS_UP);
   post = makeProg("post", VS_FULL, FS_POST);
   ui = makeProg("ui", VS_UI, FS_UI, "", false, false);
-  glGenVertexArrays(1, &emptyVao);
   makeWear();
   makeWaves();
   makeLeaves();
   makeSurfaces();
-  glGenBuffers(1, &ubo);
-  glGenBuffers(1, &ivb);
-  auto depthArray = [&](GLuint &t, GLuint *fb, int n, bool cmp) {
-    glGenTextures(1, &t);
-    glBindTexture(GL_TEXTURE_2D_ARRAY, t);
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, SM, SM, n, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
-    GLenum f = cmp ? GL_LINEAR : GL_NEAREST;
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, f);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, f);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    if (cmp) {
-      glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-      glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-    }
-    glGenFramebuffers(n, fb);
-    for (int i = 0; i < n; i++) {
-      glBindFramebuffer(GL_FRAMEBUFFER, fb[i]);
-      glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, t, 0, i);
-      glDrawBuffer(GL_NONE);
-      glReadBuffer(GL_NONE);
-      glClear(GL_DEPTH_BUFFER_BIT);
+  auto depthArray = [&](dev::Texture &t, dev::Surface *fb, int n, bool cmp) {
+    dev::TexInfo i{SM, SM, dev::DEPTH32F, n};
+    i.smooth = i.compare = cmp;
+    t = dev::makeTexture(i);
+    for (int k = 0; k < n; k++) {
+      fb[k] = dev::makeSurface(SM, SM, nullptr, &t, k);
+      dev::onto(fb[k]);
+      dev::clear(false, true);
     }
   };
   depthArray(smTex, smFb, CASC, true);
   depthArray(keepTex, keepFb, 2, false);
-  roofTex = makeTex(512, 512, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr, false);
-  glGenFramebuffers(1, &roofFb);
-  glBindFramebuffer(GL_FRAMEBUFFER, roofFb);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, roofTex, 0);
-  glDrawBuffer(GL_NONE);
-  glReadBuffer(GL_NONE);
+  auto table = [](int w, int h, dev::Format f, const void *px = nullptr) {  // read number by number, never between two of them
+    dev::TexInfo i{w, h, f};
+    i.smooth = false;
+    return dev::makeTexture(i, px);
+  };
+  roofTex = table(512, 512, dev::DEPTH24);
+  roofFb = dev::makeSurface(512, 512, nullptr, &roofTex);
   defs.resize(DMAX * (LN + 1));
-  defTex = makeTex(LN + 1, DMAX, GL_RGBA32F, GL_RGBA, GL_FLOAT, defs.data(), false);
-  lDat = makeTex(3, LMAX, GL_RGBA32F, GL_RGBA, GL_FLOAT, nullptr, false);
-  lIdx = makeTex(GRID * 4, GRID, GL_RGBA16UI, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr, false);
-  glGenVertexArrays(1, &partVao);
-  glGenBuffers(1, &partVb);
-  glBindVertexArray(partVao);
-  glBindBuffer(GL_ARRAY_BUFFER, partVb);
-  glEnableVertexAttribArray(0);
-  glVertexAttribPointer(0, 4, GL_FLOAT, 0, sizeof(PartV), (void *)0);
-  glEnableVertexAttribArray(1);
-  glVertexAttribPointer(1, 4, GL_UNSIGNED_BYTE, 1, sizeof(PartV), (void *)16);
-  glEnableVertexAttribArray(2);
-  glVertexAttribPointer(2, 2, GL_FLOAT, 0, sizeof(PartV), (void *)20);
-  glEnableVertexAttribArray(3);
-  glVertexAttribPointer(3, 2, GL_FLOAT, 0, sizeof(PartV), (void *)28);
-  glGenVertexArrays(1, &uiVao);
-  glGenBuffers(1, &uiVb);
-  glBindVertexArray(uiVao);
-  glBindBuffer(GL_ARRAY_BUFFER, uiVb);
-  glEnableVertexAttribArray(0);
-  glVertexAttribPointer(0, 2, GL_FLOAT, 0, 32, (void *)0);
-  glEnableVertexAttribArray(1);
-  glVertexAttribPointer(1, 2, GL_FLOAT, 0, 32, (void *)8);
-  glEnableVertexAttribArray(2);
-  glVertexAttribPointer(2, 4, GL_FLOAT, 0, 32, (void *)16);
+  defTex = table(LN + 1, DMAX, dev::RGBA32F, defs.data());
+  lDat = table(3, LMAX, dev::RGBA32F);
+  lIdx = table(GRID * 4, GRID, dev::RGBA16UI);
+}
+
+// A pattern that repeats, with all its smaller sizes.
+static dev::Texture tiling(int n, dev::Format f, const void *px) {
+  dev::TexInfo i{n, n, f};
+  i.levels = dev::ALL;
+  i.repeat = true;
+  i.sharp = 8;
+  const dev::Texture t = dev::makeTexture(i, px);
+  dev::makeLevels(t);
+  return t;
 }
 
 void Renderer::makeNoise() {
@@ -156,8 +131,7 @@ void Renderer::makeNoise() {
     b.swap(t);
   }
   for (int i = 0; i < N * N; i++) px[i * 4 + 2] = b16(w[i] - b[i] + .5f);
-  noise = makeTex(N, N, GL_RGBA16, GL_RGBA, GL_UNSIGNED_SHORT, px.data(), true, GL_REPEAT);
-  mips();
+  noise = tiling(N, dev::RGBA16, px.data());
 }
 
 void Renderer::makeWear() {
@@ -228,8 +202,7 @@ void Renderer::makeWear() {
       dab(x + cosf(a) * d, y + sinf(a) * d, r.r(.8f, 5.5f) * (1 - .6f * d / sp), 3, r.r(.25f, .8f));
     }
   }
-  wear = makeTex(N, N, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, px.data(), true, GL_REPEAT);
-  mips();
+  wear = tiling(N, dev::RGBA8, px.data());
 }
 
 void Renderer::makeWaves() {
@@ -270,21 +243,17 @@ void Renderer::makeWaves() {
     g[i + 2] = g[i] * g[i] + g[i + 1] * g[i + 1];
     g[i + 3] = sat(g[i + 3] * 1.4f + .5f);
   }
-  wave = makeTex(N, N, GL_RGBA16F, GL_RGBA, GL_FLOAT, g.data(), true, GL_REPEAT);
-  mips();
+  wave = tiling(N, dev::RGBA16F, g.data());
 }
 
 void Renderer::makeLeaves() {
   const int N = 512, K = 5;
   std::vector<vec4> px((size_t)N * N);
   std::vector<uint8_t> out;
-  glGenTextures(1, &leaf);
-  glBindTexture(GL_TEXTURE_2D_ARRAY, leaf);
-  for (int l = 0, n = N; n; l++, n /= 2) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, GL_RGBA8, n, n, K, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 4);
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  dev::TexInfo t{N, N, dev::RGBA8, K, dev::ALL};
+  t.repeat = true;
+  t.sharp = 4;
+  leaf = dev::makeTexture(t);
   for (int k = 0; k < K; k++) {
     Rng r(77 + k);
     std::fill(px.begin(), px.end(), vec4{0, 0, 0, 0});
@@ -381,7 +350,7 @@ void Renderer::makeLeaves() {
         out[i * 4 + 2] = MB::b8(o.z);
         out[i * 4 + 3] = MB::b8(o.w);
       }
-      glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, n, n, 1, GL_RGBA, GL_UNSIGNED_BYTE, out.data());
+      dev::writeTexture(leaf, n, n, out.data(), l, k);
     }
   }
 }
@@ -434,27 +403,25 @@ bool Renderer::mirrorRect(const mat4 &VP, vec3 eye, int *rc) const {
   return true;
 }
 
-Target Renderer::makeTarget(int w, int h, GLenum fmt, bool dep) {
+Target Renderer::makeTarget(int w, int h, dev::Format fmt, bool dep, int levels, bool smooth) {
   Target t;
   t.w = w;
   t.h = h;
-  glGenFramebuffers(1, &t.fb);
-  glBindFramebuffer(GL_FRAMEBUFFER, t.fb);
-  t.tex = makeTex(w, h, fmt, GL_RGBA, GL_FLOAT, nullptr);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t.tex, 0);
+  dev::TexInfo i{w, h, fmt, 0, levels, smooth};
+  t.tex = dev::makeTexture(i);
   if (dep) {
-    t.depth = makeTex(w, h, GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr, false);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, t.depth, 0);
+    dev::TexInfo d{w, h, dev::DEPTH32F};
+    d.smooth = false;
+    t.depth = dev::makeTexture(d);
   }
+  t.fb = dev::makeSurface(w, h, &t.tex, dep ? &t.depth : nullptr);
   return t;
 }
 
 void Renderer::freeTarget(Target &t) {
-  if (t.fb) {
-    glDeleteFramebuffers(1, &t.fb);
-    glDeleteTextures(1, &t.tex);
-    if (t.depth) glDeleteTextures(1, &t.depth);
-  }
+  dev::freeSurface(t.fb);
+  dev::freeTexture(t.tex);
+  dev::freeTexture(t.depth);
   t = Target();
 }
 
@@ -462,61 +429,39 @@ void Renderer::resize(int w, int h) {
   if (w == W && h == H) return;
   W = w;
   H = h;
-  if (msFb) {
-    glDeleteFramebuffers(1, &msFb);
-    glDeleteRenderbuffers(1, &msCol);
-    glDeleteTextures(1, &msDep);
-  }
-  glGenFramebuffers(1, &msFb);
-  glBindFramebuffer(GL_FRAMEBUFFER, msFb);
-  glGenRenderbuffers(1, &msCol);
-  glBindRenderbuffer(GL_RENDERBUFFER, msCol);
-  glRenderbufferStorageMultisample(GL_RENDERBUFFER, 4, GL_RGBA16F, w, h);
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, msCol);
-  glGenTextures(1, &msDep);
-  glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, msDep);
-  glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, 4, GL_DEPTH_COMPONENT32F, w, h, GL_TRUE);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D_MULTISAMPLE, msDep,
-                         0);  // a texture, so the post passes can read depth without a resolve
+  dev::freeSurface(msFb);
+  dev::freeTexture(msCol);
+  dev::freeTexture(msDep);
+  dev::TexInfo c{w, h, dev::RGBA16F}, d{w, h, dev::DEPTH32F};
+  c.samples = d.samples = 4;
+  c.drawOnly = true;
+  msCol = dev::makeTexture(c);
+  msDep = dev::makeTexture(d);  // the passes that follow read the depth of every sample
+  msFb = dev::makeSurface(w, h, &msCol, &msDep);
   for (Target *t : {&hdr, &refl, &zT, &ssrT, &aoT, &aoB, &airT}) freeTarget(*t);
   for (auto &b : bloom) freeTarget(b);
   int hw = std::max(1, w / 2), hh = std::max(1, h / 2);
-  hdr = makeTarget(w, h, GL_RGBA16F, false);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 5);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-  glGenerateMipmap(GL_TEXTURE_2D);
-  airT = makeTarget(std::max(1, w / 2), std::max(1, h / 2), GL_R11F_G11F_B10F, false);
-  if (!eyeT.fb) eyeT = makeTarget(1, 1, GL_RGBA16F, false), lastHour = -9;
-  refl = makeTarget(hw, hh, GL_RGBA16F, true);
-  zT = makeTarget(hw, hh, GL_R32F, false);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  ssrT = makeTarget(hw, hh, GL_RGBA16F, false);
-  aoT = makeTarget(hw, hh, GL_RG16F, false);
-  aoB = makeTarget(hw, hh, GL_RG8, false);
+  hdr = makeTarget(w, h, dev::RGBA16F, false, 6);
+  dev::makeLevels(hdr.tex);
+  airT = makeTarget(hw, hh, dev::R11G11B10F, false);
+  if (!eyeT.w) eyeT = makeTarget(1, 1, dev::RGBA16F, false), lastHour = -9;
+  refl = makeTarget(hw, hh, dev::RGBA16F, true);
+  zT = makeTarget(hw, hh, dev::R32F, false, 1, false);
+  ssrT = makeTarget(hw, hh, dev::RGBA16F, false);
+  aoT = makeTarget(hw, hh, dev::RG16F, false);
+  aoB = makeTarget(hw, hh, dev::RG8, false);
   int bw = w / 2, bh = h / 2;
   for (auto &b : bloom) {
     bw = std::max(1, bw / 2);
     bh = std::max(1, bh / 2);
-    b = makeTarget(bw, bh, GL_R11F_G11F_B10F, false);
+    b = makeTarget(bw, bh, dev::R11G11B10F, false);
   }
-}
-
-void Renderer::tex(int u, GLenum t, GLuint id) {
-  glActiveTexture(GL_TEXTURE0 + u);
-  glBindTexture(t, id);
 }
 
 void Renderer::common(Prog &p, vec3 cam, float w, float h) {
   p.use();
   p.v3("uCam", cam);
   p.v2("uRes", w, h);
-}
-
-void Renderer::full(Target &t) {
-  glBindFramebuffer(GL_FRAMEBUFFER, t.fb);
-  glViewport(0, 0, t.w, t.h);
-  glBindVertexArray(emptyVao);
 }
 
 // ---- light and weather of this moment -----------------------------------
@@ -649,10 +594,8 @@ void Renderer::gridLights(vec3 eye) {
   ix.assign((size_t)GRID * GRID * 16, 0);
   for (int i = 0; i < GRID * GRID; i++)
     for (int j = 0; j < cnt[i]; j++) ix[(size_t)i * 16 + j] = cell[(size_t)i * 16 + j].i;
-  tex(TU_LDAT, GL_TEXTURE_2D, lDat);
-  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 3, (GLsizei)ord.size(), GL_RGBA, GL_FLOAT, dat.data());
-  tex(TU_LIDX, GL_TEXTURE_2D, lIdx);
-  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, GRID * 4, GRID, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, ix.data());
+  dev::writeTexture(lDat, 3, (int)ord.size(), dat.data());
+  dev::writeTexture(lIdx, GRID * 4, GRID, ix.data());
 }
 
 void Renderer::airLights(vec3 eye, vec3 fwd) {
@@ -701,10 +644,10 @@ void Renderer::see(const Cull &cu, const std::vector<const GpuMesh *> &src, vec3
       uint32_t n = q.n[l], at = q.first[l];
       if (!n) continue;
       auto &r = runs[q.fam];
-      if (!r.empty() && r.back().vao == m->vao && r.back().first + r.back().n == at)
+      if (!r.empty() && r.back().m == m && r.back().first + r.back().n == at)
         r.back().n += n;
       else
-        r.push_back({m->vao, at, n});
+        r.push_back({m, at, n});
     }
   }
 }
@@ -715,34 +658,21 @@ int Renderer::level(float size) {
   return l;
 }
 
-void Renderer::solidSides(int f, bool mirrored) {
-  if (f == FM_WALL || f == FM_GROUND) {
-    glEnable(GL_CULL_FACE);
-    glFrontFace(mirrored ? GL_CW : GL_CCW);
-  } else
-    glDisable(GL_CULL_FACE);
-}
-
-void Renderer::still() {
-  glVertexAttrib4f(5, 1, 0, 0, 0);
-  glVertexAttrib4f(6, 0, 1, 0, 0);
-  glVertexAttrib4f(7, 0, 0, 1, 0);
-  glVertexAttrib4f(8, 1, 1, 1, 0);
-  glVertexAttrib1f(9, 0);
+dev::State::Sides Renderer::solidSides(int f, bool mirrored) {
+  return f != FM_WALL && f != FM_GROUND ? dev::State::BOTH : mirrored ? dev::State::FRONT_MIRRORED : dev::State::FRONT;
 }
 
 void Renderer::play(int f) const {
-  GLuint v = 0;
-  still();
   for (auto &r : runs[f]) {
-    if (r.vao != v) glBindVertexArray(v = r.vao);
-    glDrawElements(GL_TRIANGLES, (GLsizei)r.n, GL_UNSIGNED_INT, (void *)(size_t)(r.first * 4));
+    r.m->ready(ivb);
+    dev::drawIndexed(r.first, (int)r.n);
   }
 }
 
 void Renderer::sortInsts() {
   std::stable_sort(insts.begin(), insts.end(), [](const Inst &a, const Inst &b) { return a.m < b.m; });
   iv.clear();
+  iv.push_back({{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}, {1, 1, 1, 0}, 0, {}});
   sph.clear();
   for (auto &i : insts) {
     vec3 c = xform(i.x, i.m->c);

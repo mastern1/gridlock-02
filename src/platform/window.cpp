@@ -19,7 +19,7 @@
 #include "game/game.h"
 #include "paint/canvas.h"
 #include "platform/context.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "render/renderer.h"
 #include "save/saves.h"
 #include "ui/front.h"
@@ -316,7 +316,7 @@ void Window::show() {
   double t = now();
   const double due = t + pace.wait(t);
   if (due > t) {
-    glFlush();
+    dev::flush();
     if (t = now(); t < due) usleep((useconds_t)((due - t) * 1e6));
     t = now();
   }
@@ -334,7 +334,7 @@ void Window::picture() {
   R.fixed = front.sharp > 0;
   R.screenMirrors = front.mirrors;
   if (R.fixed) R.scale = 1, R.lite = false;
-  game.frame(dt, 0, pw, ph, R.fixed ? Front::sharpOf(front.sharp) : scale * R.scale);
+  game.frame(dt, {0, pw, ph}, R.fixed ? Front::sharpOf(front.sharp) : scale * R.scale);
   const float work = (float)(now() - t0) * 1000;
   report(t0, work);
   pace.cost(std::max(work, R.gpuMs));
@@ -346,8 +346,7 @@ void Window::picture() {
 void Window::loading(float k) {
   pump();
   place();
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  front.loading(k, 0, pw, ph);
+  front.loading(k, {0, pw, ph});
   SDL_GL_SwapWindow(win);
   if (quit) {
     leave();
@@ -359,7 +358,7 @@ void Window::run() {
   open();
   saves.open(Saves::folder());
   game.init([this](float k) { loading(k); });
-  game.warm(0, pw, ph, scale, [this](float k) { loading(.95f + .05f * k); });
+  game.warm({0, pw, ph}, scale, [this](float k) { loading(.95f + .05f * k); });
   game.in = Input();
   held.none(game.in);
   ready = true;

@@ -41,22 +41,20 @@ void Renderer::makeSurfaces() {
     });
   for (auto &t : pool) t.join();
   for (int k = 0; k < 2; k++) {
-    GLuint &t = k ? surfN : surf;
-    glGenTextures(1, &t);
-    glBindTexture(GL_TEXTURE_2D_ARRAY, t);
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, k ? GL_RGBA8 : GL_SRGB8_ALPHA8, N, N, L, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    dev::TexInfo in{N, N, k ? dev::RGBA8 : dev::SRGBA8, L, dev::ALL};
+    in.repeat = true;
+    in.sharp = 8;
+    dev::Texture &t = k ? surfN : surf;
+    t = dev::makeTexture(in);
     for (int i = 0; i < L; i++) {
       unsigned char *p = px[(size_t)(i * 2 + k)];
       if (!p) {
         fprintf(stderr, "surface %d cannot be read\n", i * 2 + k);
         exit(1);
       }
-      glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, i, N, N, 1, GL_RGBA, GL_UNSIGNED_BYTE, p);
+      dev::writeTexture(t, N, N, p, 0, i);
       stbi_image_free(p);
     }
-    glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    dev::makeLevels(t);
   }
 }

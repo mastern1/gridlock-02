@@ -683,9 +683,8 @@ void Front::credits(float t) {
   }
 }
 
-void Front::loading(float k, GLuint fb, int pw, int ph) {
-  Renderer::tex(TU_NOISE, GL_TEXTURE_2D, R.noise);
-  ink.begin(fb, pw, ph);
+void Front::loading(float k, const dev::Surface &out) {
+  ink.begin(out);
   const float z = std::min(142.f, ink.W * .105f);
   ink.box(0, 0, ink.W, ink.H, 0, C(0x14131a), C(0x2a2430));
   ink.box(0, ink.H - 86, ink.W, 86, 0, C(0x0d0c11));
@@ -712,12 +711,12 @@ void Front::showSpeed() const {
   ink.text(FN_BODY, 14, 28, ink.H - 12, C(Ink::PAPER), fmt("%.0f fps    graphics %.1f ms    processor %.1f ms", speed.fps, speed.gpu, speed.cpu), -1, Hud::ol(1.8f));
 }
 
-void Front::paint(bool play, bool tape, const Snap &s, const View &v, float dt, GLuint fb, int pw, int ph) {
-  ink.begin(fb, pw, ph);
+void Front::paint(bool play, bool tape, const Snap &s, const View &v, float dt, const dev::Surface &out) {
+  ink.begin(out);
   if (play) {
-    ui.begin(pw, ph);
+    ui.begin(out.w, out.h);
     player.sight(v);
-    ui.flush(fb, pw, ph);
+    ui.flush(out);
     hud.live(sk8, s, v, dt);
     hud.take(20, ink.H - 206, 184, 206);
     Ink::Dim d(ink, (hero.dead || hero.busted ? sat(1 - hero.deadT * 2.5f) : 1.f) * (1 - hud.sceneA));

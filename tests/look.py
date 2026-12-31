@@ -15,7 +15,7 @@ static Vehicle *myCab() { Vehicle *b=nullptr; float d=1e9f; for (auto &c:cars.v)
 static void pose(Stage &s, const char *n, vec3 e, vec3 t, float fov=.75f) {
   Vehicle *c=myCab(); if(!c) return;
   View v=s.v; v.eye=c->p+qrot(c->q,e); v.at=c->p+qrot(c->q,t); v.fov=fov; v.live=false; v.dof=0; v.roll=0;
-  for(int i=0;i<8;i++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
+  for(int i=0;i<8;i++) game.draw(v,1/60.f,{s.fb, s.w, s.h},1);
   glFinish(); s.shot(n);
 }
 static void around(Stage &s, const char *p) {
@@ -48,13 +48,13 @@ static void stand(Stage &s, int kind, const char *n, float x, float z) {
   vec3 lo=c.local(hero.p);
   printf("STAND %-10s x %.2f old %.3f real %.3f hero %.3f\n", n, x, bodyTop(kind,x), carArt.top(kind,x,z), lo.y);
   View v=s.v; v.eye=hero.p+vec3{1.3f,.55f,1.9f}; v.at=hero.p+vec3{0,.25f,0}; v.fov=.6f; v.live=false; v.dof=0;
-  for(int k=0;k<8;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
+  for(int k=0;k<8;k++) game.draw(v,1/60.f,{s.fb, s.w, s.h},1);
   s.shot(n);
 }
 static void spot(Stage &s, const char *n, vec3 at, float hour, vec3 eye, vec3 look, float fov=.95f, float wet=0) {
   s.play(at, 0, hour); if(wet>0){ gEnv.rain=wet*.6f; gEnv.wet=wet; } s.run(1.f,1);
   View v=s.v; v.eye=eye; v.at=look; v.fov=fov; v.live=false; v.dof=0; v.roll=0;
-  for(int k=0;k<10;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
+  for(int k=0;k<10;k++) game.draw(v,1/60.f,{s.fb, s.w, s.h},1);
   s.shot(n);
 }
 static void soles(Stage &s, const char *n, vec3 at, float hour) {  // the hero standing still, camera at his shoes
@@ -62,7 +62,7 @@ static void soles(Stage &s, const char *n, vec3 at, float hour) {  // the hero s
   const vec3 a=game.shown.sk.j[J_SOL], b=game.shown.sk.j[J_SOR]; auto top=[](vec3 q){ return W.drawn(q.x,q.z,W.ground(q.x,q.z,hero.p.y+.3f).y); };
   printf("SOLES %-9s hero %.3f drawn %.3f left sole %+.1f mm right %+.1f mm\n", n, hero.p.y, top(a), (a.y-top(a))*1000, (b.y-top(b))*1000);
   View v=s.v; v.eye=hero.p+vec3{.5f,.28f,.75f}; v.at=hero.p+vec3{0,.06f,0}; v.fov=.6f; v.live=false; v.dof=0; v.roll=0;
-  for(int k=0;k<8;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
+  for(int k=0;k<8;k++) game.draw(v,1/60.f,{s.fb, s.w, s.h},1);
   s.shot(n);
 }
 // Every place in the city where something flat is drawn 3 to 70 mm above the ground that feet stand on, summed up by tile kind, material, colour and height.
@@ -87,7 +87,7 @@ static void sunk(Stage &) {
 static void portrait(Stage &s, const char *n, float turn, float d, float at, float up=0, float fov=.5f) {
   const vec3 F=yawDir(hero.yaw+turn), c=game.shown.sk.j[J_PELVIS]*1.f; vec3 q{c.x, game.shown.pos.y+at, c.z};
   View v=s.v; v.eye=q+F*d+vec3{0,up,0}; v.at=q; v.fov=fov; v.live=false; v.dof=0; v.roll=0;
-  for(int k=0;k<6;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1);
+  for(int k=0;k<6;k++) game.draw(v,1/60.f,{s.fb, s.w, s.h},1);
   s.shot(n);
 }
 // Two different colours drawn in exactly the same plane, over each other, up to 4.5 m high: they flicker, or one cuts into the other.
@@ -135,7 +135,7 @@ SCENES = r"""
       s.drive(VK_BMX,{300,0,-200},13.f); bare(); s.hold(K_UP,true); s.run(1.f); s.hold(K_UP,false); portrait(s,"p_bmx",1.1f,2.8f,.9f,.3f,.7f);
       s.drive(VK_CHOPPER,{300,0,-200},13.f); bare(); s.run(.6f); portrait(s,"p_moto",.8f,2.8f,.9f,.4f,.7f);
       s.drive(VK_SPORT,{300,0,-200},13.f); bare(); s.run(.6f); portrait(s,"p_car",-.6f,2.4f,.6f,.5f,.6f);
-      s.play({303,0,-220},0,13); bare(); s.run(.5f); hero.weapon=WP_PISTOL; s.hold(K_AIM,true); s.run(.8f); portrait(s,"p_aim",.6f,2.2f,1.1f,.2f,.7f); portrait(s,"p_hand",.9f,.75f,1.35f,.1f,.5f); s.hold(K_AIM,false); hero.weapon=WP_BAT; s.run(.6f); portrait(s,"p_back",3.4f,2.f,.95f,.2f,.7f); { const vec3 q=game.shown.sk.j[J_HAL]; View v=s.v; v.eye=q+yawDir(hero.yaw+.9f)*.5f+vec3{0,.12f,0}; v.at=q-vec3{0,.06f,0}; v.fov=.6f; v.live=false; v.dof=0; v.roll=0; for(int k=0;k<6;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1); s.shot("p_palm"); } portrait(s,"p_bat",.5f,2.2f,.9f,.2f,.75f); hero.weapon=WP_FISTS;
+      s.play({303,0,-220},0,13); bare(); s.run(.5f); hero.weapon=WP_PISTOL; s.hold(K_AIM,true); s.run(.8f); portrait(s,"p_aim",.6f,2.2f,1.1f,.2f,.7f); portrait(s,"p_hand",.9f,.75f,1.35f,.1f,.5f); s.hold(K_AIM,false); hero.weapon=WP_BAT; s.run(.6f); portrait(s,"p_back",3.4f,2.f,.95f,.2f,.7f); { const vec3 q=game.shown.sk.j[J_HAL]; View v=s.v; v.eye=q+yawDir(hero.yaw+.9f)*.5f+vec3{0,.12f,0}; v.at=q-vec3{0,.06f,0}; v.fov=.6f; v.live=false; v.dof=0; v.roll=0; for(int k=0;k<6;k++) game.draw(v,1/60.f,{s.fb, s.w, s.h},1); s.shot("p_palm"); } portrait(s,"p_bat",.5f,2.2f,.9f,.2f,.75f); hero.weapon=WP_FISTS;
       s.hold(K_X,true); s.run(.8f); portrait(s,"p_sneak",1.0f,2.4f,.7f,.3f,.7f); s.hold(K_X,false); s.run(.4f); s.tap(K_KICK); s.run(.12f); portrait(s,"p_punch",.8f,2.2f,1.f,.2f,.75f); s.run(.6f); s.tap(K_OLLIE); s.run(.3f); portrait(s,"p_jump",.9f,2.6f,.9f,.2f,.7f); s.run(1.f);
       gEnv.hour=22.5f; s.run(.3f); portrait(s,"p_night",.5f,2.4f,.95f,.2f,.7f); gEnv.hour=13;
       player.thrown({2.f,2.5f,1.f},{0,0,0},-1); s.run(1.2f); portrait(s,"p_fall",.9f,2.4f,.3f,.9f,.75f);
@@ -198,7 +198,7 @@ SCENES = r"""
       for (int run=0; run<2; run++) {
         s.play({300,0,-222},0,13); for (auto &q:life.npc) q.on=false; s.hold(K_UP,true); if (run) s.hold(K_MANUAL,true); s.run(1.2f);
         for (int i=0;i<6;i++) { s.run(run?.075f:.11f); vec3 F=yawDir(hero.yaw), R_=cross(F,vec3{0,1,0}); View v=s.v; v.eye=hero.p+R_*1.5f+vec3{0,.35f,0}; v.at=hero.p+vec3{0,.25f,0}; v.fov=.75f; v.live=false; v.dof=0; v.roll=0;
-          for(int k=0;k<4;k++) game.draw(v,1/60.f,s.fb,s.w,s.h,1); s.shot(((run?"r":"w")+std::to_string(i)).c_str()); }
+          for(int k=0;k<4;k++) game.draw(v,1/60.f,{s.fb, s.w, s.h},1); s.shot(((run?"r":"w")+std::to_string(i)).c_str()); }
         s.hold(K_UP,false); s.hold(K_MANUAL,false);
       }
     }},

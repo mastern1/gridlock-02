@@ -131,7 +131,7 @@ struct Stage {
       R.budget = 1e9f;
       R.scale = 1;
       R.lite = false;
-      game.draw(v, dt, fb, w, h, 1);
+      game.draw(v, dt, {fb, w, h}, 1);
       glFinish();
     }
     spent += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -617,7 +617,7 @@ int main(int argc, char **argv) {
   s.open();
   const auto t0 = std::chrono::steady_clock::now();
   game.init();
-  if (s.draw) game.warm(s.fb, s.w, s.h, 1);
+  if (s.draw) game.warm({s.fb, s.w, s.h}, 1);
   printf("started in %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
   for (auto &c : SCENES) {
     if (((ape > 0 || all || work) && want.empty()) || (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end())) continue;

@@ -16,7 +16,7 @@
 #include "game/snap.h"
 #include "map/map.h"
 #include "render/environment.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "render/gpu.h"
 #include "ui/dash.h"
 #include "ui/ink.h"
@@ -29,18 +29,16 @@ struct Chart {
   static constexpr unsigned WATER = 0x16384a, ROAD = 0x9b958d, WALK = 0x4b4850, LAND = 0x46444b, GREEN = 0x3c6334, SAND = 0x7d6c4a, WAY = 0xfbb51c,
                             HOT = 0xd9b98a;
   std::vector<V> vb;
-  GLuint vao = 0, vbo = 0, rao = 0, rbo = 0;
-  GLsizei n = 0, rn = 0;
+  dev::Buffer vbo, rbo;
+  int n = 0, rn = 0;
   Prog prog;
   struct Part {
     vec2 c;
     float r;
-    GLint first;
-    GLsizei n;
+    int first, n;
   };
   std::vector<Part> part;
-  std::vector<GLint> from;
-  std::vector<GLsizei> many;
+  std::vector<int> from, many;
   struct Mark {
     const char *name;
     vec2 p;

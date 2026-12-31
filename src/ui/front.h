@@ -14,7 +14,7 @@
 #include "core/math.h"
 #include "game/snap.h"
 #include "render/environment.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "ui/hud_keys.h"
 #include "ui/ink.h"
 
@@ -117,9 +117,9 @@ struct Front {
   void credits(float t);
 
   // The picture that stands while the city is being put up; k: how much of it is done. The name is where the title will have it.
-  void loading(float k, GLuint fb, int pw, int ph);
+  void loading(float k, const dev::Surface &out);
 
   // ---- everything flat, once per frame ----
-  void paint(bool play, bool tape, const Snap &s, const View &v, float dt, GLuint fb, int pw, int ph);
+  void paint(bool play, bool tape, const Snap &s, const View &v, float dt, const dev::Surface &out);
 };
 inline Front front;

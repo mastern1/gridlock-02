@@ -9,20 +9,9 @@
 #include <vector>
 
 #include "core/math.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "render/mesh.h"
 
-struct Prog {
-  GLuint id = 0;
-  std::vector<std::pair<std::string, GLint>> loc;
-  GLint u(const char *n);
-  void use() { glUseProgram(id); }
-  void f(const char *n, float a) { glUniform1f(u(n), a); }
-  void i(const char *n, int a) { glUniform1i(u(n), a); }
-  void v2(const char *n, float a, float b) { glUniform2f(u(n), a, b); }
-  void v3(const char *n, vec3 a) { glUniform3f(u(n), a.x, a.y, a.z); }
-  void m(const char *n, const mat4 &a) { glUniformMatrix4fv(u(n), 1, GL_FALSE, a.m); }
-};
 // Every sampler keeps one texture unit for good, so a pass only binds what changes.
 enum Unit { TU_NOISE, TU_ATLAS, TU_REFL, TU_SHADOW, TU_WEAR, TU_LDAT, TU_LIDX, TU_WAVE, TU_WORDS, TU_DEF, TU_A, TU_B, TU_C, TU_D, TU_E, TU_LEAF, TU_METER, TU_SURF, TU_SURFN };
 Prog makeProg(const char *name, const char *vs, const char *fs, const std::string &defs = "", bool vsCommon = false, bool fsCommon = true);
@@ -81,27 +70,21 @@ struct InstV {
   float def, pad[3];
 };  // one instance as the vertex shader reads it
 struct GpuMesh {
-  GLuint vao = 0, vb = 0, ib = 0;
-  mutable GLuint vaoI = 0;
-  GLsizei n = 0;
+  dev::Buffer vb, ib;
+  int n = 0;
   std::vector<Chunk> ch;
   std::vector<vec3> wall;
-  vec3 c, h;  // vaoI: the same buffers with per-instance attributes; wall: big walls, three corners each; c, h: bounds
-  void layout(GLuint &a) const;
-  void commit(const Cooked &m, bool dyn = false);  // GL thread only
+  vec3 c, h;  // wall: big walls, three corners each; c, h: bounds
+  void commit(const Cooked &m, bool dyn = false);  // main thread only
   void upload(const Mesh &m, bool dyn = false);    // small things that move or repeat; tiles are cooked with a grain
   void free();
-  // Draws k instances of one family, whose data starts at byte `at` of the instance buffer.
-  void instances(GLuint ivb, size_t at, int k, int fam, int lod) const;
+  void ready(const dev::Buffer &inst) const;  // the next draws take their corners from here, and their places from inst
+  // Draws k instances of one family, beginning with number at of the instance buffer.
+  void instances(const dev::Buffer &inst, int at, int k, int fam, int lod) const;
 };
 
 struct Target {
-  GLuint fb = 0, tex = 0, depth = 0;
+  dev::Surface fb;
+  dev::Texture tex, depth;
   int w = 0, h = 0;
 };
-GLuint makeTex(int w, int h, GLenum ifmt, GLenum fmt, GLenum type, const void *px, bool lin = true, GLenum wrap = GL_CLAMP_TO_EDGE);
-inline void mips() {
-  glGenerateMipmap(GL_TEXTURE_2D);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-  glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8);
-}

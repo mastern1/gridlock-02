@@ -313,33 +313,16 @@ void Chart::special(const Block &b) {
 }
 
 void Chart::cut(vec2 at, float r) {
-  GLint a = part.empty() ? 0 : part.back().first + part.back().n;
-  if ((GLint)vb.size() > a) part.push_back({at, r, a, (GLsizei)((GLint)vb.size() - a)});
+  int a = part.empty() ? 0 : part.back().first + part.back().n;
+  if ((int)vb.size() > a) part.push_back({at, r, a, (int)vb.size() - a});
 }
 
 void Chart::init() {
   prog = makeProg("plan", VS_PLAN, FS_PLAN, "", false, false);
   build();
   cut({0, 0}, 1e9f);
-  n = (GLsizei)vb.size();
-  auto arrays = [](GLuint &a, GLuint &b) {
-    glGenVertexArrays(1, &a);
-    glGenBuffers(1, &b);
-    glBindVertexArray(a);
-    glBindBuffer(GL_ARRAY_BUFFER, b);
-    static const int k[] = {2, 2, 3};
-    size_t o = 0;
-    for (int i = 0; i < 3; i++) {
-      glEnableVertexAttribArray(i);
-      glVertexAttribPointer(i, k[i], GL_FLOAT, 0, sizeof(V), (void *)o);
-      o += k[i] * 4;
-    }
-    glEnableVertexAttribArray(3);
-    glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, sizeof(V), (void *)o);
-  };
-  arrays(vao, vbo);
-  glBufferData(GL_ARRAY_BUFFER, vb.size() * sizeof(V), vb.data(), GL_STATIC_DRAW);
-  arrays(rao, rbo);
+  n = (int)vb.size();
+  dev::writeBuffer(vbo, vb.data(), vb.size() * sizeof(V), false);
   std::vector<V>().swap(vb);
   auto mid = [](int i, int k) { return vec2{avX(i) + AV_P * .5f, stZ(k) - ST_P * .5f}; };
   marks = {{"TIMES SQUARE", {bwayX(150), 150}, 0}, {"CENTRAL PARK", {520, -1105}, 0},       {"GRAND TERMINAL", mid(APARK, 42), 0},
@@ -380,11 +363,8 @@ vec2 Chart::Eye::back(vec2 q) const {
 
 void Chart::render(const Eye &e, float round) {
   ink.flush();
-  glBindFramebuffer(GL_FRAMEBUFFER, ink.fb);
-  glViewport(0, 0, ink.pw, ink.ph);
-  glDisable(GL_DEPTH_TEST);
-  glEnable(GL_BLEND);
-  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+  dev::onto(ink.out);
+  dev::state({dev::PLAN});
   float c = cosf(e.a) * e.k, s = sinf(e.a) * e.k, u = 1 / ink.px;
   prog.use();
   prog.v2("uX", c, -s);
@@ -392,10 +372,9 @@ void Chart::render(const Eye &e, float round) {
   prog.v2("uO", e.mid.x - c * e.at.x + s * e.at.y, e.mid.y - s * e.at.x - c * e.at.y);
   prog.v2("uScr", ink.W, ink.H);
   prog.f("uPpm", e.k * u);
-  prog.v3("uRound", {e.mid.x * u, ink.ph - e.mid.y * u, round * u});
+  prog.v3("uRound", {e.mid.x * u, ink.out.h - e.mid.y * u, round * u});
   if (round > 0) {
-    glEnable(GL_SCISSOR_TEST);
-    glScissor((int)((e.mid.x - round) * u) - 1, (int)(ink.ph - (e.mid.y + round) * u) - 1, (int)(2 * round * u) + 3, (int)(2 * round * u) + 3);
+    dev::window((int)((e.mid.x - round) * u) - 1, (int)(ink.out.h - (e.mid.y + round) * u) - 1, (int)(2 * round * u) + 3, (int)(2 * round * u) + 3);
   }
   from.clear();
   many.clear();
@@ -410,14 +389,14 @@ void Chart::render(const Eye &e, float round) {
         many.push_back(q.n);
       }
     }
-  glBindVertexArray(vao);
-  glMultiDrawArrays(GL_TRIANGLES, from.data(), many.data(), (GLsizei)from.size());
+  static const dev::Layout L = dev::makeLayout({{0, 2, dev::F32, 0}, {1, 2, dev::F32, 8}, {2, 3, dev::F32, 16}, {3, 4, dev::U8, 28}}, sizeof(V));
+  dev::vertices(L, vbo);
+  dev::drawMany(from.data(), many.data(), (int)from.size());
   if (rn) {
-    glBindVertexArray(rao);
-    glDrawArrays(GL_TRIANGLES, 0, rn);
+    dev::vertices(L, rbo);
+    dev::draw(0, rn);
   }
-  if (round > 0) glDisable(GL_SCISSOR_TEST);
-  glDisable(GL_BLEND);
+  dev::anywhere();
 }
 
 // ---- the way to go: worked out beside the frame, since it can take milliseconds ----
@@ -486,11 +465,8 @@ void Chart::routing(float dt, vec3 from, vec3 head) {
     band(p, 3.4f, 3.1f, Ink::C(0x1b1403));
     band(p, 2.2f, 1.9f, Ink::C(gDash.goalOn ? WAY : 0xff5fa8));
   }
-  rn = (GLsizei)vb.size();
-  if (rn) {
-    glBindBuffer(GL_ARRAY_BUFFER, rbo);
-    glBufferData(GL_ARRAY_BUFFER, vb.size() * sizeof(V), vb.data(), GL_STREAM_DRAW);
-  }
+  rn = (int)vb.size();
+  if (rn) dev::writeBuffer(rbo, vb.data(), vb.size() * sizeof(V), true);
 }
 
 // ---- blips ----

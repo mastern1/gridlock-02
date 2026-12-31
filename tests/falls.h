@@ -248,7 +248,7 @@ static void film(Stage &s, const char *name, int what) {
     const vec3 c = n.rag >= 0 ? life.rag[n.rag].p[J_PELVIS] : n.p;
     View v = s.v;
     v.eye = vec3{c.x, at.y + 1.1f, c.z} + side * 3.6f + f * .6f, v.at = {c.x, at.y + .65f, c.z}, v.fov = .75f, v.live = false, v.dof = 0, v.roll = 0;
-    for (int q = 0; q < 5; q++) game.draw(v, 1 / 60.f, s.fb, s.w, s.h, 1);
+    for (int q = 0; q < 5; q++) game.draw(v, 1 / 60.f, {s.fb, s.w, s.h}, 1);
     s.shot((name + std::to_string(shot++)).c_str());
   }
   hero.weapon = WP_FISTS;

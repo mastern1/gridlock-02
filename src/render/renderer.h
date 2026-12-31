@@ -10,7 +10,7 @@
 
 #include "core/math.h"
 #include "render/environment.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "render/gpu.h"
 
 struct Renderer {
@@ -27,15 +27,14 @@ struct Renderer {
   std::vector<Fade> fades;  // fades: pairs of meshes changing places in the main view. The first covers k of each pixel's samples, the other the rest
   std::vector<Light> lights;
   int statVer = 0;
-  GLuint noise = 0, wear = 0, wave = 0, atlas = 0, font = 0, words = 0, emptyVao = 0, ubo = 0, ivb = 0, defTex = 0, leaf = 0, surf = 0, surfN = 0, lDat = 0, lIdx = 0, smTex = 0,
-         smFb[CASC] = {}, keepTex = 0, keepFb[2] = {}, roofTex = 0, roofFb = 0;
+  dev::Texture noise, wear, wave, atlas, font, words, defTex, leaf, surf, surfN, lDat, lIdx, smTex, keepTex, roofTex, msCol, msDep;
+  dev::Surface smFb[CASC], keepFb[2], roofFb, msFb;
+  dev::Buffer ubo, ivb, partVb, uiVb;
   int W = 0, H = 0;
-  GLuint msFb = 0, msCol = 0, msDep = 0;
   static const int BL = 5;
   Target hdr, refl, zT, ssrT, aoT, aoB, airT, eyeT, bloom[BL];
   vec3 lastEye{1e9f, 0, 0};
   float lastHour = -9, lastT = 0;
-  GLuint partVao = 0, partVb = 0, uiVao = 0, uiVb = 0;
   vec3 sun{0, 1, 0}, sunCol, shSun{0, 0, 0};
   float exposure = .94f, scale = 1;
   std::vector<Puddle> pud;
@@ -76,12 +75,10 @@ struct Renderer {
   float mirrorPlane(vec3 eye, vec3 fwd) const;
   // Screen rectangle, in mirror-texture pixels, that covers the skate block's visible puddles. Returns false when there are none within sight.
   bool mirrorRect(const mat4 &VP, vec3 eye, int *rc) const;
-  static Target makeTarget(int w, int h, GLenum fmt, bool dep);
+  static Target makeTarget(int w, int h, dev::Format fmt, bool dep, int levels = 1, bool smooth = true);
   static void freeTarget(Target &t);
   void resize(int w, int h);
-  static void tex(int u, GLenum t, GLuint id);
   static void common(Prog &p, vec3 cam, float w, float h);
-  void full(Target &t);
 
   // ---- light and weather of this moment -----------------------------------
   static float byHour(const float (*k)[2], int n, float h);
@@ -94,7 +91,7 @@ struct Renderer {
 
   // ---- geometry -------------------------------------------------------------
   struct Run {
-    GLuint vao;
+    const GpuMesh *m;
     uint32_t first, n;
   };
   std::vector<Run> runs[FM_N];
@@ -102,14 +99,13 @@ struct Renderer {
   // distance from eye, is left out.
   void see(const Cull &cu, const std::vector<const GpuMesh *> &src, vec3 eye, float small, float fine = 0, float maxD = 1e9f, const Veil *veil = nullptr);
   static int level(float size);                  // the coarsest level whose losses stay below this size
-  static void solidSides(int f, bool mirrored);  // walls and roads are closed bodies: their far sides need no drawing
-  static void still();                           // identity placement for meshes that are not instances
+  static dev::State::Sides solidSides(int f, bool mirrored);  // walls and roads are closed bodies: their far sides need no drawing
   void play(int f) const;
   struct Batch {
     const GpuMesh *m;
     int at, n, lod;
   };
-  std::vector<InstV> iv;
+  std::vector<InstV> iv;  // the first one stands still: the place of every mesh that is not an instance
   std::vector<vec4> sph;
   // Sorts the queue by mesh so that every pass can draw each mesh once.
   void sortInsts();
@@ -119,7 +115,7 @@ struct Renderer {
   // Instances inside a view, grouped by mesh and detail. small and fine as in see(); whole things below these sizes go as well.
   std::vector<Batch> pick(const Cull &cu, vec3 eye, float small, float fine = 0, float maxD = 1e9f, const Veil *veil = nullptr, int only = -1);
   void play(const std::vector<Batch> &b, int f) const {
-    for (auto &q : b) q.m->instances(ivb, (size_t)q.at * sizeof(InstV), q.n, f, q.lod);
+    for (auto &q : b) q.m->instances(ivb, q.at, q.n, f, q.lod);
   }
 
   // ---- shadows ---------------------------------------------------------------
@@ -137,9 +133,8 @@ struct Renderer {
 
   // ---- profiling, and the resolution the main loop should use ----------------
   // scale follows the GPU's own time: down in steps when a frame needs more than the budget, back up when there is plenty to spare.
-  GLuint tq[4] = {};
+  dev::Stopwatch tq[4];
   int tqAt = 0;
-  bool tqOn[4] = {};
   float gpuMs = 0;
   int calm = 0;
   float budget = 13.5f;
@@ -152,7 +147,7 @@ struct Renderer {
   bool fixed = false, screenMirrors = true;  // chosen by the player: fixed: the resolution stays as it is; screenMirrors: wet ground and water show what is on the screen
   void pace();
 
-  void render(const View &v, vec3 focus, GLuint outFb, int outW, int outH);
+  void render(const View &v, vec3 focus, const dev::Surface &out);
   // The passes of one picture, in this order. VP: the camera's matrix, px: the size of a pixel one metre away, in..: the instances each pass draws.
   void planShadows(const View &v, vec3 focus, vec3 fwd, bool lit, bool *redo);
   void upload();  // the instances, bent vehicles, light and weather of this picture, and the textures that stay bound all through it
@@ -163,11 +158,11 @@ struct Renderer {
   void adapt(const View &v);                                                                  // the eye gets used to how bright it is
   void occlusion(const View &v, const mat4 &P, vec3 ss);                                      // the shade in corners. ss: the sun on the screen
   void glow();
-  void grade(const View &v, vec3 ss, GLuint outFb, int outW, int outH);
+  void grade(const View &v, vec3 ss, const dev::Surface &out);
   // What several passes draw.
-  void drawParts(const mat4 &vp, vec3 cam, float w, float h);
+  void drawParts(const mat4 &vp, vec3 cam, float w, float h);  // both leave the state as they find it
   void drawSky(const mat4 &vp, vec3 cam, float w, float h);
-  void opaque(Prog *pr, const mat4 &vp, vec3 cam, float w, float h, const std::vector<Batch> &b);
+  void opaque(Prog *pr, const mat4 &vp, vec3 cam, float w, float h, const std::vector<Batch> &b, uint8_t samples = 15);
   float TX(int c) const;             // the detail worth drawing into shadow map c, in metres
   float plane = 0;                   // height of the mirror plane in this picture
   std::vector<const GpuMesh *> all;  // the meshes of this picture that are not changing places with others
