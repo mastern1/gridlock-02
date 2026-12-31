@@ -1,7 +1,7 @@
 # Progress
 
 **Branches:** `claude/relaxed-pascal-dbarek` = phase 1 (one file, kept as it is). `claude/phase-2-modules` = phase 1 + 2.
-`claude/realistic-models` = that + phase 3. `claude/ragdoll` = that + the falling bodies and the new README; **not to be merged before the user approves**.
+`claude/realistic-models` = that + phase 3. `claude/ragdoll` = that + the falling bodies and the new README; **not to be merged before the user approves**. `claude/renderer` = that + phase 4.
 **Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi, photographed surfaces and the new main character are in the game. The user played all of it on 2026-12-27 and is happy with it.
 
 - Checked on this branch: `scenes.sh` + `same.sh` the same as before the reorganization (14 files, 35 world states, sound,
@@ -59,7 +59,7 @@
   The user sees the frame rate drop a lot with many people and cars (2026-12-28). Measured standing still, 1920x1080, without the card limit, about 70 people and 58 cars: processor 5-6 ms (world 0.7, people
   and player built and sent anew every picture 2.3-2.6, renderer with all its calls 1.5-2.1), card 4.2 ms by day and 9.1 at night on Times Square. Vulkan alone can only shorten the renderer's part; moving the people on the
   card (possible in OpenGL too) and DLSS promise more. Not measured: driving fast (loading tiles), the 1200 MHz limit. Asked the user for the line of "Show frame rate" when it drops.
-- **Falling bodies (branch `claude/ragdoll`, from the user's `ragdoll-fix.patch`, 2027-01-01): done, reviewed, waiting for the user to try it; merge only after approval.**
+- **Falling bodies (branch `claude/ragdoll`, from the user's `ragdoll-fix.patch`, 2027-01-01): done, reviewed, installed on the laptop (2027-01-01, 2 o'clock); waiting for the user to try it; merge only after approval.** The program and save file from before: `~/.cache/gridlock-art/*-before-falls*`.
   Weights per joint (`EASE`), braking between neighbouring joints without the turning of the whole body (`Ragdoll::brake`), blows corrected so that they push the whole body as before, somewhat more grip on the ground (.62) and less on cars (.26), knocks of light
   feet and hands count for less in damage, and a body that lies still sleeps until something touches it. Differs from the patch: head .5 instead of .8 (keeps the neck from getting shorter), the old spread of a blow (spreading brought nothing for the bones), no neck rule.
   Measured with `BUILD/look --no-draw --out DIR falls` (`tests/falls.h`, about 2.5 minutes), before -> now, 24 angles: punch 0.89 -> 0.88 m, bat 1.73 -> 1.66, shot in the leg 0.69 -> 0.74, real cab at 8 / 12 / 18 m/s (700 each) 7.1 / 13.4 / 33.6 -> 7.9 / 13.7 / 31.6 m
@@ -68,6 +68,18 @@
   Skate bails have a solver of their own (`Skater::ragdoll`), untouched; only getting up early goes over to `Ragdoll`.
 - **The user's word for the night of 2027-01-01 (was going to sleep): work on alone, in the order of phase 4 in plan.md, everything that needs no question: measurements, OpenGL 4.6, drawing layer, people on the graphics card.
   Merging comes last, once the user has tried it and no problems are found.** Agents allowed, models and effort shared out sensibly (lists: Haiku; reading code, comparing pictures: Sonnet; reviews and hard faults: Opus). The renderer goes on a branch of its own; the copy installed on the laptop gets only the falls, so that the user can judge them alone.
+- **Rendering, phase 4 (branch `claude/renderer`).** Step 1 done: `BUILD/look --fast --no-draw --out DIR --size 1920x1080 bench` (`tests/bench.h`, 12 s). RTX 3050 without the 1200 MHz limit, OpenGL 4.1, ms per picture:
+
+  | place | card | processor | world | player | people | send | render |
+  |---|---|---|---|---|---|---|---|
+  | street, day | 5.7 | 4.7 | .59 | .36 | .78 | .99 | 1.64 |
+  | crowd, day | 6.1 | 5.5 | .65 | .37 | 1.25 | 1.46 | 1.42 |
+  | crowd, rain at night | 13.0 | 6.6 | .66 | .38 | 1.41 | 1.87 | 1.84 |
+  | old quarter | 7.8 | 5.2 | .55 | .37 | .84 | 1.00 | 2.13 |
+  | driving | 7.4 | 4.2 | .63 | .36 | .46 | .73 | 1.72 |
+
+  The card gets 84-87 degrees and slows down: a second run right after is about 10% slower on the card, the processor's numbers stay within 5%. "send" is `brew` + upload of everything that moves. In rain at night the card is what holds the picture up, so moving
+  people helps the processor only; the card needs something else (main view, 4x MSAA).
 - Seen, not touched, also in the original: in about 1 of 30 motorcycle falls near walls a bone is torn to twice its length or far more for a moment (12 of 360 before, 5 to 8 of 360 now). Cause not looked for.
 - README rewritten on 2027-01-01 (fork of the YouTuber Bijan Bowen's game, AI experiment, work in progress). GitHub shows the one on `main`, which is old: proposed to the user to move everything to `main` after the falls are approved, not answered yet.
   Its pictures are partly old (cab without the new surfaces); the user: no hurry, renew them now and then once the renderer is done.

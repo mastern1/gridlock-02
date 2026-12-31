@@ -1,7 +1,7 @@
 // Plays short scripted scenes without a window and without a clock: every picture advances the game by exactly 1/60 s, so two runs of the same program can be
 // compared. It writes a screenshot per scene, a line of numbers that sums up the state of the world, and what OpenGL complained about.
 //
-//   harness [--out DIR] [--size WxH] [--no-draw] [--parts] [--jobs] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
+//   harness [--out DIR] [--size WxH] [--no-draw] [--fast] [--parts] [--jobs] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
 //
 // Without scene names all of them are played, always in the same order. --monkey plays nothing but presses keys at random for so many seconds of game time, in
 // all vehicles, all over the map and through all the jobs; the same seed presses the same keys. It is there to find crashes, together with the sanitizers.
@@ -566,7 +566,7 @@ int main(int argc, char **argv) {
   std::vector<std::string> want;
   const char *sound = nullptr;
   float ape = 0;
-  bool all = false, work = false;
+  bool all = false, work = false, fast = false;  // fast: no error checking by the driver, for measuring
   int seed = 1;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
@@ -584,6 +584,8 @@ int main(int argc, char **argv) {
       all = true;
     else if (a == "--jobs")
       work = true;
+    else if (a == "--fast")
+      fast = true;
     else if (a == "--no-draw")
       s.draw = false;
     else
@@ -603,7 +605,7 @@ int main(int argc, char **argv) {
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
+  if (!fast) SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
   SDL_Window *win = SDL_CreateWindow("harness", 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
   SDL_GLContext ctx = win ? SDL_GL_CreateContext(win) : nullptr;
   if (!ctx) {
@@ -611,8 +613,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   printf("OpenGL %s on %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
-  glEnable(GL_DEBUG_OUTPUT);
-  glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+  if (!fast) glEnable(GL_DEBUG_OUTPUT), glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
   glDebugMessageCallback(onGl, nullptr);
   s.open();
   const auto t0 = std::chrono::steady_clock::now();
