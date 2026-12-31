@@ -1,0 +1,183 @@
+// Measures falling bodies: every fall from 24 angles, one line each. Part of tests/look.py:
+// BUILD/look --no-draw --out DIR falls (numbers), fallpics (pictures). To compare with an older version, copy this file and look.py into its tests folder.
+// "slides" and "still" are the way and the time until the body lies; "bones" is how far the 33 bones are off their length (average of the worst bone);
+// "neck" the shortest chest-to-head distance, 1 = as standing; "limps" how many knocks were above 5 m/s (a passer-by limps afterwards); "torn" in how
+// many falls a bone was twice as long for a moment; "turn" how much of the turning is left after half a second (weighed as in the game / all joints alike).
+#pragma once
+
+namespace falls {
+static const float LIGHT[J_SOL] = {.35f, .35f, .5f, .5f, 1, .6f, 1, 1.5f, .6f, 1, 1.5f, .5f, .7f, 1, .5f, .7f, 1, 1.5f, 1.5f};
+struct Sum {
+  int n = 0, k = 0, limps = 0, torn = 0, last = -1;
+  float dist = 0, time = 0, off = 0, worst = 0, neck = 9, slam = 0, turn = 0, turn1 = 0, hp = 0, v0 = 0;
+  void body(const vec3 *p, const float *L) {
+    const int(*C)[2] = Ragdoll::bones();
+    float m = 0;
+    for (int i = 0; i < 33; i++) m = std::max(m, fabsf(len(p[C[i][0]] - p[C[i][1]]) / L[i] - 1));
+    if (m > 1 && last != n) torn++, last = n;
+    off += m, worst = std::max(worst, m), k++;
+    neck = std::min(neck, len(p[J_HEAD] - p[J_CHEST]) / (L[1] + L[2]));
+  }
+  void line(const char *name) const {
+    const float N = (float)n;
+    printf("FALL %-15s start %5.2f m/s  slides %5.2f m  still %4.2f s  ", name, v0 / N, dist / N, time / N);
+    printf("bones %4.2f%% worst %3.0f%%  neck %.2f  ", off / k * 100, worst * 100, neck);
+    printf("slam %4.1f limps %3.0f%%  turn %3.0f / %3.0f%%  hurt %.3f  torn %d\n", slam / N, limps / N * 100, turn / N * 100, turn1 / N * 100, hp / N, torn);
+  }
+};
+static vec3 middle(const Ragdoll &r) {
+  vec3 c;
+  for (int i = 0; i < J_SOL; i++) c += r.p[i] / (float)J_SOL;
+  return c;
+}
+static float turning(const Ragdoll &r, bool light) {  // size of the angular momentum
+  vec3 c, v, L;
+  float M = 0;
+  auto m = [&](int i) { return light ? 1 / LIGHT[i] : 1.f; };
+  for (int i = 0; i < J_SOL; i++) c += r.p[i] * m(i), v += (r.p[i] - r.q[i]) * m(i), M += m(i);
+  for (int i = 0; i < J_SOL; i++) L += cross(r.p[i] - c / M, (r.p[i] - r.q[i]) - v / M) * m(i);
+  return len(L);
+}
+static Sum fall(int N, vec3 v, vec3 spin, vec3 dv, int joint, float lift, float at_ = 0) {
+  Sum s;
+  for (int a = 0; a < N; a++) {
+    Look l;
+    vec3 at{300, 0, -226};
+    at.y = W.ground(300, -226, 3).y + lift;
+    const Skel sk = walkSkel(at, a * TAU / N, a * .7f, 1.2f, 0, 0, false, l, a);
+    Ragdoll r;
+    r.start(sk, v, spin);
+    if (joint >= 0 || at_ > 0) r.hit(joint >= 0 ? r.p[joint] : at + vec3{0, at_, 0}, dv);
+    const vec3 c0 = middle(r);
+    vec3 v0;
+    for (int i = 0; i < J_SOL; i++) v0 += (r.p[i] - r.q[i]) * (120.f / J_SOL);
+    s.v0 += len(v0);
+    const float t0 = turning(r, true), t1 = turning(r, false);
+    int i = 0;
+    for (; i < 1200 && !r.settled(); i++) {
+      r.step(1 / 120.f);
+      s.body(r.p, r.L);
+      if (i == 59) s.turn += turning(r, true) / std::max(t0, 1e-3f), s.turn1 += turning(r, false) / std::max(t1, 1e-3f);
+    }
+    s.n++, s.time += i / 120.f, s.slam += r.slam, s.limps += r.slam > 5;
+    s.dist += len(flat(middle(r) - c0));
+  }
+  return s;
+}
+static void bare() {
+  for (auto &c : cars.v)
+    if (c.on && c.id != hero.veh) cars.remove(c.id);
+  for (auto &q : life.npc) q.on = false;
+}
+// The player himself in the running game: off the board (left to himself, or getting up early with the board key) and off a motorcycle
+// that is knocked away under him at this speed.
+static void own(Stage &s, Sum &m, int what, float speed, float off = 0) {
+  for (int a = 0; a < 24; a++) {
+    const float yaw = a * TAU / 24 + off;
+    const vec3 at{470, 0, 0}, go = yawDir(yaw);
+    hero.hp = 1;
+    if (what < 2) {
+      s.board(at, yaw, 13), bare(), s.run(.3f, 0);
+      sk8.vel = go * speed, sk8.yaw = yaw;
+      s.step(false);
+      sk8.bail("test");
+    } else {
+      s.drive(VK_SPORTBIKE, at, 13), bare(), s.run(.3f, 0);
+      Vehicle &c = cars.v[hero.veh];
+      c.q = qaxis({0, 1, 0}, -yaw), c.v = go * speed;
+      s.step(false);
+      if (hero.mode != PM_RAGDOLL) printf("FALL he is still on the motorcycle\n"), bad++;
+    }
+    const vec3 c0 = hero.p;
+    float L[33], slam = 0, t = 0;
+    for (int i = 0; i < 33; i++) L[i] = len(sk8.sk.j[Ragdoll::bones()[i][0]] - sk8.sk.j[Ragdoll::bones()[i][1]]);
+    vec3 end = c0;
+    for (int i = 0; i < 60 * 9; i++) {
+      if (what == 1 && i == 20) s.hold(K_BOARD, true);
+      if (what == 1 && i == 22) s.hold(K_BOARD, false);
+      bare();
+      s.step(false);
+      if (hero.mode == PM_RAGDOLL && player.rag.upT < 0)
+        m.body(player.rag.p, player.rag.L), slam = std::max(slam, player.rag.slam), end = player.rag.p[0];
+      else if (hero.mode == PM_BOARD && sk8.st == SK_BAIL)
+        m.body(sk8.rp, L), end = sk8.rp[0];
+      else
+        break;
+      t += 1 / 60.f;
+    }
+    m.n++, m.time += t, m.dist += len(flat(end - c0)), m.slam += slam, m.limps += slam > 5, m.hp += 1 - hero.hp, m.v0 += speed;
+  }
+}
+static void bodies(int N) {
+  fall(N, {0, 0, 0}, {0, 0, 0}, {4, .8f, 0}, J_HEAD, 0).line("punch");
+  fall(N, {0, 0, 0}, {0, 0, 0}, {7, 1.5f, 0}, J_CHEST, 0).line("bat");
+  fall(N, {0, 0, 0}, {0, 0, 0}, {4, .6f, 0}, J_KNL, 0).line("shot in leg");
+  fall(N, {6, 2, 0}, {0, 0, 0}, {}, -1, 0).line("thrown 6");
+  fall(N, {14, 4, 0}, {0, 0, -5}, {}, -1, .3f).line("thrown 14");
+  fall(N, {12, 4, 0}, {0, 0, 3}, {}, -1, 0).line("car hit 12");
+  fall(N, {0, 0, 0}, {0, 0, 0}, {}, -1, 0).line("collapse");
+  fall(N, {0, 0, 0}, {0, 0, 5}, {}, -1, 30).line("free fall spin");
+  // the blows as the game deals them out (Player::strike, Player::bullet, Life::struck)
+  fall(N, {0, 0, 0}, {0, 0, 0}, {4.2f, .92f, 0}, -1, 0, 1.4f).line("game: hook");
+  fall(N, {0, 0, 0}, {0, 0, 0}, {5.5f, 1.21f, 0}, -1, 0, 1.4f).line("game: bat");
+  fall(N, {0, 0, 0}, {0, 0, 0}, {5.3f, .6f, 0}, -1, 0, 1.2f).line("game: bullet");
+  fall(N, {0, 0, 0}, {0, 0, 0}, {8.f, 2.2f, .5f}, -1, 0, .7f).line("game: car 8");
+  fall(N, {0, 0, 0}, {0, 0, 0}, {15.f, 3.1f, .9f}, -1, 0, .7f).line("game: car 15");
+}
+static void all(Stage &s) {
+  s.play({300, 0, -226}, 0, 13), s.run(.5f, 0), bare();
+  printf("FALL -- 24 angles\n"), bodies(24);
+  printf("FALL -- 480 angles, for averages without luck\n"), bodies(480);
+  printf("FALL -- the player, 24 angles\n");
+  static const struct {
+    const char *name;
+    int what;
+    float speed;
+  } OWN[] = {{"skate bail", 0, 7}, {"skate, get up", 1, 7}, {"motorcycle 18", 2, 18}, {"motorcycle 28", 2, 28}};
+  for (auto &o : OWN) {
+    Sum m;
+    own(s, m, o.what, o.speed);
+    m.line(o.name);
+  }
+  Sum m;
+  for (int i = 0; i < 15; i++) own(s, m, 2, 14.f + i % 5 * 4, i / 5 * .07f);
+  m.line("motorcycle x360");
+}
+// A passer-by run over by a cab, punched and hit with the bat, all as in the game: NAME0.. are moments after he went down, seen from the side.
+static void film(Stage &s, const char *name, int what) {
+  s.play({300, 0, -226}, 0, 13), s.run(.5f, 0), bare();
+  if (what == 0) s.drive(VK_CAB, {300, 0, -226}, 13), bare(), s.run(.3f, 0);
+  const vec3 f = what == 0 ? cars.v[hero.veh].fwd() : yawDir(hero.yaw), side = cross(f, vec3{0, 1, 0});
+  Rng r{4};
+  Look l;
+  l.top = {.75f, .12f, .10f}, l.pants = {.12f, .16f, .32f}, l.skin = {.72f, .5f, .38f}, l.hair = {.1f, .07f, .05f}, l.shoe = {.9f, .9f, .9f};
+  const vec3 at = hero.p + f * (what == 0 ? 4.f : .8f);
+  const int i = life.stepOut({at.x, W.ground(at.x, at.z, hero.p.y + 1).y, at.z}, atan2f(-f.z, -f.x), l, 0);
+  if (i < 0) return;
+  auto &n = life.npc[i];
+  hero.weapon = what == 2 ? WP_BAT : WP_FISTS;
+  if (what == 0) cars.v[hero.veh].v = f * 12.f;
+  int down = -1;
+  static const int WHEN[] = {4, 12, 22, 36, 60, 100};
+  for (int k = 0, shot = 0; k < 600 && shot < 6; k++) {
+    if (down < 0) {
+      s.hold(K_KICK, what > 0 && k % 14 == 2);
+      n.p = {at.x, n.p.y, at.z}, n.hp = 1;
+    }
+    s.step(false);
+    if (down < 0 && n.rag >= 0) down = k, s.hold(K_KICK, false);
+    if (down < 0 || k - down < WHEN[shot]) continue;
+    const vec3 c = n.rag >= 0 ? life.rag[n.rag].p[J_PELVIS] : n.p;
+    View v = s.v;
+    v.eye = vec3{c.x, at.y + 1.1f, c.z} + side * 3.6f + f * .6f, v.at = {c.x, at.y + .65f, c.z}, v.fov = .75f, v.live = false, v.dof = 0, v.roll = 0;
+    for (int q = 0; q < 5; q++) game.draw(v, 1 / 60.f, s.fb, s.w, s.h, 1);
+    s.shot((name + std::to_string(shot++)).c_str());
+  }
+  hero.weapon = WP_FISTS;
+}
+static void pictures(Stage &s) {
+  film(s, "car", 0);
+  film(s, "punch", 1);
+  film(s, "bat", 2);
+}
+}  // namespace falls
