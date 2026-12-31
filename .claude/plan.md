@@ -105,6 +105,17 @@ The user does not want us to worry much about the laptop getting warm; a good-lo
    shadows and view; (b) people behind buildings are not built or drawn (today only the view cone is checked), worked out on the processor from the known buildings; (c) a time budget for movement: far people move every second picture or less;
    (d) the 320 far figures in a few draws. Bends at knees and elbows may look a little different: show pictures first.
 5. Vulkan beside OpenGL, piece by piece until the picture is the same.
+
+**What two read-only studies of the code found (2027-01-01), for steps 2-4:**
+- *OpenGL 4.6:* `libOpenGL.so.0`, which we link, exports everything up to 4.5 but none of the four new 4.6 functions (count-indirect draws, `glSpecializeShader`, `glPolygonOffsetClamp`): using one fails when linking. Shaders get `#version 450`. `--parts` hashes
+  textures only from 4.5 on (`tests/harness.cpp`), so that line is new after the change. Version named in: `window.cpp`, `harness.cpp`, `main.cpp`, `render/gl.h`, README.
+- *Drawing layer:* OpenGL is called only in `render/`, `paint/`, `ui/` and twice in `window.cpp`, always on the main thread. One header without GL types (`render/draw.h`), about 27 functions, one plain struct with the whole state, set in full each time. First remove what
+  one part leaves for another: noise texture for the lettering, attributes 5-9 as constants (`still()`; Vulkan has nothing like it), depth test set only by the shadow pass, textures left bound by `makeTex`, `emptyVao` after `full()`. A buffer written several times in one picture
+  (`ink`) must keep the old contents for earlier draws. The mirror mix reads the picture it writes: hardest piece for Vulkan.
+- *People:* a crowd of 170 is about 127,000 corners, 6 MB sent for every picture and drawn 3.5 to 4.5 times. Bones alone would change coats and skirts (up to 20 cm at the hem), knees and elbows visibly. **So not joints but the rings of the body are sent** (64 bytes each, 0.3 MB a picture); a compute
+  shader makes the finished corners once a picture, all passes stay as they are, and no mesh per look has to be kept. Order: timers for skeleton, figure, hero, upload; view test for cast, far bikes and police; hide people behind buildings with the existing `Veil` (move it before `life.draw`)
+  and `W.ray`, but keep their shadows, the muzzle light and the old ranks for the level of detail; hero; rigid pieces (head, hair, hands, shoes: 65% of a near person); rings; coarse and far figures; far poses less often.
+  Check by reading the corners back and comparing with `drawPerson` (under 1 mm). `W.drawn` walks all tiles for every person: worth fixing.
 - Ideas come from Unreal's public documentation (skin cache, animation budget, City Sample crowds, occlusion). Its source is closed to the user's GitHub account and its licence does not fit this public repository: no line of it goes in. The user would like it read for
   ideas; agreed to begin with the documentation and come back to it if step 4 gets stuck. Unreal's Mass system is too much for under 500 people.
 - Hiding people saves next to no memory: their data is small, the cost is building every visible body anew for every picture.

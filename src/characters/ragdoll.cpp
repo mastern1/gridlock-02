@@ -195,6 +195,11 @@ void Ragdoll::step(float dt) {
     upT += dt;
     return;
   }
+  if (still > 1) {  // lies: without this he would creep along by some centimetres. A blow wakes him (hit), and so does a car that moves close by
+    bool wake = false;
+    for (auto &c : cars.v) wake |= c.on && dot(c.v, c.v) > .01f && carNear(c, p[0], 1.3f);
+    if (!wake) return;
+  }
   const int(*C)[2] = bones();
   static const float RAD[J_SOL] = {.13f, .14f, .07f, .11f, .06f, .07f, .05f, .04f, .07f, .05f, .04f, .10f, .07f, .06f, .10f, .07f, .06f, .035f, .035f};
   const float g2 = 11.2f * dt * dt, vmax = 45 * dt;
@@ -286,11 +291,12 @@ void Ragdoll::step(float dt) {
     Ground g = W.ground(a.x, a.z, a.y + .35f);
     int ramp = g.n.y < .999f ? g.id : -1;
     if (ramp < 0 && g.y > a.y - rd + .13f) g = W.ground(a.x, a.z, a.y - rd + .13f);
+    const float soft = powf(std::min(1.f, .5f / EASE[i]), .3f);  // light feet and hands strike faster, but count for less: damage and limping stay as they were
     auto touch = [&](vec3 nn_, float mu, vec3 cv) {
       v -= cv;
       float vn = dot(v, nn_);
       if (vn < 0) {
-        slam = std::max(slam, -vn / dt);
+        slam = std::max(slam, -vn / dt * soft);
         vec3 vt = v - nn_ * vn;
         float l = len(vt), cut = mu * (g2 - vn);
         v = vt * (l > cut ? 1 - cut / l : 0) - nn_ * (vn * .18f);
@@ -299,7 +305,7 @@ void Ragdoll::step(float dt) {
     };
     if (g.y + rd > a.y) {
       a.y = g.y + rd;
-      touch(g.n, .55f, {0, 0, 0});
+      touch(g.n, .62f, {0, 0, 0});
     }
     vec3 b = a;
     b.y -= rd;
@@ -312,7 +318,7 @@ void Ragdoll::step(float dt) {
       if (float dp = carBall(*near[k], a, rd, pn); dp > 0) {
         const vec3 cv = carVel(*near[k], a) * dt;
         a += pn * std::min(dp, .02f + std::max(0.f, dot(cv - v, pn)));
-        touch(pn, .35f, cv);
+        touch(pn, .26f, cv);  // little grip: a heavy trunk would be dragged along by a car farther than it used to be
       }  // eased out of a body he lies in: the bones would turn a jump into speed
     q[i] = a - v;
     fast = std::max(fast, dot(v, v));

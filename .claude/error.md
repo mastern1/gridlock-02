@@ -125,3 +125,4 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 - A short neck in hard crashes is not bending: the ground lifts the head out by a whole step's way after the bones were solved. A bending limit or a chest-to-head distance makes it shorter still. A heavier head helps.
 - Weights also in `hinge` and `apart`: no gain, and far more knocks above 5 m/s, so more people limp.
 - Weights make a blow stronger unless it is corrected by the weighed average (`Ragdoll::hit`).
+- Measuring a blow alone is not enough: a real cab goes on pushing the body and threw it 17-23% farther with weights. Grip on cars and ground put that right. Ways scatter a lot: at least 500 runs, +-5%.

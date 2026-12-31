@@ -108,6 +108,77 @@ static void own(Stage &s, Sum &m, int what, float speed, float off = 0) {
     m.n++, m.time += t, m.dist += len(flat(end - c0)), m.slam += slam, m.limps += slam > 5, m.hp += 1 - hero.hp, m.v0 += speed;
   }
 }
+// What the falls do to the game: damage of the player when a car throws him (without that of the blow itself), the way of a passer-by whom a real cab hits and
+// goes on pushing, and how far a body that lies still creeps in ten seconds.
+static void hurt(Stage &s, float v, int N) {
+  double sum = 0, sq = 0;
+  int any = 0;
+  for (int a = 0; a < N; a++) {
+    const vec3 f = yawDir(a * TAU / N);
+    s.play({300, 0, -226}, a * 2.4f, 13), bare(), s.run(.1f, 0);
+    hero.hp = 1;
+    player.thrown(f * (v * 1.3f) + vec3{0, 1.2f + v * .16f, 0}, cross(f, vec3{0, 1, 0}) * -(.8f + v * .22f));
+    for (int i = 0; i < 480 && hero.mode == PM_RAGDOLL && player.rag.upT < 0; i++) bare(), s.step(false);
+    const double d = 1 - hero.hp;
+    sum += d, sq += d * d, any += d > 0;
+  }
+  printf("HURT thrown by a car at %2.0f m/s: %.4f +- %.4f, hurt at all %3.0f%%\n", v, sum / N, sqrt((sq / N - sum * sum / N / N) / N), any * 100. / N);
+  hero.hp = 1;
+}
+static void cab(Stage &s, float v, int N) {
+  std::vector<float> way;
+  double sum = 0, sq = 0;
+  int limp = 0, up = 0;
+  for (int a = 0; a < N; a++) {
+    s.drive(VK_CAB, {300, 0, -226}, 13), bare(), s.run(.1f, 0);
+    const vec3 f = cars.v[hero.veh].fwd(), side = cross(f, vec3{0, 1, 0});
+    const vec3 at = hero.p + f * 4.f + side * (((a * 37) % N / (float)N - .5f) * 1.5f);
+    Look l;
+    const int i = life.stepOut({at.x, W.ground(at.x, at.z, hero.p.y + 1).y, at.z}, a * 2.4f, l, 0);
+    if (i < 0) continue;
+    auto &n = life.npc[i];
+    cars.v[hero.veh].v = f * v;
+    int down = 0;
+    vec3 c = at;
+    for (int k = 0; k < 480; k++) {
+      if (!down) n.p = {at.x, n.p.y, at.z};
+      for (auto &q : cars.v)
+        if (q.on && q.id != hero.veh) cars.remove(q.id);
+      s.step(false);
+      if (!n.on) break;
+      if (n.rag >= 0) down = 1, c = life.rag[n.rag].p[0];
+      if (down && (n.rag < 0 || life.rag[n.rag].settled())) break;
+    }
+    if (!down) continue;
+    for (int k = 0; k < 150 && n.on && n.rag >= 0 && n.hp > 0; k++) s.step(false);
+    if (n.on && n.rag < 0) up++, limp += n.limp > 0;
+    const float d = len(flat(c - at));
+    way.push_back(d), sum += d, sq += d * d;
+  }
+  std::sort(way.begin(), way.end());
+  const double m = way.empty() ? 0 : sum / way.size();
+  printf("CAB at %2.0f m/s: %zu hit, way %.2f +- %.2f m, half of them below %.2f; %d got up, %d of them limping\n", v, way.size(), m,
+         sqrt((sq / way.size() - m * m) / way.size()), way[way.size() / 2], up, limp);
+}
+static void creep() {
+  const vec3 P[] = {{300, 0, -226}, {470, 0, 0}, {140, 0, -40}};
+  for (vec3 at : P) {
+    W.stream(at, {0, 0, 0}, true);
+    at.y = W.ground(at.x, at.z, 3).y;
+    double sum = 0, most = 0;
+    for (int a = 0; a < 120; a++) {
+      Look l;
+      Ragdoll r;
+      r.start(walkSkel(at, a * TAU / 120, a * .7f, 1.2f, 0, 0, false, l, a), yawDir(a * 1.1f) * 5.f + vec3{0, 2, 0});
+      for (int i = 0; i < 600; i++) r.step(1 / 120.f);
+      const vec3 c = middle(r);
+      for (int i = 0; i < 1200; i++) r.step(1 / 120.f);
+      const double d = len(middle(r) - c);
+      sum += d, most = std::max(most, d);
+    }
+    printf("CREEP at %.0f %.0f: %.1f cm in 10 s, %.1f at most\n", at.x, at.z, sum / 120 * 100, most * 100);
+  }
+}
 static void bodies(int N) {
   fall(N, {0, 0, 0}, {0, 0, 0}, {4, .8f, 0}, J_HEAD, 0).line("punch");
   fall(N, {0, 0, 0}, {0, 0, 0}, {7, 1.5f, 0}, J_CHEST, 0).line("bat");
@@ -123,6 +194,12 @@ static void bodies(int N) {
   fall(N, {0, 0, 0}, {0, 0, 0}, {5.3f, .6f, 0}, -1, 0, 1.2f).line("game: bullet");
   fall(N, {0, 0, 0}, {0, 0, 0}, {8.f, 2.2f, .5f}, -1, 0, .7f).line("game: car 8");
   fall(N, {0, 0, 0}, {0, 0, 0}, {15.f, 3.1f, .9f}, -1, 0, .7f).line("game: car 15");
+}
+static void effects(Stage &s) {
+  for (float v : {6.f, 10.f, 14.f, 18.f}) hurt(s, v, 360);
+  for (float v : {8.f, 12.f, 18.f}) cab(s, v, 700);
+  s.play({300, 0, -226}, 0, 13), s.run(.2f, 0), bare();
+  creep();
 }
 static void all(Stage &s) {
   s.play({300, 0, -226}, 0, 13), s.run(.5f, 0), bare();
@@ -142,6 +219,7 @@ static void all(Stage &s) {
   Sum m;
   for (int i = 0; i < 15; i++) own(s, m, 2, 14.f + i % 5 * 4, i / 5 * .07f);
   m.line("motorcycle x360");
+  effects(s);
 }
 // A passer-by run over by a cab, punched and hit with the bat, all as in the game: NAME0.. are moments after he went down, seen from the side.
 static void film(Stage &s, const char *name, int what) {
