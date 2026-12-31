@@ -70,6 +70,7 @@
 - Seen, not touched, also in the original: in about 1 of 30 motorcycle falls near walls a bone is torn to twice its length or far more for a moment (12 of 360 before, 5 of 360 now). Cause not looked for.
 - README rewritten on 2027-01-01 (fork of the YouTuber Bijan Bowen's game, AI experiment, work in progress). GitHub shows the one on `main`, which is old: proposed to the user to move everything to `main` after the falls are approved, not answered yet.
   Its pictures are partly old (cab without the new surfaces); the user: no hurry, renew them now and then once the renderer is done.
+- Public or private repository (2027-01-01): the user would rather not have had to upload the game. Explained: stay public, a new private repository, or local only (a public fork cannot be made private). No decision; until then public, pushed as before.
 - `clang-format` is not installed on the laptop (Fedora: `clang-tools-extra`); lines kept under 160 by hand.
 - **Next steps, asked for by the user on 2026-12-27, in this order** (1 and 2 came with the user's list from another Claude):
   1. **Real recorded sounds, talking people first**, then engine start, doors, crashes, running engines last. Today's sound like an old Nintendo game to the user. The game has no sound files yet
