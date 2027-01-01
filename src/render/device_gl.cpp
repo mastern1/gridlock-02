@@ -208,6 +208,8 @@ void compute(int groups) { glDispatchCompute((GLuint)groups, 1, 1); }
 
 void computed() { glMemoryBarrier(GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_ELEMENT_ARRAY_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT); }
 
+void computing() { glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT); }
+
 // ---- where to draw ---------------------------------------------------------------
 Surface makeSurface(int w, int h, const Texture *colour, const Texture *depth, int layer) {
   Surface s;

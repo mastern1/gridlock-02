@@ -211,6 +211,7 @@ void Bodies::make() {
   dev::writeBuffer(linkB, link.data(), link.size() * 4, true);
   dev::reserve(mesh.vb, corners * sizeof(GVtx));
   dev::reserve(mesh.ib, count * 4);
+  dev::computing();
   shape.use();
   dev::storage(1, fixedB);
   dev::storage(2, dataB);

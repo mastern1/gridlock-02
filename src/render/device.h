@@ -80,7 +80,8 @@ Prog makeProg(const char *name, const std::vector<const char *> &vs, const std::
 Prog makeCompute(const char *name, const std::vector<const char *> &cs);
 void storage(int place, const Buffer &b);
 void compute(int groups);
-void computed();  // what follows sees all that was written, as corners and triangles
+void computed();   // what follows sees all that was written, as corners and triangles
+void computing();  // whatever still reads the buffers that are written next comes first
 
 // ---- where to draw ---------------------------------------------------------------
 struct Surface {

@@ -36,7 +36,7 @@ struct Veil {
   static vec3 pixel(vec4 c);
   void wall(const vec3 *p);
   void finish();
-  bool hides(vec3 c, vec3 h) const;
+  bool hides(vec3 c, vec3 h, bool whole = false) const;  // whole: only if all of it lies inside the picture; what is outside may still show in a mirror
 };
 
 // Families of materials, one shader each. Ground never casts shadows; panes are blended last.

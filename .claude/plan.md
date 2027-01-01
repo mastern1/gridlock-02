@@ -105,6 +105,7 @@ The user does not want us to worry much about the laptop getting warm; a good-lo
    shadows and view; (b) people behind buildings are not built or drawn (today only the view cone is checked), worked out on the processor from the known buildings; (c) a time budget for movement: far people move every second picture or less;
    (d) the 320 far figures in a few draws. Bends at knees and elbows may look a little different: show pictures first.
 5. Vulkan beside OpenGL, piece by piece until the picture is the same.
+Steps 1 to 4b are done (2027-01-01), numbers in progress.md; 4c and 4d would bring under 0.3 ms a picture and wait.
 
 **What two read-only studies of the code found (2027-01-01), for steps 2-4:**
 - *OpenGL 4.6:* `libOpenGL.so.0`, which we link, exports everything up to 4.5 but none of the four new 4.6 functions (count-indirect draws, `glSpecializeShader`, `glPolygonOffsetClamp`): using one fails when linking. Shaders get `#version 450`. `--parts` hashes

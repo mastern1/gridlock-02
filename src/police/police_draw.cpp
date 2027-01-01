@@ -181,7 +181,7 @@ void Police::draw(MB &b, const Snap &s, const View &v) {
     if (L > 130 || (dot(d, f) < -3 && L > 14)) continue;
     const Look &k = faces[n.id & 63];
     Skel q = npcSkel(n, k, s);
-    if (!R.behind(n.p)) {
+    if (n.pose == PK_RAGDOLL || !R.behind(n.p)) {
       drawPerson(b, q, k, lodFor(L * coarse));
       fx.feet(q, L);
     }

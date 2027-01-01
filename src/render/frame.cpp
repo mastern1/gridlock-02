@@ -310,6 +310,15 @@ void Renderer::mainView(const View &v, const mat4 &VP, const Cull &view, float p
   dev::onto(msFb);
   dev::clear(true, true);
   see(view, all, v.eye, px, 0, 1e9f, &veil);
+  // First only the distances, which costs little: afterwards each pixel is painted once and not again for every wall behind it. Not for what has holes.
+  depth.use();
+  depth.m("uVP", VP);
+  depth.f("uGust", gTime);
+  for (int f : {(int)FM_WALL, (int)FM_BASE, (int)FM_RICH, (int)FM_GROUND}) {
+    dev::state({dev::SOLID, true, true, solidSides(f, false)});
+    play(f);
+    play(inMain, f);
+  }
   opaque(scene, VP, v.eye, fw, fh, inMain);
   for (auto &q : fades) {
     static const uint8_t some[] = {0, 1, 9, 11, 15};

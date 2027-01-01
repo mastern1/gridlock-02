@@ -112,7 +112,7 @@ void Veil::finish() {
     }
 }
 
-bool Veil::hides(vec3 c, vec3 h) const {
+bool Veil::hides(vec3 c, vec3 h, bool whole) const {
   float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f, zn = 0;
   for (int i = 0; i < 8; i++) {
     vec4 q = clip({c.x + (i & 1 ? h.x : -h.x), c.y + (i & 2 ? h.y : -h.y), c.z + (i & 4 ? h.z : -h.z)});
@@ -124,6 +124,7 @@ bool Veil::hides(vec3 c, vec3 h) const {
     y1 = std::max(y1, s.y);
     zn = std::max(zn, s.z);
   }
+  if (whole && (x0 < 0 || y0 < 0 || x1 > VW || y1 > VH)) return false;
   int a0 = std::max(0, (int)floorf(x0) - 1), a1 = std::min(VW - 1, (int)floorf(x1) + 1), b0 = std::max(0, (int)floorf(y0) - 1),
       b1 = std::min(VH - 1, (int)floorf(y1) + 1);
   zn *= 1.002f;  // a pixel of margin, so nothing peeps past the edge of a wall

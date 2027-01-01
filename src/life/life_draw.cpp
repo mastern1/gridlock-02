@@ -635,7 +635,7 @@ void Life::draw(MB &b, const Snap &s, const View &v) {
     const NpcS &o = s.npc[q[k].i];
     const Look &l = gWardrobe[o.look];
     R.bodies.shown++;
-    if (R.behind(o.p)) {
+    if (o.pose != PK_RAGDOLL && !(o.kit & KT_DOG) && R.behind(o.p)) {  // p is the ground below whoever flies through the air; a dog may be far ahead
       R.bodies.hidden++;
       continue;
     }

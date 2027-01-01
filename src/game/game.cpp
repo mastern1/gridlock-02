@@ -108,6 +108,8 @@ void Game::warm(const dev::Surface &out, float scale, const std::function<void(f
     R.light(v.at, {1, 1, 1}, 30);
     R.parts.assign(3, PartV());
     R.bodies.begin();
+    b.card = &R.bodies;
+    drawPerson(b, walkSkel(v.at, 0, 0, 0, 0, 0, false, skaterLook(), 0), skaterLook(), 1);  // so that his shaders are ready too
     R.dyn.upload(m, true);
     R.render(v, v.at, out);
   }

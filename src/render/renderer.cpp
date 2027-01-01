@@ -721,7 +721,7 @@ void Renderer::behold(const View &v) {
 }
 
 bool Renderer::behind(vec3 p) const {
-  if (!hung || !hiding) return false;
+  if (!hung || !hiding || p.y > 3) return false;  // from a bridge a shadow falls far down
   const float R_ = 1.6f, up = 2.5f;  // room for an umbrella, a pram, a dog on its lead and a long step
   vec3 lo = p - vec3{R_, .3f, R_}, hi = p + vec3{R_, up, R_};
   if (sunCol.y > .001f) {  // the shadow. The sun is that of the picture before, which makes no difference
@@ -730,7 +730,7 @@ bool Renderer::behind(vec3 p) const {
     lo = {std::min(lo.x, lo.x + s.x), lo.y, std::min(lo.z, lo.z + s.z)};
     hi = {std::max(hi.x, hi.x + s.x), hi.y, std::max(hi.z, hi.z + s.z)};
   }
-  return veil.hides((lo + hi) * .5f, (hi - lo) * .5f);
+  return veil.hides((lo + hi) * .5f, (hi - lo) * .5f, true);
 }
 
 std::vector<Renderer::Batch> Renderer::pick(const Cull &cu, vec3 eye, float small, float fine, float maxD, const Veil *veil, int only) {
