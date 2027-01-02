@@ -63,6 +63,8 @@ vec2 dropRings(vec2 p,float cell,float rate){      // slope of small rings from 
 }
 // River surface: wind waves from three layers of a slope map. xy: mean slope over the pixel, z: how much the slopes inside it vary, w: height
 uniform sampler2D uWave;
+// Distance to the nearest and the second nearest of points strewn one to a square, which wander about.
+vec2 cells(vec2 p,float t){ vec2 i=floor(p),f=p-i,r=vec2(9.); for(int k=0;k<9;k++){ vec2 g=vec2(k%3-1,k/3-1),h=h22(i+g),e=g+.5+.38*sin(t+6.283*h)-f; float d=dot(e,e); r=d<r.x?vec2(d,r.x):vec2(r.x,min(r.y,d)); } return sqrt(r); }
 vec4 river(vec2 p,float amp){ vec2 w=vec2(-.79,.61)*uTime; vec4 a=texture(uWave,(p+w*1.7)/11.),b=texture(uWave,(p.yx*vec2(1.,-1.)+w.yx*2.6)/37.+.3),c=texture(uWave,(p+w*4.1)/131.+.6); vec2 bs=vec2(-b.y,b.x);
   vec2 s=a.xy*.55+bs*.60+c.xy*.45; float v=max(a.z-dot(a.xy,a.xy),0.)*.30+max(b.z-dot(b.xy,b.xy),0.)*.36+max(c.z-dot(c.xy,c.xy),0.)*.20; return vec4(s*amp,v*amp*amp,a.w*.25+b.w*.4+c.w*.35); }
 )GLSL";
@@ -439,7 +441,15 @@ void main(){
     N=normalize(vec3(-g.x,1.,-g.y)); float nv=max(dot(N,V),.001),flat_=max(V.y,.001),F=.02+.98*pow(1.-max(nv,.06),5.); F*=1./(1.+wv.z*9.); vec3 R=reflect(-V,N); R.y=abs(R.y)+.02+wv.z*.6; R=normalize(R);
     vec3 body=alb*(uPal[8].rgb*.42+uSunCol*sh*.16*max(uSun.y,0.))*mix(.75,1.35,wv.w); vec3 c=body*(1.-F)+ENV(R,clamp(.12+wv.z*2.,0.,.6))*F;
     vec3 H=normalize(V+uSun); float a2=clamp(.0009+wv.z*1.1,.0009,.25); float ch=max(dot(N,H),1e-3),tn=(1.-ch*ch)/(ch*ch),D=exp(-tn/a2)/(PI*a2*ch*ch*ch*ch); c+=uSunCol*sh*min(D*.06,14.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*max(uSun.y*2.,.12)/max(nv,.08);      // slopes inside the pixel widen the highlight, so the glitter path never sparkles
-    float fn=nsl(p*.11+uTime*vec2(.011,-.007),0.)*.6+nsl(p*.031-uTime*vec2(.004,.006),0.)*.4,lace=1.-5.*abs(nsl(p*.19+(fn-.5)*.35+uTime*vec2(.004,-.003),0.)-.5),edge=smoothstep(7.,.2,shore+(fn-.5)*7.+sin(uTime*.6+p.y*.07)*.8),fo=edge*mix(smoothstep(.35,.95,lace),.8,smoothstep(.9,.1,shore+sin(uTime*.9+p.y*.21)*.4))*smoothstep(.02,.35,lace+edge*.5); fo=max(fo,smoothstep(.70,.80,wv.w+.12*(fn-.5))*.5*par*(1.-smoothstep(.2,1.2,fg))); c=mix(c,vec3(.62,.66,.68)*(uPal[8].rgb*.55+uSunCol*sh*.35),fo*.75);
+    // Foam: where the swell breaks on the wall it lies thick, then it drifts off, tears into a web of bubbles and melts away. cov: how much of the water it covers, web: its own pattern.
+    float fn=nsl(p*.11+uTime*vec2(.011,-.007),0.)*.6+nsl(p*.031-uTime*vec2(.004,.006),0.)*.4,fo=0.,lit=1.;
+    if(shore<11.){
+      vec2 d=(vec2(nsl(p*.037+uTime*.006,0.),nsl(p.yx*.041-uTime*.005,0.))-.5)*5.+wv.xy*.5; float sw=uTime*.62+p.y*.085+fn*5.,hit=.5+.5*sin(sw),off=shore+(fn-.5)*5.;
+      float cov=smoothstep(7.5,.0,off)*(.32+.42*hit)+.26*smoothstep(1.5,.0,shore+(nsl(p*.23+uTime*.03,0.)-.5)*2.4)*(.45+.55*hit); vec2 q=p*vec2(1.15,.8)+d;
+      vec2 v1=cells(q*.85,uTime*.35),v2=cells(q*2.7+4.,uTime*.5); float far=smoothstep(.10,.45,fg),grain=nsl(p*1.9+d*.7,0.); float web=mix((1.-smoothstep(.0,.42,v1.y-v1.x))*.46+(1.-smoothstep(.0,.50,v2.y-v2.x))*.30+grain*.34,.52,far);
+      fo=smoothstep(1.-cov,1.52-cov,web+.14*(grain-.5)); float fine=1.-smoothstep(.006,.03,fg); if(fine>0.){ float b=cells(q*11.,uTime*.7).x; fo*=mix(1.,.50+.50*smoothstep(.10,.46,b),fine); } lit=.52+.62*web; c+=body*vec3(.9,1.5,1.35)*cov*(1.-fo)*.8;      // water full of bubbles is paler than the deep
+      }
+    float cap=smoothstep(.70,.80,wv.w+.12*(fn-.5))*par*(1.-smoothstep(.2,1.2,fg)); if(cap>.0) fo=max(fo,.6*cap*smoothstep(.35,.75,nsl(p*1.3+wv.xy,0.)+.25*nsl(p*4.1,0.))); c=mix(c,vec3(.60,.64,.65)*lit*(uPal[8].rgb*.60+uSunCol*sh*.36),fo*.88);
     vec3 dl=vec3(0.),sl=dl; lamps(vP,N,V,clamp(.12+wv.z*2.,0.,.7),0.,dl,sl); c+=sl*.5+dl*alb*.3; oC=out_(c,F*(1.-fo)*(1.-hazeAmt(vP))*step(.5,float(hi))); return;
   } else if(id==25){                               // grass: clumps, blades close by, worn paths and fallen leaves
     vec2 p=vP.xz; float l=ns(p*.021),q=ns(p*.13+.3),g=texture(uNoise,p*1.9).b,b=ns(p*vec2(2.7,2.1)); float bl=1.-smoothstep(.006,.03,fg); alb=desat(alb,.50)*vec3(1.04,1.,.90)*(.50+.36*l+.26*q)*(.72+.56*g)*mix(vec3(.94,1.,.88),vec3(1.20,1.02,.78),smoothstep(.30,.72,ns(p*.037+.6))); alb*=mix(1.,.62+.75*b,bl); float dry=smoothstep(.62,.80,ns(p*.05+.13)+.18*(q-.5)); alb=mix(alb,vec3(.170,.135,.085)*(.7+.6*q),dry*.60);

@@ -3,7 +3,7 @@
 #   python3 tests/look.py build-test && build-test/look --out DIR --size 1280x720 look feet
 # (BUILD: a folder made with -DGRIDLOCK_TESTS=ON.) Scenes: cab, night2, wreck (the taxi from all sides), speed (ms per picture), sway (does the car hop
 # against the camera), feet (standing on cars), soles, steps (walking close up), sunk (list of what is drawn above the ground), doors, stuff (wood, cloth, roofs),
-# hero, hero2, chest, collar, carry, options (the main character in all poses), fight (two colours in one plane), clash (surfaces that fight for one place; clashes: at 120 corners of the city; as numbers and marked red in cl_*.png), shimmer, shimmerpics (what flickers while the camera creeps, see shimmer.h), falls (falling bodies in numbers, see falls.h), fallpics (the same in pictures), bench (what a picture costs, see bench.h), bodies (people made on the card against those of the processor), hiding (pictures with and without the people behind walls), ladders (can he climb every ladder out of the water), deck (holes in the carrier), front, kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
+# hero, hero2, chest, collar, carry, options (the main character in all poses), fight (two colours in one plane), clash (surfaces that fight for one place; clashes: at 120 corners of the city; as numbers and marked red in cl_*.png), shimmer, shimmerpics (what flickers while the camera creeps, see shimmer.h), falls (falling bodies in numbers, see falls.h), fallpics (the same in pictures), bench (what a picture costs, see bench.h), bodies (people made on the card against those of the processor), hiding (pictures with and without the people behind walls), ladders (can he climb every ladder out of the water), deck (holes in the carrier), front, quay (12th Avenue, the carrier, foam), kerbs (shop doors), tiles (what loading costs), look, look2 (streets, walls, sidewalks, marble). spot() photographs any place, pose() the nearest cab.
 import os, subprocess, sys
 HELPERS = r"""
 #include <map>
@@ -165,6 +165,11 @@ SCENES = r"""
     {"front", [](Stage &s) {  // the foot and the head of shop fronts beside their doors, old block and city
       const vec3 P[]={{104,0,9.5f},{-26,0,-9},{118,0,9.5f},{560,0,-155},{140,0,9.5f},{-12,0,-9}};
       int i=0; for (vec3 p:P) { const float o=p.z>0?1.f:-1.f; vec3 e=p; char n[8]; for (int k=0;k<2;k++) { snprintf(n,8,"f%d%c",i,k?'t':'b'); spot(s,n,p,13,{e.x-1.6f,k?1.9f:1.1f,e.z+(o>0?-1.f:1.f)},{e.x+1.2f,k?2.9f:.35f,e.z+o*3.f},.85f); } i++; }
+    }},
+    {"quay", [](Stage &s) {  // 12th Avenue and the carrier: corner stones, shutters with graffiti, the deck, foam at the wall
+      spot(s,"q_corner",{-436,0,-10},13,{-433,1.9f,-22},{-426,1.9f,-14},.9f); spot(s,"q_shut",{-434,0,40},13,{-436,1.8f,58},{-426,1.6f,44},1.f); spot(s,"q_shut2",{-434,0,-50},13,{-436,1.8f,-60},{-426,1.6f,-46},1.f);
+      spot(s,"q_deck",{-600,15.2f,40},13.3f,{-590,17.5f,44},{-612,14,24},.9f); spot(s,"q_stern",{-512,15.2f,50},12,{-506,16.8f,66},{-520,14.6f,56},.9f);
+      spot(s,"q_foam",{-500,0,20},12.5f,{-483,3.2f,27},{-478,-2,32},.9f); spot(s,"q_foam2",{-500,0,20},12.5f,{-500,5,26},{-480,-2,40},.9f); spot(s,"q_foam3",{-470,0,80},9,{-474,2,80},{-480,-2.5f,60},.9f);
     }},
     {"kerbs", [](Stage &s) {  // corners beside the doors, close
       spot(s,"k0",{-26,0,-9},13,{-25.2f,1.2f,-9.6f},{-26.2f,.7f,-12.2f},.7f); spot(s,"k1",{-26,0,-9},13,{-25.6f,1.6f,-9.4f},{-25.9f,3.3f,-12.2f},.9f); spot(s,"k2",{-26,0,-9},13,{-23.4f,1.7f,-9.2f},{-21.5f,3.2f,-12.2f},.9f);
