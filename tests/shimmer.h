@@ -406,3 +406,92 @@ static void rungs(Stage &s) {
   }
 }
 }  // namespace water
+
+// Windows of buildings while the camera creeps: each place as the game draws it and, to compare, drawn three times as large and made smaller, which is as calm as a picture can be.
+// Only walls more than 25 m away count. win_*.png: where it jumps, red in the game's picture only, blue in both.
+namespace shimmer {
+static void windows(Stage &s) {
+  static const Cam WIN[] = {{"brick", {300, 2.2f, -226}, {380, 22, -240}, .7f},
+                            {"avenue", {-262, 2.4f, 110}, {-250, 24, -60}, .6f},
+                            {"quay", {-470, 2.2f, 30}, {-425, 14, -40}, .7f},
+                            {"towers", {470, 2.2f, 6}, {500, 60, -160}, .8f},
+                            {"river", {-640, 6, 12}, {-430, 18, -60}, .4f}};
+  const int w = s.w, h = s.h, K = 3, N = 10;
+  for (const Cam &c : WIN) {
+    std::vector<uint8_t> mark[2];
+    size_t n[2];
+    std::vector<uint8_t> last;
+    for (int big = 0; big < 2; big++) {
+      s.w = w * (big ? K : 1), s.h = h * (big ? K : 1);
+      glDeleteTextures(1, &s.tex), glDeleteFramebuffers(1, &s.fb), s.open();
+      s.play(c.eye, 0, 13.f);
+      s.run(.05f, 1);
+      for (auto &q : life.npc) q.on = false;
+      for (auto &q : cars.v)
+        if (q.on) cars.remove(q.id);
+      game.mix();
+      View v = s.v;
+      v.fov = c.fov, v.live = false, v.dof = v.roll = 0;
+      const vec3 f = norm(c.at - c.eye), side = norm(cross(f, {0, 1, 0})), up_ = cross(side, f);
+      auto paint = [&](int k) {
+        v.eye = c.eye + side * (k * .02f) + f * (k * .02f), v.at = v.eye + f * 10;
+        game.draw(v, 0, {s.fb, s.w, s.h}, 1);
+      };
+      for (int i = 0; i < 30; i++) paint(0);
+      std::vector<float> z((size_t)R.zT.w * R.zT.h);
+      glGetTextureImage(R.zT.tex.id, 0, GL_RED, GL_FLOAT, (GLsizei)(z.size() * 4), z.data());
+      std::vector<std::vector<uint8_t>> p;
+      for (int k = 0; k < N; k++) {
+        paint(k);
+        auto a = grab(s);
+        if (big) {
+          std::vector<uint8_t> o((size_t)w * h * 4);
+          for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+              for (int e = 0; e < 3; e++) {
+                int t = 0;
+                for (int b = 0; b < K * K; b++) t += a[((size_t)(y * K + b / K) * s.w + x * K + b % K) * 4 + e];
+                o[((size_t)y * w + x) * 4 + e] = (uint8_t)(t / (K * K));
+              }
+          a.swap(o);
+        }
+        p.push_back(std::move(a));
+      }
+      mark[big].assign((size_t)w * h, 0);
+      n[big] = 0;
+      const float th = tanf(v.fov * .5f);
+      for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+          const size_t i = (size_t)y * w + x;
+          const float d = z[(size_t)std::min(R.zT.h - 1, y * R.zT.h / h) * R.zT.w + std::min(R.zT.w - 1, x * R.zT.w / w)];
+          const vec3 q = c.eye + (f + side * ((2.f * x / w - 1) * th * w / h) + up_ * ((2.f * y / h - 1) * th)) * d;
+          if (d < 25 || d > 3000 || q.y < 5) continue;
+          for (int k = 1; k + 1 < N; k++) {
+            int worst = 0;
+            for (int e = 0; e < 3; e++) {
+              const int a = p[k][i * 4 + e] - p[k - 1][i * 4 + e], b = p[k + 1][i * 4 + e] - p[k][i * 4 + e];
+              if (a * b < 0) worst = std::max(worst, std::min(abs(a), abs(b)));
+            }
+            if (worst > 20) n[big]++, mark[big][i] = 1;
+          }
+        }
+      if (!big) last = p[N - 1];
+    }
+    printf("WINDOWS %-8s %7zu jumps, %7zu in the calmest picture\n", c.name, n[0], n[1]);
+    std::vector<uint8_t> up((size_t)w * h * 4);
+    for (int y = 0; y < h; y++)
+      for (int x = 0; x < w; x++) {
+        const size_t i = (size_t)(h - 1 - y) * w + x, o = ((size_t)y * w + x) * 4;
+        for (int e = 0; e < 3; e++) up[o + e] = mark[1][i] ? (e == 0 ? 255 : 0) : mark[0][i] ? (e == 2 ? 255 : 0) : last[i * 4 + e] / 2;
+      }
+    for (int e = 0; e < 2; e++) {
+      if (e)
+        for (int y = 0; y < h; y++) memcpy(&up[(size_t)y * w * 4], &last[(size_t)(h - 1 - y) * w * 4], (size_t)w * 4);
+      cairo_surface_t *q = cairo_image_surface_create_for_data(up.data(), CAIRO_FORMAT_RGB24, w, h, w * 4);
+      cairo_surface_write_to_png(q, (s.out + (e ? "/winp_" : "/win_") + c.name + ".png").c_str());
+      cairo_surface_destroy(q);
+    }
+  }
+  s.w = w, s.h = h;
+}
+}  // namespace shimmer
