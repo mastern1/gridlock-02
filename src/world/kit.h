@@ -196,7 +196,7 @@ struct Kit {
   };  // kind 0 tenement, 1 cast iron, 2 limestone, 3 warehouse
   static const int WIN_N = 22;
   inline static std::vector<vec4> tShop, tNeon;
-  inline static vec4 tGate, tWin[WIN_N];
+  inline static vec4 tGate, tGateZ, tWin[WIN_N];  // a shutter, clean and with zeph's scrawl at the foot
   static const std::vector<Shop> &shops();
   static int shopArt(int k) { return k == 21 ? 15 : k == 22 ? 21 : k; }
   void paintShops() { pack(&Kit::shops_); }
@@ -243,6 +243,9 @@ struct Kit {
   // Back-of-house fittings for a blank ground floor. y0 = floor level in the facade frame.
   void steelDoor(MB &m, float x, float y0);
   void rollGate(MB &m, float x, float y0, float w, float h, vec4 uv, int tag = -1);
+  // The stone at both ends of a shop front goes round the corner of the house. It stands LAP outside the end wall, where the two would show through each
+  // other in one plane, and LAP behind the front, so that it vanishes in the pillar of a shop next door. y: height, z0 .. z1: depth of the pillar.
+  void cornerStones(MB &m, float x0, float w, float y, float z0, float z1);
   void barWindow(MB &m, float x, float y, float w, float h, int k);
   void meters(MB &m, float x, float y);
   void billboard(vec3 c, float w, float h, float yaw, int ad, float leg = 2.f);  // rooftop billboard facing local +z; c is on the roof
@@ -1036,7 +1039,7 @@ struct Kit {
   Way deckWay(float x0, float x1) const;  // the deck from x1 west to x0, cut finely where it curves and at the ramps
   // The bare steel of one tower. fine: every member as a box, else flat strips on the outside faces.
   void tower(float tx, bool fine);
-  // Rungs on a wall that a swimmer can climb: a flight of shallow solids. p at the foot, yaw points away from the wall, h: height.
+  // Rungs on a wall that a swimmer can climb (Player::climbOut). p at the foot, yaw points away from the wall, h: height.
   void ladder(vec3 p, float yaw, float h);
   void roadSignBoard(vec3 a, vec3 r, float h, vec4 uv, float depth = .10f);
   // Truss across the road carrying signs. x0, z0..z1: feet; y: road level; face -1 reads for traffic heading west (east side of the truss), +1 for traffic

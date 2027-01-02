@@ -175,3 +175,210 @@ static void dots(Stage &s) {
   printf("DOTS all together %zu\n", all_);
 }
 }  // namespace shimmer
+
+// The same test as clash at 120 corners all over the city: where surfaces fight, the worst first, with pictures of the worst dozen.
+namespace shimmer {
+static void everywhere(Stage &s) {
+  struct Spot {
+    size_t n;
+    std::string text, name;
+    std::vector<uint8_t> px;
+  };
+  std::vector<Spot> all_;
+  Rng r(5);
+  const float n0 = R.nearZ;
+  size_t total = 0;
+  for (int k = 0; k < 120; k++) {
+    const bool quay = k % 6 == 0;
+    vec3 eye = quay ? vec3{r.r(-476, -462), 2.2f, r.r(-900, 1050)} : vec3{avX(r.i(13)) + r.r(-9, 9), r.r(1.8f, 5.f), ST_P * (r.i(25) - 12) + r.r(-7, 7)};
+    const float a = r.r(0, TAU), fov = r.r(.45f, .9f);
+    s.play(eye, 0, 13.f);
+    for (auto &q : cars.v)
+      if (q.on) cars.remove(q.id);
+    s.run(.04f, 1);
+    for (auto &q : life.npc) q.on = false;
+    game.mix();
+    View v = s.v;
+    v.fov = fov, v.live = false, v.dof = v.roll = 0;
+    const vec3 f = norm(vec3{cosf(a), r.r(-.12f, .12f), sinf(a)}), rt = norm(cross(f, {0, 1, 0})), up_ = cross(rt, f);
+    eye = eye - f * .5f;
+    auto paint = [&](float mm, float n) {
+      R.nearZ = n0 * n;
+      v.eye = eye + f * (mm * .001f), v.at = v.eye + f * 10;
+      game.draw(v, 0, {s.fb, s.w, s.h}, 1);
+    };
+    for (int i = 0; i < 24; i++) paint(0, 1);
+    std::vector<uint8_t> A = grab(s), mark((size_t)s.w * s.h, 0);
+    std::vector<float> z((size_t)R.zT.w * R.zT.h);
+    glGetTextureImage(R.zT.tex.id, 0, GL_RED, GL_FLOAT, (GLsizei)(z.size() * 4), z.data());
+    for (int i = 1; i < 6; i++) {
+      paint(i * .07f, 1 + i * .013f);
+      const auto B = grab(s);
+      for (size_t q = 0; q < mark.size(); q++)
+        for (int e = 0; e < 3; e++)
+          if (abs(A[q * 4 + e] - B[q * 4 + e]) > 20) mark[q] = 1;
+    }
+    R.nearZ = n0;
+    std::map<std::tuple<int, int, int>, int> cell;
+    const float th = tanf(v.fov * .5f);
+    size_t n = 0;
+    for (size_t q = 0; q < mark.size(); q++) {
+      if (!mark[q]) continue;
+      const int x = (int)(q % s.w), y = (int)(q / s.w);
+      const float d = z[(size_t)std::min(R.zT.h - 1, y * R.zT.h / s.h) * R.zT.w + std::min(R.zT.w - 1, x * R.zT.w / s.w)];
+      if (d < 1.5f) continue;
+      const vec3 p = eye + (f + rt * ((2.f * x / s.w - 1) * th * s.w / s.h) + up_ * ((2.f * y / s.h - 1) * th)) * d;
+      cell[{(int)floorf(p.x), (int)floorf(p.y), (int)floorf(p.z)}]++;
+      n++;
+    }
+    total += n;
+    std::vector<std::pair<int, std::tuple<int, int, int>>> top;
+    for (auto &c : cell) top.push_back({c.second, c.first});
+    std::sort(top.rbegin(), top.rend());
+    std::string text;
+    for (size_t i = 0; i < top.size() && i < 4; i++) {
+      char b[80];
+      auto [x, y, w] = top[i].second;
+      snprintf(b, sizeof b, " %d at (%d %d %d)", top[i].first, x, y, w);
+      text += b;
+    }
+    char nm[40];
+    snprintf(nm, sizeof nm, "ev_%03d", k);
+    std::vector<uint8_t> up(A.size());
+    for (int y = 0; y < s.h; y++)
+      for (int x = 0; x < s.w; x++) {
+        const size_t i = (size_t)(s.h - 1 - y) * s.w + x, o = ((size_t)y * s.w + x) * 4;
+        bool near_ = false;
+        for (int e = -2; e <= 2; e++) near_ |= mark[std::min(mark.size() - 1, (size_t)std::max(0L, (long)i + e))] != 0;
+        for (int e = 0; e < 3; e++) up[o + e] = near_ ? (e == 2 ? 255 : 0) : (uint8_t)(A[i * 4 + e] * 2 / 3);
+      }
+    all_.push_back({n, text, nm, std::move(up)});
+  }
+  std::sort(all_.begin(), all_.end(), [](const Spot &a, const Spot &b) { return a.n > b.n; });
+  for (size_t i = 0; i < all_.size() && i < 30; i++) {
+    printf("FIGHTING %s %6zu:%s\n", all_[i].name.c_str(), all_[i].n, all_[i].text.c_str());
+    if (i >= 12) continue;
+    char file[32];
+    snprintf(file, sizeof file, "/worst_%02zu.png", i);
+    cairo_surface_t *q = cairo_image_surface_create_for_data(all_[i].px.data(), CAIRO_FORMAT_RGB24, s.w, s.h, s.w * 4);
+    cairo_surface_write_to_png(q, (s.out + file).c_str());
+    cairo_surface_destroy(q);
+  }
+  printf("FIGHTING all together %zu in 120 places\n", total);
+}
+}  // namespace shimmer
+
+// What lies in one plane with what, in a cube of 2 m around a place: env AT="x y z"
+namespace shimmer {
+static void at(Stage &) {
+  vec3 c;
+  sscanf(getenv("AT"), "%f %f %f", &c.x, &c.y, &c.z);
+  for (auto &t : W.tile) {
+    if (c.x < t->x0 - 2 || c.x > t->x1 + 2 || c.z < t->z0 - 2 || c.z > t->z1 + 2) continue;
+    auto k = std::make_unique<Kit>();
+    World::buildNear(*t, *k);
+    const Mesh &m = k->mesh;
+    for (size_t q = 0; q + 2 < m.i.size(); q += 3) {
+      const Vtx &A = m.v[m.i[q]], &B = m.v[m.i[q + 1]], &C = m.v[m.i[q + 2]];
+      vec3 lo{std::min({A.p.x, B.p.x, C.p.x}), std::min({A.p.y, B.p.y, C.p.y}), std::min({A.p.z, B.p.z, C.p.z})};
+      vec3 hi{std::max({A.p.x, B.p.x, C.p.x}), std::max({A.p.y, B.p.y, C.p.y}), std::max({A.p.z, B.p.z, C.p.z})};
+      if (hi.x < c.x - 1 || lo.x > c.x + 1 || hi.y < c.y - 1 || lo.y > c.y + 1 || hi.z < c.z - 1 || lo.z > c.z + 1) continue;
+      const vec3 n = norm(cross(B.p - A.p, C.p - A.p));
+      printf("AT mat %2d %02x%02x%02x n %5.2f %5.2f %5.2f  x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f\n", A.m[0], A.c[0], A.c[1], A.c[2], n.x, n.y, n.z, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z);
+    }
+  }
+}
+}  // namespace shimmer
+
+// Every ladder of the city: he swims 3 m off it, holds forward towards the wall, and must stand on top. Then the same 2.5 m beside it. Env TALL=1: also say where he ends.
+namespace water {
+struct Lad {
+  vec3 top;
+  float yaw;
+  bool operator<(const Lad &o) const { return std::tie(top.x, top.z, yaw) < std::tie(o.top.x, o.top.z, o.yaw); }
+};
+static std::vector<Lad> ladders() {
+  std::set<Lad> l;
+  for (auto &t : W.tile) {
+    auto k = std::make_unique<Kit>();
+    World::buildNear(*t, *k);
+    for (auto &s : k->sol)
+      if (s.rungs) l.insert({{s.cx, s.ya, s.cz}, atan2f(s.sn, s.cs)});
+  }
+  return {l.begin(), l.end()};
+}
+static void climb(Stage &s) {
+  int ok = 0, n = 0, side = 0;
+  const float T = 14;
+  for (const Lad &l : ladders()) {
+    for (int e = 0; e < 2; e++) {
+      const vec3 f = yawDir(l.yaw), r{-f.z, 0, f.x};
+      s.play(vec3{l.top.x, l.top.y + .3f, l.top.z} - f * 2.f, 0, 13.f);
+      vec3 from = l.top + f * 3.5f + r * (e ? 2.5f : 0.f);
+      from.y = WATER_Y - 1.3f;
+      if (waterY(from.x, from.z) < -100) continue;
+      hero.p = from;
+      hero.yaw = l.yaw + PI;
+      player.vy = 0;
+      player.swim0();
+      mcam.yaw = cam.yaw = hero.yaw;
+      s.hold(K_UP, true);
+      float t = 0, best = -9;
+      for (; t < T && !(hero.mode == PM_FOOT && hero.p.y > l.top.y - .1f); t += .1f) {
+        mcam.yaw = cam.yaw = l.yaw + PI;
+        s.run(.1f, 0);
+        best = std::max(best, hero.p.y);
+      }
+      s.hold(K_UP, false);
+      const bool up = t < T;
+      if (e)
+        side += up;
+      else {
+        n++;
+        ok += up;
+      }
+      if (!up || l.top.y > 6) printf("LADDER %s at %8.1f %6.2f %8.1f: %s after %4.1f s, highest %.2f\n", e ? "beside" : "on it ", l.top.x, l.top.y, l.top.z, up ? "up" : "NO", t, best);
+      fflush(stdout);
+    }
+  }
+  printf("LADDERS %d of %d by the ladder, %d beside it\n", ok, n, side);
+}
+// The flight deck: the ground he stands on against the highest flat thing drawn there.
+static void deck(Stage &s) {
+  int n = 0, bad = 0;
+  s.play({-600, 15.2f, 46}, 0, 13.f);
+  for (float x = -700; x < -486; x += .5f)
+    for (float z = 24; z < 64; z += .5f) {
+      W.stream({x, 15, z}, {0, 0, 0}, true);
+      const float g = W.ground(x, z, 15.5f).y, lx = -488 - x, lz = 46 - z;
+      const bool in = lx > 1 && lx < 205 && fabsf(lz + 1) < 9;
+      if (!in && g < 13) continue;
+      n++;
+      if (g < 14.9f) {
+        if (bad++ < 12) printf("DECK hole at %.1f %.1f: %.2f\n", x, z, g);
+      }
+    }
+  printf("DECK %d places, %d lower than the deck\n", n, bad);
+}
+// A whole stroke from the side and from behind, eight pictures each.
+static void stroke(Stage &s) {
+  s.play({-600, 1, 24}, 0, 13.f);
+  hero.p = {-740, WATER_Y - 1.3f, 110};
+  player.swim0();
+  s.hold(K_UP, true);
+  s.run(2.5f, 1);
+  for (int i = 0; i < 8; i++) {
+    s.run(.157f, 1);
+    for (int e = 0; e < 2; e++) {
+      const vec3 f = yawDir(hero.yaw), r{-f.z, 0, f.x}, c = hero.p + vec3{0, 1.35f, 0};
+      View v = s.v;
+      v.live = false, v.dof = v.roll = 0, v.fov = .7f;
+      v.eye = e ? c - f * 2.6f + vec3{0, 1.1f, 0} : c + r * 2.5f + f * .3f + vec3{0, .5f, 0};
+      v.at = c + f * .2f;
+      for (int k = 0; k < 3; k++) game.draw(v, 0, {s.fb, s.w, s.h}, 1);
+      s.shot((std::string(e ? "swim_b" : "swim_s") + std::to_string(i)).c_str());
+    }
+  }
+  s.hold(K_UP, false);
+}
+}  // namespace water

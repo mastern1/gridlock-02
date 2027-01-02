@@ -107,6 +107,7 @@ struct Player {
   // Up to TALL he gets his hands on the edge straight away; higher things are scrambled up first. Returns how far the pull over the edge is, and in k the
   // scramble, 1 when that is done.
   static constexpr float TALL = 2.6f, SCR = .40f;
+  float scr = SCR;  // the share of the climb that is the scramble: more on a long ladder
   float climbT(float &k) const;
   void startClimb(const Ledge &l);
   void climbing(float dt);
@@ -127,7 +128,7 @@ struct Player {
   // ---- in the water ----
   void swim0();
   void swimming(const Input &in, float dt);
-  // Up a bank, a pier or the river wall. The land's own edge has no solid, so it is found by its height.
+  // Up a bank, a pier, a ladder or the river wall. The land's own edge has no solid, so it is found by its height.
   bool climbOut(vec3 d);
 
   // ---- fists, bat and guns ----

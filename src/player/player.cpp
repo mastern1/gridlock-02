@@ -267,8 +267,8 @@ float Player::climbT(float &k) const {
   float u = std::min(1.f, actT / actD);
   k = 1;
   if (lg.h <= TALL || act == A_VAULT) return u;
-  k = std::min(1.f, u / SCR);
-  return k < 1 ? 0 : lerp(act == A_CLIMB ? .22f : .18f, 1.f, (u - SCR) / (1 - SCR));
+  k = std::min(1.f, u / scr);
+  return k < 1 ? 0 : lerp(act == A_CLIMB ? .22f : .18f, 1.f, (u - scr) / (1 - scr));
 }
 
 void Player::startClimb(const Ledge &l) {
@@ -285,12 +285,15 @@ void Player::startClimb(const Ledge &l) {
   vy = 0;
   ground = false;
   plat = -1;
+  scr = SCR;
+  const float H = std::min(l.h, 6.7f), more = (l.h - H) / 2.4f;  // seconds on the rungs of a long ladder
   if (l.over && l.h < 1.35f)
     go(A_VAULT, .46f + .10f * l.h - .02f * std::min(v, 4.f), .10f);
   else if (l.over)
-    go(A_FENCE, .75f + .28f * l.h + (l.h > TALL ? .35f : 0), .12f);
+    go(A_FENCE, .75f + .28f * H + (l.h > TALL ? .35f : 0) + more, .12f);
   else
-    go(A_CLIMB, .46f + .29f * l.h + (l.h > TALL ? .3f : 0), .12f);
+    go(A_CLIMB, .46f + .29f * H + (l.h > TALL ? .3f : 0) + more, .12f);
+  if (more > 0) scr = (SCR * (actD - more) + more) / actD;
   hv = yawDir(hero.yaw) * std::max(2.2f, std::min(v, 5.f));
   snd.play(SX_CURB, .3f);
 }
@@ -794,6 +797,24 @@ void Player::swimming(const Input &in, float dt) {
 
 bool Player::climbOut(vec3 d) {
   Ledge l;
+  for (float a : {0.f, .5f, -.5f}) {  // a ladder goes before everything else
+    const vec3 e{d.x * cosf(a) - d.z * sinf(a), 0, d.x * sinf(a) + d.z * cosf(a)};
+    int s, c;
+    cast(hero.p + vec3{0, 1.3f, 0}, e, .95f, &s, &c);
+    if (s < 0 || !W.sol[s].rungs) continue;
+    const Solid &g = W.sol[s];
+    l.n = {g.cs, 0, g.sn};
+    l.edge = vec3{g.cx, g.ya, g.cz} + l.n * g.hx;
+    l.h = g.ya - hero.p.y;
+    for (float b = .45f; b < 1.9f; b += .15f) {  // onto the first free spot behind the edge, over a rim or a railing
+      l.land = l.edge - l.n * b;
+      l.land.y = floorAt(l.land, g.ya + .3f);
+      if (fabsf(l.land.y - g.ya) > .35f || !roomAt(l.land)) continue;
+      startClimb(l);
+      hero.mode = PM_SWIM;
+      return true;
+    }
+  }
   if (findLedge(d, .8f, 2.7f, l) && !l.over) {
     startClimb(l);
     hero.mode = PM_SWIM;

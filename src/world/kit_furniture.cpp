@@ -183,7 +183,7 @@ void Kit::paintGraffiti(Sheet &A) {
 }
 
 void Kit::paintTallSigns(Sheet &A) {
-  tGate = A.add(256, 256, [](Paint &p) {
+  for (bool scrawl : {false, true}) (scrawl ? tGateZ : tGate) = A.add(256, 256, [scrawl](Paint &p) {
     p.g->scale(.5f, .5f);
     p.w = p.h = 512;
     p.all(0x8a8f92);
@@ -191,7 +191,7 @@ void Kit::paintTallSigns(Sheet &A) {
       p.fill(0x5d6265, 0, i * 16.f, 512, 4);
       p.fill(0xa8adb0, 0, i * 16.f + 10, 512, 3);
     }
-    p.text("zeph was here", F_CHALK, 56, 250, 70, 0x2a4a9a, 300, 0, 0, 0, -.04f);
+    if (scrawl) p.text("zeph was here", F_CHALK, 56, 250, 70, 0x2a4a9a, 300, 0, 0, 0, -.04f);
   });
   tBus = A.add(300, 460, [](Paint &p) {
     p.all(0x12121c);

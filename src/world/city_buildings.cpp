@@ -57,6 +57,7 @@ void Kit::shopLite(MB &m, float x0, float w, float G, int k, unsigned trim, int 
          met = S(s.look == 1 || s.trade == 'q' ? 0x8a7444 : 0xa8acae, M_METAL, .35f, 0, .8f);
   m.st = pil;
   for (float q : {x0, b}) m.bbox({q, 0, -.3f}, {q + .28f, sg, .08f}, 16 | 4 | 8);
+  cornerStones(m, x0, w, sg, -.3f, .08f);
   m.st = S(rgb(s.bg) * .82f, M_PLAIN, .55f);
   m.bbox({x0 + .05f, sg, -.3f}, {x0 + w - .05f, st, .15f}, 16);
   m.st = pil;
@@ -113,12 +114,12 @@ void Kit::shopLite(MB &m, float x0, float w, float G, int k, unsigned trim, int 
   for (int i = r.i(3); i < 4; i++) {
     float q = r.r(a + .1f, b - .7f);
     if (q > dx - .62f && q < dx + dw) continue;
-    decal(m, {q, r.r(bh + .1f, 1.7f), -.112f}, {.52f, 0, 0}, {0, .72f, 0}, tPosters[r.i(12)]);
+    decal(m, {q, r.r(bh + .1f, 1.7f), -.117f + i * .003f}, {.52f, 0, 0}, {0, .72f, 0}, tPosters[r.i(12)]);  // stuck over one another
   }
   if (strchr("rbyp", s.trade)) decal(m, {dx > c ? dx - .6f : dx + dw + .1f, 1.1f, -.10f}, {.5f, 0, 0}, {0, .42f, 0}, tMenuBoard);
   if (r.chance(.45f)) {
     float q = dx > c ? a + .3f : b - 1.6f;
-    decal(m, {q, 2.1f, -.105f}, {1.2f, 0, 0}, {0, .46f, 0}, tNeon[s.trade == 'n' && strstr(s.name, "NAIL") ? 18 : neon[tr]], .30f);
+    decal(m, {q, 2.1f, -.104f}, {1.2f, 0, 0}, {0, .46f, 0}, tNeon[s.trade == 'n' && strstr(s.name, "NAIL") ? 18 : neon[tr]], .30f);
   }
   if (strchr("dgrylnc", s.trade) && r.chance(.62f)) {  // awning, striped or plain with a scalloped edge
     bool stripe = r.chance(.4f);
@@ -214,6 +215,7 @@ void Kit::lobby(MB &m, float x0, float w, const Lot &l, int art) {
   }
   m.st = pier;
   for (float q : {x0, x0 + w - .45f}) m.bbox({q, 0, -.6f}, {q + .45f, top, .06f}, 16 | 12);
+  cornerStones(m, x0, w, l.G, -.6f, .06f);
   m.bbox({x0, top, -.6f}, {x0 + w, l.G, .1f}, 16 | 8);
   float a = x0 + .45f, b = x0 + w - .45f, c = (a + b) * .5f;
   vec3 mar = lerp(rgb(l.trim), rgb(0xd8c8a8), .5f);
@@ -432,11 +434,11 @@ void Kit::gates(MB &m, float x0, float w, const Lot &l, int seed, bool sign) {
   else {
     m.st = S(0x0c0d0e, M_PLAIN, .9f);
     m.quad({a, .02f, -5}, {a + gw, .02f, -5}, {a + gw, gh, -5}, {a, gh, -5});
-    decal(m, {a, gh - .9f, .05f}, {gw, 0, 0}, {0, .9f, 0}, tGate);
+    decal(m, {a, gh - .9f, .05f}, {gw, 0, 0}, {0, .9f, 0}, {tGateZ.x, tGateZ.y, tGateZ.z, lerp(tGateZ.y, tGateZ.w, .9f / gh)});  // the foot of a shutter that is rolled up most of the way
     m.st = S(0x6a6e70, M_METAL, .5f);
     m.bbox({a - .1f, gh, 0}, {a + gw + .1f, gh + .35f, .35f}, 16);
     m.st = S(0x2a2c2e, M_STONE, .9f, 0, .5f);
-    flatWall(m, a, a + gw, 0, gh - .9f, .004f);
+    flatWall(m, a, a + gw, 0, gh - .9f, .015f);
   }
   m.st = S(0xe0b020, M_PLAIN, .6f);
   for (float q : {a - .3f, a + gw + .3f}) {

@@ -786,7 +786,8 @@ void Kit::racks(MB &m, vec3 o, vec3 u, vec3 n, float L, float H, float iw, float
 void Kit::shopRoom(MB &m, float a, float b, int si, Rng &r, int open) {
   const char kind = "sscnsscwcsssbcscssbsbcs"[si];
   const Shop &s = shops()[si];
-  const float z0 = -.35f, z1 = -3.5f, H = 2.95f, w = b - a, y = .035f;
+  const bool turned = fabsf(m.X.m[0]) < .7f;  // at a street corner two shops share the same floor: the one facing the avenue lies deeper
+  const float z0 = -.35f, z1 = -3.5f, H = turned ? 2.943f : 2.95f, w = b - a, y = turned ? .028f : .035f;
   const vec3 X{1, 0, 0}, Z{0, 0, 1};
   vec3 wall = lerp(rgb(s.bg), rgb(0xe8dcc4), .72f);
   static const unsigned hot[] = {0xd8301f, 0xf5c518, 0x1f5fae, 0x1a7a3c, 0xe5186f, 0xf28a30, 0xf4f0e4, 0x2a2a34},
@@ -954,6 +955,7 @@ void Kit::storefront(MB &m, float x0, float w, int k, float h, unsigned trim, Rn
   m.bbox({x0, 0, -.35f}, {x0 + .3f, h, .10f}, 16);
   m.bbox({x0 + w - .3f, 0, -.35f}, {x0 + w, h, .10f}, 16);
   m.bbox({x0, st, -.35f}, {x0 + w, h, .12f}, 16);
+  cornerStones(m, x0, w, h, -.35f, .10f);
   m.st = S(0x1c1f20, M_PLAIN, .5f);
   m.bbox({x0 + .3f, gt - LAP, -.3f}, {x0 + w - .3f, sg, .02f}, 16);
   float a = x0 + .3f, b = x0 + w - .3f;
@@ -1290,8 +1292,13 @@ void Kit::steelDoor(MB &m, float x, float y0) {
   m.ball({x + .5f, y0 + 2.55f, .22f}, {.06f, .05f, .06f}, 8, 5);
 }
 
+void Kit::cornerStones(MB &m, float x0, float w, float y, float z0, float z1) {
+  m.bbox({x0 - LAP, 0, z0}, {x0, y, z1 - LAP}, 2 | 4);
+  m.bbox({x0 + w, 0, z0}, {x0 + w + LAP, y, z1 - LAP}, 1 | 4);
+}
+
 void Kit::rollGate(MB &m, float x, float y0, float w, float h, vec4 uv, int tag) {
-  decal(m, {x, y0, .05f}, {w, 0, 0}, {0, h, 0}, uv);
+  decal(m, {x, y0, .05f}, {w, 0, 0}, {0, h, 0}, tag < 0 && uv.x == tGate.x && uv.y == tGate.y ? tGateZ : uv);
   if (tag >= 0) gateTags(m, x, y0, w, h, .06f, tag);
   m.st = S(0x565b5e, M_METAL, .5f, 0, .3f);
   for (float q : {x - .09f, x + w - LAP}) m.bbox({q, y0, 0}, {q + .09f + LAP, y0 + h, .10f}, 16);

@@ -278,7 +278,7 @@ void World::listTiles() {
   for (auto &b : gMap.block)
     if (b.special != BK_PARK) addTile(TK_BLOCK, b.id, 0, avX(b.i), avX(b.i + 1), stZ(b.n + 1), stZ(b.n));
   for (int n = ST_LO; n < ST_HI; n++) {
-    addTile(TK_SHORE, n, 0, SHORE_W - (n == 46 || n == 51 || n == 36 ? 240 : 90), avX(A12), stZ(n + 1), stZ(n));
+    addTile(TK_SHORE, n, 0, SHORE_W - (n == 50 ? 320 : n == 46 || n == 51 || n == 36 ? 240 : 90), avX(A12), stZ(n + 1), stZ(n));
     addTile(TK_EAST, n, 0, avX(A1), SHORE_E, stZ(n + 1), stZ(n));
   }
   for (int j = 0; j < 4; j++)

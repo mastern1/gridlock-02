@@ -58,7 +58,7 @@ void Kit::herald(const Block &b, bool nr) {
         for (float q : {a, (a + c) * .5f, c}) m.bbox({q - .05f, .6f, 0}, {q + .05f, 3.85f, .16f}, 16);
         m.bbox({a, 3.8f, 0}, {c, 3.95f, .16f}, 16);
         m.st = stone;
-        m.bbox({a - .7f, .6f, 0}, {a - .1f, 8.4f, .3f}, 16);
+        m.bbox({a - .7f - (i ? 0 : LAP), .6f, 0}, {a - .1f, 8.4f, .3f}, 16);
         m.st = S(0xffffff, M_WINDOW, .1f);
         m.quadUV({a + .3f, 5.6f, .09f}, {c - .3f, 5.6f, .09f}, {c - .3f, 7.8f, .09f}, {a + .3f, 7.8f, .09f},
                  {(float)k * 9 + i * 6.2f, 5.6f, (float)k * 9 + i * 6.2f + c - a, 7.8f});

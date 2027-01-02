@@ -330,7 +330,7 @@ void Kit::tower(float tx, bool fine) {
   solidBox({tx - 1.6f, TOWER_TOP - 3, BR_Z - zi}, {tx + 1.6f, TOWER_TOP, BR_Z + zi}, SF_METAL, true);
   for (float s : {-1.f, 1.f})
     rail({{tx + s * 1.55f, TOWER_TOP + 1.03f, BR_Z - zi + .6f}, {tx + s * 1.55f, TOWER_TOP + 1.03f, BR_Z + zi - .6f}}, SF_METAL, "Tower Top");
-  ladder({tx + 9, RIVERBED, BR_Z - 6}, 0, 4 - RIVERBED);
+  for (float s : {-1.f, 1.f}) ladder({tx + 9, RIVERBED, BR_Z + s * 16}, 0, 4 - RIVERBED);
 }
 
 void Kit::ladder(vec3 p, float yaw, float h) {
@@ -344,11 +344,8 @@ void Kit::ladder(vec3 p, float yaw, float h) {
     m.cyl({-.5f, y1 + .95f, s}, {-.5f, y1, s}, .035f, .035f, 6, false);
   }
   for (float y = y0 + .2f; y < y1; y += .33f) m.cyl({.18f, y, -.3f}, {.18f, y, .3f}, .02f, .02f, 5, false);
-  int n = std::max(3, (int)ceilf((y1 - WATER_Y + .9f) / .34f));
-  for (int i = 0; i < n; i++) {
-    float t = lerp(WATER_Y - .55f, y1, (i + 1.f) / n), d = .24f * (n - i);
-    solid(SOL_BOX, vec3{p.x, 0, p.z} + yawDir(yaw) * (d * .5f), {d * .5f, 0, .55f}, yaw, t - .4f, t, t, SF_METAL, true);
-  }
+  const int i = solid(SOL_BOX, vec3{p.x, 0, p.z} + yawDir(yaw) * .1f, {.1f, 0, .35f}, yaw, y0, y1, y1, SF_METAL, true);
+  sol[i].rungs = true;
 }
 
 void Kit::roadSignBoard(vec3 a, vec3 r, float h, vec4 uv, float depth) {

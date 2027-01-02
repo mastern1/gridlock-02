@@ -48,7 +48,7 @@ void Kit::pier(float x0, float x1, float z0, float z1, bool fine, Finish top, fl
     }
   for (float x : {x0 + 9, (x0 + x1) * .5f}) {
     ladder({x, WATER_Y, z0}, -PI / 2, y - WATER_Y);
-    ladder({x + 6, WATER_Y, z1}, PI / 2, y - WATER_Y);
+    if (z1 != -232) ladder({x + 6, WATER_Y, z1}, PI / 2, y - WATER_Y);  // behind that one stands the wall of the terminal's ramp
   }
 }
 
@@ -376,7 +376,7 @@ void Kit::carrier(bool fine) {
     if (z < 17) strut(m, {a.x, a.y + 1, z}, {b.x, b.y + 1, z}, .07f, .07f);
   }
   m.st = S(0x9a958a, M_SIDEWALK, .9f);
-  m.bbox({-618, Y - .5f, 13.6f}, {-606, Y, 26.2f});
+  m.bbox({-618, Y - .5f, 13.6f}, {-606, Y, ZC - 21}, 32);  // up to the edge of the deck
   m.st = S(0x7f8a8e, M_METAL, .6f);
   for (float x = -524; x > -620; x -= 15) {
     float y = std::min(Y, lerp(CURB, Y, (-500 - x) / 106)) - .5f;
@@ -393,7 +393,7 @@ void Kit::carrier(bool fine) {
   slope(a, b, 3.4f, 1.2f, 0, SF_METAL, false, .2f);
   slope({a.x - 14, a.y + 1.98f, 13.6f}, {b.x, b.y, 13.6f}, .06f, .2f, 1.04f, SF_METAL, true);
   rail({{a.x, a.y + 1.05f, 13.6f}, {b.x, b.y + 1.05f, 13.6f}}, SF_METAL, "Gangway Rail");
-  solidBox({-618, Y - 1.6f, 13.6f}, {-606, Y, 26.2f}, SF_METAL);
+  solidBox({-618, Y - 1.6f, 13.6f}, {-606, Y, ZC - 20.9f}, SF_METAL);
   for (vec2 z : {vec2{13.6f, 13.7f}}) solidBox({-618, Y, z.x}, {-606, Y + 1.04f, z.y}, SF_METAL, true);
   hullSolid(p, PI, L - 4, B - 4, Y - 1.4f);
   auto wp = [&](std::initializer_list<int> id) {
@@ -404,9 +404,7 @@ void Kit::carrier(bool fine) {
     }
     solidPoly(q, Y - 1.6f, Y, SF_ASPHALT);
   };
-  wp({0, 1, 2, 9, 10, 11});
-  wp({2, 3, 6, 7, 8, 9});
-  wp({3, 4, 5, 6});
+  for (int i = 0; i < 5; i++) wp({i, i + 1, 10 - i, 11 - i});  // the same pieces as are drawn. They must not have a corner that turns inwards: there he stood on the hull, 1.4 m below
   // safety nets along the deck edge, catwalk lights, planes' chocks and the jump
   m.st = S(0xb8a030, M_PAINT, .7f);
   for (size_t i = 0; i < o.size(); i++) {
@@ -418,7 +416,11 @@ void Kit::carrier(bool fine) {
   }
   kicker(XS - L + 9, ZC, PI, 7, 4, 2.6f, Y);
   say(3, {XS - L * .5f, Y + .02f, ZC - 1}, {-1, 0, 0}, .01f);
-  ladder({XS - 60, WATER_Y, ZC + 16}, PI / 2, Y - WATER_Y);
+  // from the water to the edge of the deck, held off the hull by brackets
+  ladder({XS - 60, WATER_Y, ZC + 17}, PI / 2, Y - WATER_Y);
+  m.st = S(0xc8a21c, M_METAL, .5f);
+  for (float y = .5f; y < Y - 2; y += 3.2f)
+    for (float s : {-.3f, .3f}) m.cyl({XS - 60 + s, y, ZC + 17.18f}, {XS - 60 + s, y, ZC + 11}, .035f, .035f, 6, false);
 }
 
 void Kit::submarine(vec3 p, bool fine) {
@@ -1165,7 +1167,7 @@ void Kit::shore(int n, bool fine) {
     padPoly(q, CURB, S(0xb4aca0, M_SIDEWALK, .9f), S(0xa09a92, M_STONE, .8f, 0, 1), CURB);
     if (fine) solidBox({SHORE_W, RIVERBED, a}, {xk, CURB, b}, SF_CONCRETE);
     m.st = S(0x7c766a, M_STONE, .95f, 0, .6f);
-    m.quad({SHORE_W, RIVERBED, a}, {SHORE_W, RIVERBED, b}, {SHORE_W, CURB, b}, {SHORE_W, CURB, a});
+    m.quad({SHORE_W, RIVERBED, a}, {SHORE_W, RIVERBED, b}, {SHORE_W, 0, b}, {SHORE_W, 0, a});  // up to the edge of the slab
   };
   if (RZ > za && RZ - G < zb) {
     pad(za, RZ - G);

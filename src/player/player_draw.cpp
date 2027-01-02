@@ -168,21 +168,21 @@ BodyIn Player::swimmer() const {
   q[KP_TILT] = lerp(.12f, 1.38f, v);
   q[KP_BEND] = lerp(.05f, -.14f, v);
   q[KP_HTW] = .16f * s * v;
-  q[KP_STW] = -.42f * c * v;
+  q[KP_STW] = .42f * c * v;  // the shoulder goes along with the arm that reaches ahead
   q[KP_SIDE] = 0;
   float kl = sinf(a * 3) * .13f, wl = .5f + .5f * sinf(tread);
   q[KP_LX] = lerp(.08f - .16f * wl, -.86f, v);
-  q[KP_LY] = lerp(.10f + .16f * wl, 1.10f + kl, v);
+  q[KP_LY] = lerp(.10f + .16f * wl, .96f + kl, v);  // the feet kick under the surface: above it only a sole showed
   q[KP_LZ] = lerp(.16f + .12f * wl, .09f, v);
   q[KP_LP] = lerp(-.4f, -2.7f, v);
   q[KP_RX] = lerp(.08f - .16f * (1 - wl), -.86f, v);
-  q[KP_RY] = lerp(.26f - .16f * wl, 1.10f - kl, v);
+  q[KP_RY] = lerp(.26f - .16f * wl, .96f - kl, v);
   q[KP_RZ] = lerp(.28f - .12f * wl, .10f, v);
   q[KP_RP] = q[KP_LP];
   q[KP_LOOK] = lerp(.05f, -.25f, v);
-  auto arm = [&](int o, float t) {
-    float up = sinf(t), fw = cosf(t);
-    q[o] = lerp(.26f + .06f * sinf(tread * 1.3f + o), up > 0 ? -.10f - .22f * up : .16f - .30f * up, v);
+  auto arm = [&](int o, float t) {  // over the water to the front, through the water to the back
+    float up = sinf(t), fw = -cosf(t);
+    q[o] = lerp(.26f + .06f * sinf(tread * 1.3f + o), up > 0 ? .03f - .35f * up : .03f - .43f * up, v);
     q[o + 1] = lerp(-.16f, .12f + .42f * fw, v);
     q[o + 2] = lerp(.30f + .10f * cosf(tread * 1.3f), .10f + .12f * std::max(0.f, up), v);
   };
