@@ -91,7 +91,7 @@ struct Surface {
 Surface makeSurface(int w, int h, const Texture *colour, const Texture *depth, int layer = -1);
 void freeSurface(Surface &s);
 void onto(const Surface &s);  // draws there from now on, on all of it
-void clear(bool colour, bool depth);
+void clear(bool colour, bool depth, float far = 0);  // far: the depth of nothing at all, 0 in a picture (see mPersp), 1 in a shadow map
 void copy(const Surface &from, const Surface &to, bool depth);  // also makes one sample of several
 void window(int x, int y, int w, int h);                        // draws and clears inside this rectangle only, counted from below, until anywhere()
 void anywhere();
@@ -112,7 +112,7 @@ enum Blend : uint8_t {
 };
 struct State {
   Blend blend = SOLID;
-  bool depth = false, write = false;                                      // hidden by what is nearer; hides what comes later
+  bool depth = false, write = false;                                      // hidden by what is nearer (the larger depth, for a caster the smaller); hides what comes later
   enum Sides : uint8_t { BOTH, FRONT, FRONT_MIRRORED } sides = BOTH;      // which sides of a triangle are drawn
   bool caster = false, clip = false, alphaCover = false;                  // caster: pushed back a little, for shadow maps; clip: gl_ClipDistance[0]
   uint8_t samples = 15;                                                   // which of a pixel's four samples are drawn

@@ -132,3 +132,11 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 
 ## A rucksack changes its colour with who is drawn before its owner (2027-01-01, also in the original)
 - Cause: `MB::loft` takes colour and roughness from its rings but glow and `param` from `m.st`, and the rucksack, far people, dogs and pigeons never set it. Fix: set `st` before each loft. Found by drawing the same picture with and without hidden people.
+
+## Far things come and go while the camera moves: ship, shutters, shop fronts (2027-01-02, found by the user, also in the original)
+- Cause: the depth scale ran from 0 near to 1 far, where a floating point number has no fine steps left: 4 mm at 100 m, 15 mm at 200 m. Fix: turned around, 1 near and 0 far (`mPersp`, `glClipControl`, GEQUAL); shadow maps stay 0 near.
+  Posters and paint are a ten-thousandth nearer (`gl_Position.z*=1.0001`). `BUILD/look clash` counts and paints what still fights: seen from the river 4,990 -> 131 pixels.
+
+## Black dots in rows on pavements, broken black lines around windows (2027-01-02, also in the original)
+- Not the photo of the ground and not cracks between its pieces, as we had guessed: the shader works out NaN there, which is drawn black. Cause: `dFdx`, `bump()` and `texture()` compare a pixel with its neighbours in a 2 x 2 block; inside an `if`
+  that only some of the four enter the card returns rubbish. Fix: `block4()` makes the condition the same for all four, or no condition at all. How to find such pixels: let `out_` return a bright colour for `isnan(c)`.

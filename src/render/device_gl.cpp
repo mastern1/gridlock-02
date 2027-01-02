@@ -247,9 +247,10 @@ void onto(const Surface &s) {
 static State had;
 static bool any = false;
 
-void clear(bool colour, bool depth) {
+void clear(bool colour, bool depth, float far) {
   if (depth && any && !had.write) glDepthMask(GL_TRUE), had.write = true;
   glClearColor(0, 0, 0, 0);
+  if (depth) glClearDepthf(far);
   glClear((colour ? GL_COLOR_BUFFER_BIT : 0u) | (depth ? GL_DEPTH_BUFFER_BIT : 0u));
 }
 
@@ -283,7 +284,7 @@ void state(const State &s) {
   };
   const bool all = !any;
   if (all) {
-    glDepthFunc(GL_LEQUAL);
+    glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
     glPolygonOffset(1.6f, 2.f);
     any = true;
   }
@@ -293,6 +294,7 @@ void state(const State &s) {
     if (s.blend != SOLID) glBlendFuncSeparate(f[0], f[1], f[2], f[3]);
   }
   if (all || s.depth != had.depth) flag(GL_DEPTH_TEST, s.depth);
+  if (all || s.caster != had.caster) glDepthFunc(s.caster ? GL_LEQUAL : GL_GEQUAL);
   if (all || s.write != had.write) glDepthMask(s.write);
   if (all || s.sides != had.sides) {
     flag(GL_CULL_FACE, s.sides != State::BOTH);

@@ -231,13 +231,13 @@ void Renderer::drawShadows(bool lit, const bool *redo, const std::vector<Batch> 
       if (c == 0 || c == 3) {
         if (!redo[c]) continue;
         dev::onto(smFb[c]);
-        dev::clear(false, true);
+        dev::clear(false, true, 1);
         cast(M_, true, c ? nullptr : &inSh[0], TX(c));
         continue;
       }
       if (redo[c]) {
         dev::onto(keepFb[c - 1]);
-        dev::clear(false, true);
+        dev::clear(false, true, 1);
         cast(M_, true, nullptr, TX(c));
       }
       if (c == 2 && !redo[2] && (farTurn = !farTurn)) continue;  // what moves more than fifty metres away may do so every other picture
@@ -249,7 +249,7 @@ void Renderer::drawShadows(bool lit, const bool *redo, const std::vector<Batch> 
     roofAt = ra;
     roofVer = statVer;
     dev::onto(roofFb);
-    dev::clear(false, true);
+    dev::clear(false, true, 1);
     cast(fr.rainM, true, nullptr, .6f);
   }  // what shelters the ground from the rain
   dev::texture(TU_SHADOW, smTex);

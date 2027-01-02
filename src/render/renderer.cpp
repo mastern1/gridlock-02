@@ -57,7 +57,7 @@ void Renderer::init(const std::function<void(float)> &show) {
     for (int k = 0; k < n; k++) {
       fb[k] = dev::makeSurface(SM, SM, nullptr, &t, k);
       dev::onto(fb[k]);
-      dev::clear(false, true);
+      dev::clear(false, true, 1);
     }
   };
   depthArray(smTex, smFb, CASC, true);

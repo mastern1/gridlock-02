@@ -174,25 +174,28 @@ inline mat4 mQuat(quat q) {
 }
 inline mat4 mYaw(float a) { return mQuat(qaxis({0, 1, 0}, -a)); }  // local +x points along yawDir(a)
 inline mat4 mAt(vec3 p, float yaw = 0) { return mTrans(p) * mYaw(yaw); }
+// Distances run from 1 at n to 0 at f: floating point numbers are finest near 0, which makes up for everything far away being squeezed together. A wall and what
+// stands a few millimetres before it stay apart as far as one can see.
 inline mat4 mPersp(float fovy, float asp, float n, float f) {
   mat4 r;
   memset(r.m, 0, sizeof r.m);
   float t = 1 / tanf(fovy * .5f);
   r.m[0] = t / asp;
   r.m[5] = t;
-  r.m[10] = (f + n) / (n - f);
+  r.m[10] = n / (f - n);
   r.m[11] = -1;
-  r.m[14] = 2 * f * n / (n - f);
+  r.m[14] = f * n / (f - n);
   return r;
 }
+// Distances run from 0 at n to 1 at f.
 inline mat4 mOrtho(float l, float r_, float b, float t, float n, float f) {
   mat4 r;
   r.m[0] = 2 / (r_ - l);
   r.m[5] = 2 / (t - b);
-  r.m[10] = -2 / (f - n);
+  r.m[10] = -1 / (f - n);
   r.m[12] = -(r_ + l) / (r_ - l);
   r.m[13] = -(t + b) / (t - b);
-  r.m[14] = -(f + n) / (f - n);
+  r.m[14] = -n / (f - n);
   return r;
 }
 inline mat4 mLook(vec3 e, vec3 c, vec3 up) {

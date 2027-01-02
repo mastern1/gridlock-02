@@ -41,7 +41,7 @@ struct Renderer {
   float exposure = .94f, scale = 1;
   std::vector<Puddle> pud;
   vec4 rip[8];
-  const float nearZ = .16f, farZ = 6000;
+  float nearZ = .16f, farZ = 6000;
   FrameU fr;
   std::vector<PartV> parts;
   struct Inst {
