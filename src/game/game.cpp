@@ -77,7 +77,7 @@ void Game::init(const std::function<void(float)> &show) {
   cam.snapTo(cur);
 }
 
-void Game::warm(GLuint fb, int pw, int ph, float scale, const std::function<void(float)> &show) {
+void Game::warm(const dev::Surface &out, float scale, const std::function<void(float)> &show) {
   const Env sky = gEnv;
   const Puddle at = R.pud.empty() ? Puddle{-33, 0, 1, 1} : R.pud[0];
   View v;
@@ -91,9 +91,9 @@ void Game::warm(GLuint fb, int pw, int ph, float scale, const std::function<void
     MB b(&m);
     b.st = S(0x808080, mat[f]);
     b.quad({at.x, .3f, at.z - 1}, {at.x, .3f, at.z + 1}, {at.x, 2, at.z + 1}, {at.x, 2, at.z - 1});
-    if (!one[f].vb) one[f].upload(m);
+    if (!one[f].vb.id) one[f].upload(m);
     show((k + 1.f) / (2 * FM_N));
-    R.resize(std::max(64, (int)(pw * scale)), std::max(64, (int)(ph * scale)));
+    R.resize(std::max(64, (int)(out.w * scale)), std::max(64, (int)(out.h * scale)));
     gEnv.hour = k < FM_N ? 16 : 21.5f;
     gEnv.rain = gEnv.wet = k < FM_N ? 0 : 1;
     R.insts.clear();
@@ -107,13 +107,16 @@ void Game::warm(GLuint fb, int pw, int ph, float scale, const std::function<void
     R.thin = 0;
     R.light(v.at, {1, 1, 1}, 30);
     R.parts.assign(3, PartV());
+    R.bodies.begin();
+    b.card = &R.bodies;
+    drawPerson(b, walkSkel(v.at, 0, 0, 0, 0, 0, false, skaterLook(), 0), skaterLook(), 1);  // so that his shaders are ready too
     R.dyn.upload(m, true);
-    R.render(v, v.at, fb, pw, ph);
+    R.render(v, v.at, out);
   }
-  ui.begin(pw, ph);
+  ui.begin(out.w, out.h);
   ui.rect(0, 0, 1, 1, {0, 0, 0, 1});
-  ui.flush(fb, pw, ph);
-  ink.begin(fb, pw, ph);
+  ui.flush(out);
+  ink.begin(out);
   ink.box(0, 0, 1, 1, 0, {0, 0, 0, 1});
   chart.render(Chart::Eye(), 9);
   for (auto &q : one) q.free();
@@ -126,7 +129,7 @@ void Game::warm(GLuint fb, int pw, int ph, float scale, const std::function<void
   for (auto &c : R.cs) c = Renderer::Casc();
   R.roofAt = {1e9f, 0, 0};
   R.lastEye = {1e9f, 0, 0};
-  for (bool &q : R.tqOn) q = false;
+  for (auto &q : R.tq) q.runs = false;
   R.gpuMs = 0;
   R.calm = 0;
   R.scale = 1;
@@ -416,15 +419,15 @@ View Game::advance(float dt, bool fixed) {
   return v;
 }
 
-void Game::frame(float dt, GLuint fb, int pw, int ph, float scale) {
+void Game::frame(float dt, const dev::Surface &out, float scale) {
   dt = std::min(dt, .05f);
   View v = advance(dt);
   mix();
-  draw(v, dt, fb, pw, ph, scale);
+  draw(v, dt, out, scale);
 }
 
-void Game::draw(const View &v, float dt, GLuint fb, int pw, int ph, float scale) {
-  R.resize(std::max(64, (int)(pw * scale)), std::max(64, (int)(ph * scale)));
+void Game::draw(const View &v, float dt, const dev::Surface &out, float scale) {
+  R.resize(std::max(64, (int)(out.w * scale)), std::max(64, (int)(out.h * scale)));
   R.insts.clear();
   R.lights.clear();
   W.draw(v.eye, norm(v.at - v.eye));
@@ -432,6 +435,9 @@ void Game::draw(const View &v, float dt, GLuint fb, int pw, int ph, float scale)
   static Mesh m;
   m.clear();
   MB b(&m);
+  b.card = &R.bodies;
+  R.bodies.begin();
+  R.behold(v);
   const Snap &s = shown;
   Kit::westLive(b, v.eye);
   player.draw(b, s, v);
@@ -446,6 +452,6 @@ void Game::draw(const View &v, float dt, GLuint fb, int pw, int ph, float scale)
   missions.draw(b, s, v);
   R.dyn.upload(m, true);
   fx.emitQuads(v);
-  R.render(v, s.pos + vec3{0, .8f, 0}, fb, pw, ph);
-  front.paint(mode == PLAY, mode == REPLAY, s, v, dt, fb, pw, ph);
+  R.render(v, s.pos + vec3{0, .8f, 0}, out);
+  front.paint(mode == PLAY, mode == REPLAY, s, v, dt, out);
 }

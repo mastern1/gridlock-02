@@ -24,7 +24,7 @@ float carsRay(vec3 o, vec3 d, float best, int *who = nullptr, int skip = -1);
 float carsGround(vec3 p, float yMax, int *who, int skip = -1);  // top of the highest body under a point and not above yMax, else far below
 
 // ---- limp bodies -----------------------------------------------------------------
-// The joints of a Skel as Verlet particles held together by the length of the bones, with bending limits for knees, elbows and hips.
+// The joints of a Skel as Verlet particles held together by the length of the bones, with weights, and with bending limits for knees, elbows and hips.
 // start() from whatever pose the body is in; step() until settled(); then rise() and keep stepping until standing().
 struct Ragdoll {
   vec3 p[J_N], q[J_N];
@@ -41,6 +41,7 @@ struct Ragdoll {
   bool settled() const { return still > .30f || t > 7; }
   bool standing() const { return upT > 1.30f; }
   void step(float dt);
+  void brake();
   void rise();  // on his back he sits up towards his feet, on his face he pushes himself up
   Skel raw() const;
   Skel skel(const Look &l) const;

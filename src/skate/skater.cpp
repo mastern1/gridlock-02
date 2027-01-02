@@ -963,6 +963,7 @@ void Skater::step(const Input &in) {
   bannerT += DT;
   lastBankT += DT;
   visY = damp(visY, 0, 16, DT);
+  lift = damp(lift, st == SK_GROUND && up.y > .99f ? W.drawn(pos.x, pos.z, pos.y) - pos.y : 0, 25, DT);  // the wheels roll on the paving that is drawn
   shake = damp(shake, 0, 5, DT);
   fade = std::min(1.f, fade + DT * 3.2f);
   pitchV = damp(pitchV, 0, 7.5f, DT);

@@ -634,6 +634,11 @@ void Life::draw(MB &b, const Snap &s, const View &v) {
   for (int k = 0; k < n; k++) {
     const NpcS &o = s.npc[q[k].i];
     const Look &l = gWardrobe[o.look];
+    R.bodies.shown++;
+    if (o.pose != PK_RAGDOLL && !(o.kit & KT_DOG) && R.behind(o.p)) {  // p is the ground below whoever flies through the air; a dog may be far ahead
+      R.bodies.hidden++;
+      continue;
+    }
     int lod = q[k].d < 8.5f && k < 7 ? 0 : q[k].d < 25 && k < 30 ? 1 : 2;
     Skel sk = personSkel(o, l, s);
     drawPerson(b, sk, l, lod);
@@ -648,6 +653,11 @@ void Life::draw(MB &b, const Snap &s, const View &v) {
     vec3 d = k.p + vec3{0, .9f, 0} - v.eye;
     float L = len(d), z = dot(d, f);
     if (z < 0 || fabsf(dot(d, rt)) > z * tx + 1.5f || fabsf(dot(d, up)) > z * ty + 2) continue;
+    R.bodies.shown++;
+    if (R.behind(k.p)) {
+      R.bodies.hidden++;
+      continue;
+    }
     k.yaw = toYaw(l.d);
     k.id = o.id;
     k.kit = o.kit & 15;

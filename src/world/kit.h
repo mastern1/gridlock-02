@@ -17,6 +17,8 @@
 #include "render/mesh.h"
 #include "world/world_types.h"
 
+inline const float LAP = .015f;  // what laps over a corner stands this far in front of it; in the same plane the two would show through each other
+
 struct Kit {
   Mesh mesh, glass;
   std::vector<Solid> sol;
@@ -58,6 +60,7 @@ struct Kit {
   // Revolved profile: p = (radius, height along d). Repeat a point to keep an edge hard.
   static void lathe(MB &m, vec3 c, vec3 d, const std::vector<vec2> &p, int seg);
   static void decal(MB &m, vec3 a, vec3 r, vec3 u, vec4 uv, float emis = 0, vec3 tint = {1, 1, 1});
+  static void doormat(MB &m, float x0, float x1, float z0, float z1);  // ribbed rubber mat lying on y = 0
   static float tab(const std::vector<vec2> &t, float x);
 
   inline static vec4 tPolice, tTaxi, tPlate, tMail, tNews[4], tPay, tOneWay, tMetro, tBus, tAds[8], tTags[8], tPosters[12], tMural, tGraf, tGhost[3], tBoard,

@@ -90,7 +90,7 @@ struct Skater {
   int stance = 1;
   SkState st = SK_GROUND;
   Rng r{99};
-  float steer = 0, crouch = 0, pushT = -1, airT = 0, spin = 0, spinV = 0, visY = 0, landT = 9, landAmt = 0, tl = 1, bailT = 0, fade = 1, pitchV = 0, wet = 0,
+  float steer = 0, crouch = 0, pushT = -1, airT = 0, spin = 0, spinV = 0, visY = 0, lift = 0, landT = 9, landAmt = 0, tl = 1, bailT = 0, fade = 1, pitchV = 0, wet = 0,
         brakeT = 0, airTop = 0;
   bool charging = false, vert = false, boardRev = false, popped = false, align = false;
   vec3 takeoff;

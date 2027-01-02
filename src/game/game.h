@@ -7,7 +7,7 @@
 #include "core/math.h"
 #include "game/snap.h"
 #include "render/environment.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "replay/replay.h"
 
 struct Game {
@@ -24,7 +24,7 @@ struct Game {
   void init(const std::function<void(float)> &show = [](float) {});
   // One small thing of every kind in daylight, at night and in the rain, drawn behind the loading picture: the graphics driver finishes a shader when something
   // is first drawn with it, and nobody should meet that pause in the street.
-  void warm(GLuint fb, int pw, int ph, float scale, const std::function<void(float)> &show = [](float) {});
+  void warm(const dev::Surface &out, float scale, const std::function<void(float)> &show = [](float) {});
   // A number that is none spreads to everything it touches. A car or a passer-by who has caught one is gone; the player is put back where he was well a moment
   // ago.
   static bool fine(vec3 p) { return fabsf(p.x) + fabsf(p.y) + fabsf(p.z) < 2e4f; }  // false for NaN as well
@@ -43,7 +43,7 @@ struct Game {
   void menu(float dt);
   // Advances the replay or the world by dt and returns the camera for this frame. The test harness calls this too.
   View advance(float dt, bool fixed = false);
-  void frame(float dt, GLuint fb, int pw, int ph, float scale);
-  void draw(const View &v, float dt, GLuint fb, int pw, int ph, float scale);
+  void frame(float dt, const dev::Surface &out, float scale);
+  void draw(const View &v, float dt, const dev::Surface &out, float scale);
 };
 inline Game game;

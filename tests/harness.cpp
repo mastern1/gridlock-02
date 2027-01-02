@@ -1,7 +1,7 @@
 // Plays short scripted scenes without a window and without a clock: every picture advances the game by exactly 1/60 s, so two runs of the same program can be
 // compared. It writes a screenshot per scene, a line of numbers that sums up the state of the world, and what OpenGL complained about.
 //
-//   harness [--out DIR] [--size WxH] [--no-draw] [--parts] [--jobs] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
+//   harness [--out DIR] [--size WxH] [--no-draw] [--fast] [--parts] [--jobs] [--audio FILE.wav] [--monkey SECONDS [--seed N]] [scene ...]
 //
 // Without scene names all of them are played, always in the same order. --monkey plays nothing but presses keys at random for so many seconds of game time, in
 // all vehicles, all over the map and through all the jobs; the same seed presses the same keys. It is there to find crashes, together with the sanitizers.
@@ -38,6 +38,7 @@
 #include "map/roads.h"
 #include "missions/missions.h"
 #include "places/places.h"
+#include "platform/context.h"
 #include "player/player.h"
 #include "render/environment.h"
 #include "render/gl.h"
@@ -47,6 +48,7 @@
 #include "traffic/traffic.h"
 #include "ui/dash.h"
 #include "ui/front.h"
+#include "ui/ink.h"
 #include "vehicles/garage.h"
 #include "vehicles/vehicle.h"
 #include "world/world.h"
@@ -130,7 +132,7 @@ struct Stage {
       R.budget = 1e9f;
       R.scale = 1;
       R.lite = false;
-      game.draw(v, dt, fb, w, h, 1);
+      game.draw(v, dt, {fb, w, h}, 1);
       glFinish();
     }
     spent += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -566,7 +568,7 @@ int main(int argc, char **argv) {
   std::vector<std::string> want;
   const char *sound = nullptr;
   float ape = 0;
-  bool all = false, work = false;
+  bool all = false, work = false, fast = false;  // fast: no error checking by the driver, for measuring
   int seed = 1;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
@@ -584,6 +586,8 @@ int main(int argc, char **argv) {
       all = true;
     else if (a == "--jobs")
       work = true;
+    else if (a == "--fast")
+      fast = true;
     else if (a == "--no-draw")
       s.draw = false;
     else
@@ -601,28 +605,29 @@ int main(int argc, char **argv) {
     return 1;
   }
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
+  if (!fast) SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
   SDL_Window *win = SDL_CreateWindow("harness", 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-  SDL_GLContext ctx = win ? SDL_GL_CreateContext(win) : nullptr;
+  SDL_GLContext ctx = win ? newestGL(win) : nullptr;
   if (!ctx) {
     fprintf(stderr, "OpenGL: %s\n", SDL_GetError());
     return 1;
   }
   printf("OpenGL %s on %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
-  glEnable(GL_DEBUG_OUTPUT);
-  glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+  if (!fast) glEnable(GL_DEBUG_OUTPUT), glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
   glDebugMessageCallback(onGl, nullptr);
   s.open();
   const auto t0 = std::chrono::steady_clock::now();
   game.init();
-  if (s.draw) game.warm(s.fb, s.w, s.h, 1);
+  if (s.draw) game.warm({s.fb, s.w, s.h}, 1);
   printf("started in %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
   for (auto &c : SCENES) {
     if (((ape > 0 || all || work) && want.empty()) || (!want.empty() && std::find(want.begin(), want.end(), c.name) == want.end())) continue;
     c.play(s);
     s.shot(c.name);
+  }
+  if (s.draw && s.frames) {  // the pointer must land where the player points
+    front.point(.5f, .25f);
+    if (fabsf(front.mouse.x - ink.W * .5f) > .5f || fabsf(front.mouse.y - ink.H * .25f) > .5f) fprintf(stderr, "the pointer is at %.1f %.1f\n", front.mouse.x, front.mouse.y), bad++;
   }
   if (all) parts(s);
   if (work) jobs(s);

@@ -724,6 +724,7 @@ void CarPic::dashAndPlates() {
   if (Z < 36)
     for (int q = 0; q < 2; q++) {
       int on_ = f.plateOn[q];
+      if (on_ < -1) continue;
       if (on_ >= 0 && gone >> on_ & 1) continue;
       if (!q && k != VK_BUS && (id >> 20 & 15) == 0) continue;
       mat4 P = f.plate[q];

@@ -34,7 +34,7 @@
 // ============================================================================
 
 #ifndef __linux__
-#error "This build targets Linux (SDL3 + OpenGL 4.1 + Cairo + FreeType). The macOS original is OminousIndustries/gridlock-02."
+#error "This build targets Linux (SDL3 + OpenGL 4.5 + Cairo + FreeType). The macOS original is OminousIndustries/gridlock-02."
 #endif
 
 #include "platform/window.h"

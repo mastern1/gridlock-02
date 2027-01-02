@@ -22,6 +22,16 @@
 #include "world/world_types.h"
 
 enum TileKind { TK_BLOCK, TK_SHORE, TK_EAST, TK_PARK, TK_EDGE_N, TK_EDGE_S, TK_BRIDGE, TK_JERSEY, TK_WATER };
+// Flat things drawn a little above the ground of the collisions (paving, paint, mats, lawns): their triangles, sorted into squares of 4 m.
+struct Overlay {
+  static constexpr float G = 4, HIGH = .07f;  // side of a square; what lies higher than this is not an overlay any more
+  int nx = 0, nz = 0;
+  float x0 = 0, z0 = 0;
+  std::vector<uint32_t> first;  // where the list of each square starts
+  std::vector<vec3> tri;        // three corners each
+  void build(const Kit &k, float ax, float bx, float az, float bz);
+  float top(float x, float z, float y) const;  // highest one over (x, z) from y to y + HIGH, or y
+};
 struct Tile {
   enum State { EMPTY, QUEUED, BUILT, LIVE };
   int id = 0;
@@ -33,6 +43,7 @@ struct Tile {
   Kit *kit = nullptr;
   Cooked cm, cg;
   int sol0 = 0, nsol = 0, rail0 = 0, nrail = 0, prop0 = 0, nprop = 0;
+  Overlay overlay;
   std::vector<Emitter> emit;
   std::vector<Light> lights;
   vec4 fountain{0, 0, 0, 0};
@@ -52,6 +63,9 @@ struct World {
   static constexpr float GC = 8, PAD = 1.3f, NEAR_R = 150, DROP_R = 230, SWAP = .7f;
   static const int GX = 512, GZ = 340;  // collision cells; NEAR_R: tiles closer than this are built in full, and dropped beyond DROP_R; SWAP: seconds in which
                                         // one look melts into the other
+  static constexpr float AC = 64;
+  static const int AX = 64, AZ = 43;
+  std::vector<std::vector<const Tile *>> about;  // the tiles that touch each square of 64 m
   std::vector<Solid> sol;
   std::vector<Rail> rails;
   std::vector<Prop> props;
@@ -105,6 +119,8 @@ struct World {
   std::vector<int> railList(vec3 p, float r) const;
   // The highest surface at (x, z) that is not above yMax; the land itself when nothing stands there.
   Ground ground(float x, float z, float yMax) const;
+  // Where feet are seen to stand: y is the height ground() gives, the result the surface drawn over it. For pictures only.
+  float drawn(float x, float z, float y) const;
   bool cone(const Solid &s) const {
     return s.prop >= 0 && props[s.prop].kind == PR_CONE;
   }  // only cars feel traffic cones; whoever walks or rolls into one kicks it over

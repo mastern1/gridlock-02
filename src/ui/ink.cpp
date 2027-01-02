@@ -209,14 +209,9 @@ void Ink::bake() {
     j.out->v1 = (float)(j.y + j.h) / NH;
   });
   for (int c = 'a'; c <= 'z'; c++) gl[FN_STEN][c - 32] = gl[FN_STEN][c - 64];
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  tex = makeTex(N, NH, GL_R8, GL_RED, GL_UNSIGNED_BYTE, out.data());
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-  glGenerateMipmap(GL_TEXTURE_2D);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 3);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  dev::TexInfo t{N, NH, dev::R8, 0, 4};
+  tex = dev::makeTexture(t, out.data());
+  dev::makeLevels(tex);
 }
 
 // Paints one icon. Each family paints its own and says so by returning true.
@@ -525,29 +520,12 @@ void Ink::paintIcon(int i, Paint &p) {
 void Ink::init() {
   bake();
   prog = makeProg("ink", VS_INK, FS_INK, "", false, false);
-  glGenVertexArrays(1, &vao);
-  glGenBuffers(1, &vbo);
-  glBindVertexArray(vao);
-  glBindBuffer(GL_ARRAY_BUFFER, vbo);
-  static const int n[] = {2, 2, 4, 2};
-  size_t o = 0;
-  for (int i = 0; i < 4; i++) {
-    glEnableVertexAttribArray(i);
-    glVertexAttribPointer(i, n[i], GL_FLOAT, 0, sizeof(V), (void *)o);
-    o += n[i] * 4;
-  }
-  for (int i = 4; i < 6; i++) {
-    glEnableVertexAttribArray(i);
-    glVertexAttribPointer(i, 4, GL_UNSIGNED_BYTE, 1, sizeof(V), (void *)o);
-    o += 4;
-  }
 }
 
 // ---- the frame ----
-void Ink::begin(GLuint f, int w, int h) {
-  fb = f;
-  pw = w;
-  ph = h;
+void Ink::begin(const dev::Surface &o) {
+  out = o;
+  const int w = o.w, h = o.h;
   H = 720;
   W = H * w / std::max(1, h);
   px = H / std::max(1, h);
@@ -558,20 +536,18 @@ void Ink::begin(GLuint f, int w, int h) {
 
 void Ink::flush() {
   if (vb.empty()) return;
-  glBindFramebuffer(GL_FRAMEBUFFER, fb);
-  glViewport(0, 0, pw, ph);
-  glDisable(GL_DEPTH_TEST);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  static const dev::Layout L = dev::makeLayout(
+      {{0, 2, dev::F32, 0}, {1, 2, dev::F32, 8}, {2, 4, dev::F32, 16}, {3, 2, dev::F32, 32}, {4, 4, dev::U8, 40}, {5, 4, dev::U8, 44}}, sizeof(V));
+  dev::onto(out);
+  dev::state({dev::INK});
   prog.use();
   prog.v2("uScr", W, H);
   prog.f("uPx", px);
-  Renderer::tex(TU_A, GL_TEXTURE_2D, tex);
-  glBindVertexArray(vao);
-  glBindBuffer(GL_ARRAY_BUFFER, vbo);
-  glBufferData(GL_ARRAY_BUFFER, vb.size() * sizeof(V), vb.data(), GL_STREAM_DRAW);
-  glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vb.size());
-  glDisable(GL_BLEND);
+  dev::texture(TU_NOISE, R.noise);
+  dev::texture(TU_A, tex);
+  dev::writeBuffer(vbo, vb.data(), vb.size() * sizeof(V), true);
+  dev::vertices(L, vbo);
+  dev::draw(0, (int)vb.size());
   vb.clear();
 }
 

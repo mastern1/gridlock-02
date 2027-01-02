@@ -7,6 +7,8 @@
 #include <functional>
 #include <initializer_list>
 
+#include "characters/hero_body.h"
+#include "render/bodies.h"
 #include "world/kit.h"
 
 vec3 ik2(vec3 a, vec3 &c, float l1, float l2, vec3 pole) {
@@ -57,7 +59,7 @@ Skel solveBody(BodyIn b) {
     j[H + 2] = an;
     j[H + 1] = ik2(j[H], j[H + 2], THIGH, SHIN, q ? b.kneeR : b.kneeL);
     j[T] = j[H + 2] + ((q ? b.toeR : b.toeL) - an);
-    j[q ? J_SOR : J_SOL] = j[H + 2] - (q ? b.upR : b.upL) * ANKLE;
+    j[q ? J_SOR : J_SOL] = j[H + 2] - (q ? b.upR : b.upL) * ANKLE + norm(j[T] - j[H + 2]) * ((q ? b.bendR : b.bendL) * BEND);
   }
   return s;
 }
@@ -67,8 +69,21 @@ Skel solveBody(BodyIn b) {
 // a template vertex stores (palette slot, shade) in its colour.
 enum Slot { C_SKIN, C_LIP, C_GOAT, C_BEARD, C_WHITE, C_IRIS, C_HAIR, C_HAT, C_HAT2, C_SHOE, C_SOLE, C_TRIM, C_LACE, C_TIP, C_N };
 static vec3 slot(int c, float shade = 1) { return {c / 255.f, shade * (180 / 255.f), 0}; }
-static void stamp(MB &m, const Mesh &t, const mat4 &X, const Finish *pal) {
-  auto &o = *m.out;
+static void bendToes(Vtx *v, size_t n, float a);
+static void stamp(MB &m, const Mesh &whole, const mat4 &X, const Finish *pal, float bend = 0) {
+  if (m.card) {
+    Bodies::Paint p[C_N];
+    for (int i = 0; i < C_N; i++) p[i] = {pal[i].col, pal[i].mat | (uint32_t)MB::b8(pal[i].rough) << 8};
+    m.card->stamp(whole, X, p, C_N, bend);
+    if (!m.card->twin) return;
+  }
+  static Mesh bent;
+  if (bend > 0) {
+    bent = whole;
+    bendToes(bent.v.data(), bent.v.size(), bend);
+  }
+  const Mesh &t = bend > 0 ? bent : whole;
+  Mesh &o = m.card ? *m.card->twin : *m.out;
   uint32_t b = (uint32_t)o.v.size();
   o.v.resize(b + t.v.size());
   Vtx *d = &o.v[b];
@@ -80,6 +95,14 @@ static void stamp(MB &m, const Mesh &t, const mat4 &X, const Finish *pal) {
   size_t k = o.i.size();
   o.i.resize(k + t.i.size());
   for (uint32_t i : t.i) o.i[k++] = b + i;
+}
+static void bendToes(Vtx *v, size_t n, float a) {  // shoes lie in their own frame: the front part turns up around the ball of the foot
+  for (size_t i = 0; i < n; i++) {
+    const float w = a * smooth(BALL - .035f, BALL + .015f, v[i].p.x), c = cosf(w), s = sinf(w), x = v[i].p.x - BALL, y = v[i].p.y + ANKLE;
+    if (w <= 0) continue;
+    v[i].p = {BALL + x * c - y * s, x * s + y * c - ANKLE, v[i].p.z};
+    v[i].n = {v[i].n.x * c - v[i].n.y * s, v[i].n.x * s + v[i].n.y * c, v[i].n.z};
+  }
 }
 static void sheet(Mesh &o, int nu, int nv, const std::function<vec3(float, float)> &P,
                   const std::function<vec3(float, float, vec3)> &C) {  // parametric surface over the unit square
@@ -515,6 +538,7 @@ struct Skin {  // lofted cloth and limbs, plus trim laid on the last tube
   MB *mb = nullptr;
   int n = 0, sg = 0, lap = 0;
   vec3 P[34 * 33], N[34 * 33], la[2], ld[2];
+  uint8_t weave = 0;  // 255 denim
   float lr = 0, ll = 0;  // the first lap rows of a tube are kept off the thighs: start, direction, radius and length of each
   static const vec2 *circle(int seg, bool box) {
     static vec2 T[2][33][33];
@@ -526,13 +550,39 @@ struct Skin {  // lofted cloth and limbs, plus trim laid on the last tube
       }
     return t;
   }
-  uint32_t put(vec3 p, vec3 nn, vec2 uv, vec3 c, Mat mt) {
-    mb->out->v.push_back({p, nn, uv, {MB::b8(c.x), MB::b8(c.y), MB::b8(c.z), 255}, {mt, mt == M_SKIN ? (uint8_t)140 : (uint8_t)235, 0, 0}});
-    return (uint32_t)mb->out->v.size() - 1;
+  uint32_t put(vec3 p, vec3 nn, vec2 uv, vec3 c, Mat mt, Mesh *to = nullptr) {
+    auto &v = (to ? to : mb->out)->v;
+    v.push_back({p, nn, uv, {MB::b8(c.x), MB::b8(c.y), MB::b8(c.z), 255}, {mt, mt == M_SKIN ? (uint8_t)140 : (uint8_t)235, 0, mt == M_CLOTH ? weave : (uint8_t)0}});
+    return (uint32_t)v.size() - 1;
   }
+  Sec last[34];  // the last tube, for trim that is laid on it
+  int lastLap = 0;
+  bool laid = false;  // P and N are those of the last tube
   void tube(const Sec *s, int n_, int seg, int c0 = 1, int c1 = 1) {  // caps: 0 open, 1 flat, 2 hollow and dark like a sleeve end
     n = n_;
     sg = seg;
+    std::copy(s, s + n, last);
+    lastLap = lap;
+    laid = false;
+    const float round = PI * (len(s[n / 2].a) + len(s[n / 2].b));  // the cloth is measured in metres, so that its weave has its true size
+    if (Bodies *card = mb->card) {
+      auto rgb8 = [](vec3 c) { return MB::b8(c.x) | (uint32_t)MB::b8(c.y) << 8 | (uint32_t)MB::b8(c.z) << 16 | 255u << 24; };
+      Bodies::Ring r[34];
+      float down = 0;
+      for (int j = 0; j < n; j++) {
+        if (j) down += len(s[j].c - s[j - 1].c);
+        const Mat mt = s[j].mat;
+        r[j] = {s[j].c, s[j].f, s[j].a, s[j].k, s[j].b, s[j].sq, rgb8(s[j].col), mt | (mt == M_SKIN ? 140u : 235u) << 8 | (mt == M_CLOTH ? (uint32_t)weave : 0u) << 24, down, 0};
+      }
+      card->tube({n, seg, c0, c1, round, rgb8(s[0].col * (c0 == 2 ? .34f : 1)), rgb8(s[n - 1].col * (c1 == 2 ? .34f : 1)), lap, lr, ll, {la[0], la[1]}, {ld[0], ld[1]}}, r);
+      if (card->twin) lay(*card->twin, c0, c1, round);
+    } else
+      lay(*mb->out, c0, c1, round);
+  }
+  void settle() {  // works out P and N
+    laid = true;
+    const Sec *s = last;
+    const int seg = sg;
     const vec2 *t = circle(seg, false), *t2 = circle(seg, true);
     int w = seg + 1;
     for (int j = 0; j < n; j++)
@@ -540,7 +590,7 @@ struct Skin {  // lofted cloth and limbs, plus trim laid on the last tube
         float q = t[i].y > 0 ? s[j].sq : 0, x = lerp(t[i].x, t2[i].x, q), y = lerp(t[i].y, t2[i].y, q);
         P[j * w + i] = s[j].c + s[j].a * x + s[j].b * (y * (y > 0 ? s[j].f : s[j].k));
       }
-    for (int k = 0; k < lap * w; k++) {
+    for (int k = 0; k < lastLap * w; k++) {
       const Sec &c = s[k / w];
       vec3 o = P[k] - c.c, u = norm(cross(c.b, c.a));
       for (int q = 0; q < 2; q++) {
@@ -552,32 +602,41 @@ struct Skin {  // lofted cloth and limbs, plus trim laid on the last tube
           P[k] = la[q] + ld[q] * t + norm(projPlane(d + norm(o) * .05f - u * (.10f * std::max(0.f, dot(ld[q], c.b) / (len(c.b) + 1e-6f))), ld[q])) * lr;
       }
     }
-    uint32_t base = (uint32_t)mb->out->v.size();
     for (int j = 0; j < n; j++)
       for (int i = 0; i <= seg; i++) {
         int jp = std::min(j + 1, n - 1), jm = std::max(j - 1, 0);
         vec3 q = P[j * w + i], nn = cross(P[j * w + (i + 1) % seg] - P[j * w + (i + seg - 1) % seg], P[jp * w + i] - P[jm * w + i]), rad = q - s[j].c;
         if (dot(nn, nn) < 1e-16f) nn = rad;
         if (dot(nn, rad) < 0) nn = -nn;
-        N[j * w + i] = nn = norm(nn);
-        put(q, nn, {.9f * i / seg, .35f * j}, s[j].col, s[j].mat);
+        N[j * w + i] = norm(nn);
       }
+  }
+  void lay(Mesh &o, int c0, int c1, float round) {
+    settle();
+    const Sec *s = last;
+    const int seg = sg, w = seg + 1;
+    const uint32_t base = (uint32_t)o.v.size();
+    float down = 0;
+    for (int j = 0; j < n; j++) {
+      if (j) down += len(s[j].c - s[j - 1].c);
+      for (int i = 0; i <= seg; i++) put(P[j * w + i], N[j * w + i], {round * i / seg, -down}, s[j].col, s[j].mat, &o);
+    }
     for (int j = 0; j + 1 < n; j++)
       for (int i = 0; i < seg; i++) {
         uint32_t k = base + j * w + i;
-        mb->tri(k, k + w, k + w + 1);
-        mb->tri(k, k + w + 1, k + 1);
+        o.i.insert(o.i.end(), {k, k + w, k + w + 1, k, k + w + 1, k + 1});
       }
     for (int e = 0; e < 2; e++)
       if (int c = e ? c1 : c0) {
         int j = e ? n - 1 : 0;
         vec3 nn = norm(s[j].c - s[e ? n - 2 : 1].c), col = c == 2 ? s[j].col * .34f : s[j].col;
-        uint32_t k = put(s[j].c - nn * (c == 2 ? .03f : -.004f), nn, {0, 0}, col, s[j].mat);
-        for (int i = 0; i <= seg; i++) put(P[j * w + i], nn, {0, 0}, col, s[j].mat);
-        for (int i = 0; i < seg; i++) mb->tri(k, k + 1 + i, k + 2 + i);
+        uint32_t k = put(s[j].c - nn * (c == 2 ? .03f : -.004f), nn, {0, 0}, col, s[j].mat, &o);
+        for (int i = 0; i <= seg; i++) put(P[j * w + i], nn, {0, 0}, col, s[j].mat, &o);
+        for (int i = 0; i < seg; i++) o.i.insert(o.i.end(), {k, k + 1 + i, k + 2 + i});
       }
   }
-  vec3 at(int j, float u, vec3 &nn) const {
+  vec3 at(int j, float u, vec3 &nn) {
+    if (!laid) settle();
     float x = (u - floorf(u)) * sg;
     int i = std::min(sg - 1, (int)x), k = j * (sg + 1) + i;
     x -= i;
@@ -877,6 +936,7 @@ struct Figure {
 
   // ---- hips, legs and shoes
   void hips() {
+    n = 0;
     vec3 pc = tt == 3 ? T : L.pants;
     {  // what a long coat hides has the coat's colour, so nothing dark shows through it in mid stride
       const float V[] = {-.182f, -.165f, -.135f, -.09f, -.03f, .04f, .10f};
@@ -962,7 +1022,8 @@ struct Figure {
     pal[C_TRIM] = S(L.trim, M_CLOTH, .8f);
     pal[C_LACE] = S(L.shoe * .8f, M_CLOTH, .9f);
     pal[C_WHITE] = S(0xeee9dc, M_CLOTH, .9f);
-    stamp(m, shoeMesh(L.shoeT, Q), frame(f, uf, sd, an, L.fem ? .90f : 1), pal);
+    const float bend = clampf(dot(j[q ? J_SOR : J_SOL] - an, f) / BEND, 0, 1.1f);
+    stamp(m, shoeMesh(L.shoeT, Q), frame(f, uf, sd, an, L.fem ? .90f : 1), pal, bend > .03f ? bend : 0);
   }
 
   void skirt() {
@@ -1426,6 +1487,7 @@ struct Figure {
     };
     if (L.bag == 1) {
       m.X = frame(sf, nu, sr, ch);
+      m.st = S(L.bagC, M_CLOTH, .85f);  // or it would shine like whatever was drawn last
       float b = -.110f * dp;
       Ring r[] = {{{b - .06f, -.275f, 0}, {.050f, 0, 0}, {0, 0, .115f}, L.bagC * .8f}, {{b - .068f, -.24f, 0}, {.078f, 0, 0}, {0, 0, .140f}, L.bagC},
                   {{b - .070f, -.08f, 0}, {.082f, 0, 0}, {0, 0, .146f}, L.bagC},       {{b - .060f, .06f, 0}, {.072f, 0, 0}, {0, 0, .138f}, L.bagC},
@@ -1461,13 +1523,17 @@ struct Figure {
 };
 
 void drawPerson(MB &m, const Skel &s, const Look &L, int lod) {
+  if (L.hero && drawHero(m, s, lod)) return;
   Figure f(m, s, L, lod);
   if (lod > 1) {
     f.small();
     return;
   }
-  f.hips();
+  sk.weave = L.pants.z > L.pants.x * 1.3f ? 255 : 0;  // blue trousers are jeans
+  if (!(L.skirt || L.topT == 3)) f.hips();
   for (int q = 0; q < 2; q++) f.leg(q);
+  sk.weave = 0;
+  if (L.skirt || L.topT == 3) f.hips();
   if (L.skirt) f.skirt();
   f.top();
   f.topTrim();

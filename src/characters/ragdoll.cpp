@@ -100,7 +100,10 @@ float carsGround(vec3 p, float yMax, int *who, int skip) {
       if (t >= 12) continue;
       if (c.up().y > .85f) {
         vec3 l = c.local({p.x, o - t, p.z});
-        h = c.at({l.x, bodyTop(c.kind, l.x), l.z}).y;
+        const float real = carArt.top(c.kind, l.x, l.z);
+        vec3 on{l.x, real > 0 ? real : bodyTop(c.kind, l.x), l.z};
+        if (c.dent >= 0) on.y += latticeAt(c.s(), gDents.d[c.dent].d, on).y;
+        h = c.at(on).y;
       } else
         h = o - t;
       if (h <= yMax && h > y) {
@@ -132,9 +135,58 @@ void Ragdoll::start(const Skel &k, vec3 v, vec3 spin, int skipVeh, float dt) {
   }
 }
 
+// How easily each joint is moved, 1 / weight: trunk heavy, hands and feet light. The head weighs as much as the neck, or the ground pushes it into the chest.
+static const float EASE[J_SOL] = {.35f, .35f, .5f, .5f, 1, .6f, 1, 1.5f, .6f, 1, 1.5f, .5f, .7f, 1, .5f, .7f, 1, 1.5f, 1.5f};
+
 void Ragdoll::hit(vec3 at, vec3 dv, float dt) {
-  for (int i = 0; i < J_SOL; i++) q[i] -= dv * (dt * (.25f + .75f * expf(-dot(p[i] - at, p[i] - at) * 9)));
+  float share[J_SOL], even = 0, push = 0, all = 0;
+  for (int i = 0; i < J_SOL; i++) {
+    share[i] = .25f + .75f * expf(-dot(p[i] - at, p[i] - at) * 9);
+    even += share[i] / J_SOL;
+    push += share[i] / EASE[i];
+    all += 1 / EASE[i];
+  }
+  const float k = even * all / push;  // the body as a whole gets the speed it would get if all joints weighed the same: blows throw as far as they always did
+  for (int i = 0; i < J_SOL; i++) q[i] -= dv * (dt * k * share[i]);
   still = 0;
+}
+
+// Muscles and joints brake: every bone gives up part of its speed against its neighbour. What the body turns as a whole is left out before and put back
+// after, so that somersaults in the air go on as they are.
+void Ragdoll::brake() {
+  static const int NEXT[14][2] = {{1, 0}, {2, 1}, {3, 2}, {5, 1}, {8, 1}, {6, 5}, {9, 8}, {7, 6}, {10, 9}, {12, 11}, {15, 14}, {13, 12}, {16, 15}, {4, 3}};
+  vec3 c, v;
+  float all = 0;
+  for (int i = 0; i < J_SOL; i++) {
+    c += q[i] / EASE[i];
+    v += (p[i] - q[i]) / EASE[i];
+    all += 1 / EASE[i];
+  }
+  c = c / all;
+  v = v / all;
+  auto turn = [&] {  // the turning of the whole body in this step: angular momentum divided by the inertia (columns X, Y, Z)
+    vec3 l, X, Y, Z;
+    for (int i = 0; i < J_SOL; i++) {
+      const vec3 r = q[i] - c;
+      const float m = 1 / EASE[i], rr = dot(r, r);
+      l += cross(r, p[i] - q[i] - v) * m;
+      X += (vec3{rr, 0, 0} - r * r.x) * m;
+      Y += (vec3{0, rr, 0} - r * r.y) * m;
+      Z += (vec3{0, 0, rr} - r * r.z) * m;
+    }
+    const vec3 yz = cross(Y, Z);
+    const float det = dot(X, yz);
+    return det > 1e-6f ? vec3{dot(l, yz), dot(l, cross(Z, X)), dot(l, cross(X, Y))} / det : vec3{0, 0, 0};
+  };
+  const vec3 w = turn();
+  for (auto &n : NEXT) {
+    const int a = n[0], b = n[1];
+    const vec3 r = ((p[a] - q[a]) - (p[b] - q[b]) - cross(w, q[a] - q[b])) * (.055f / (EASE[a] + EASE[b]));
+    p[a] -= r * EASE[a];
+    p[b] += r * EASE[b];
+  }
+  const vec3 lost = w - turn();
+  for (int i = 0; i < J_SOL; i++) p[i] += cross(lost, q[i] - c);
 }
 
 void Ragdoll::step(float dt) {
@@ -142,6 +194,11 @@ void Ragdoll::step(float dt) {
   if (upT >= 0) {
     upT += dt;
     return;
+  }
+  if (still > 1) {  // lies: without this he would creep along by some centimetres. A blow wakes him (hit), and so does a car that moves close by
+    bool wake = false;
+    for (auto &c : cars.v) wake |= c.on && dot(c.v, c.v) > .01f && carNear(c, p[0], 1.3f);
+    if (!wake) return;
   }
   const int(*C)[2] = bones();
   static const float RAD[J_SOL] = {.13f, .14f, .07f, .11f, .06f, .07f, .05f, .04f, .07f, .05f, .04f, .10f, .07f, .06f, .10f, .07f, .06f, .035f, .035f};
@@ -180,15 +237,17 @@ void Ragdoll::step(float dt) {
       p[c] -= f * (e * .2f);
     }
   };  // knees bend forward, elbows back
-  for (int it = 0; it < 9; it++) {
+  brake();
+  for (int it = 0; it < 14; it++) {
     for (int i = 0; i < 33; i++) {
       vec3 &a = p[C[i][0]], &b = p[C[i][1]];
       vec3 d = b - a;
       float l = len(d);
       if (l < 1e-5f) continue;
-      d *= .5f * (l - L[i]) / l;
-      a += d;
-      b -= d;
+      const float wa = EASE[C[i][0]], wb = EASE[C[i][1]];
+      d *= (l - L[i]) / l / (wa + wb);
+      a += d * wa;
+      b -= d * wb;
     }
     vec3 up = p[J_CHEST] - p[J_PELVIS], f = norm(cross(up, p[J_HIPR] - p[J_HIPL])), fc = norm(cross(p[J_NECK] - p[J_CHEST], p[J_SHR] - p[J_SHL]));
     hinge(J_HIPL, J_KNL, J_ANL, f, .01f);
@@ -232,11 +291,12 @@ void Ragdoll::step(float dt) {
     Ground g = W.ground(a.x, a.z, a.y + .35f);
     int ramp = g.n.y < .999f ? g.id : -1;
     if (ramp < 0 && g.y > a.y - rd + .13f) g = W.ground(a.x, a.z, a.y - rd + .13f);
+    const float soft = powf(std::min(1.f, .5f / EASE[i]), .3f);  // light feet and hands strike faster, but count for less: damage and limping stay as they were
     auto touch = [&](vec3 nn_, float mu, vec3 cv) {
       v -= cv;
       float vn = dot(v, nn_);
       if (vn < 0) {
-        slam = std::max(slam, -vn / dt);
+        slam = std::max(slam, -vn / dt * soft);
         vec3 vt = v - nn_ * vn;
         float l = len(vt), cut = mu * (g2 - vn);
         v = vt * (l > cut ? 1 - cut / l : 0) - nn_ * (vn * .18f);
@@ -245,7 +305,7 @@ void Ragdoll::step(float dt) {
     };
     if (g.y + rd > a.y) {
       a.y = g.y + rd;
-      touch(g.n, .55f, {0, 0, 0});
+      touch(g.n, .62f, {0, 0, 0});
     }
     vec3 b = a;
     b.y -= rd;
@@ -258,7 +318,7 @@ void Ragdoll::step(float dt) {
       if (float dp = carBall(*near[k], a, rd, pn); dp > 0) {
         const vec3 cv = carVel(*near[k], a) * dt;
         a += pn * std::min(dp, .02f + std::max(0.f, dot(cv - v, pn)));
-        touch(pn, .35f, cv);
+        touch(pn, .26f, cv);  // little grip: a heavy trunk would be dragged along by a car farther than it used to be
       }  // eased out of a body he lies in: the bones would turn a jump into speed
     q[i] = a - v;
     fast = std::max(fast, dot(v, v));

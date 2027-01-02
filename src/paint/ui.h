@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "core/math.h"
-#include "render/gl.h"
+#include "render/device.h"
 
 // ---- HUD text and shapes, in a virtual 720-high canvas ----------------------
 enum Font { T_COND, T_MARK, T_VCR, T_COUNT };
@@ -34,6 +34,6 @@ struct UI {
   void outlined(Font f, float sz, float x, float y, vec4 col, const std::string &s, int align = -1, float slant = 0, float t = 2,
                 vec4 oc = {.05f, .04f, .06f, 1});
   void begin(int pw, int ph);
-  void flush(GLuint fb, int pw, int ph);
+  void flush(const dev::Surface &out);
 };
 inline UI ui;

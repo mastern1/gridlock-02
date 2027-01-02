@@ -79,3 +79,56 @@
   `baseurl=https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/` (and `updates/45/...`), because the
   normal mirror list sends it to hosts all over the world. The cloud environment "gridlock-02" allows this one host.
 - World hashes differ from Ubuntu's: another maths library. Pictures look the same.
+
+## Blender: a piece comes out empty after several boolean cuts (2026-12-27)
+Each cut alone worked, the chain of six with the EXACT solver lost the right front door frame. Fix: one cut at a time with the MANIFOLD
+solver (`boolean` in `art/taxi.py`), EXACT only as a fallback. Strips laid on strongly curved places also sank in or got stair edges: project
+them along the diagonal of the corner (`corner`), with shorter steps, not straight from the front.
+
+## Yellow specks on the taxi's grille and roof number from afar
+Things lying 3 mm above the paint sink into it at a distance (depth steps of the picture, flat pieces on curved metal). Fix: 6-12 mm for whatever
+lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
+
+## At high speed the car hops forward and back, like an online game with a bad connection (2026-12-27, also in the original)
+- Cause: the camera follows with `damp()`, which lags by a distance that depends on how long the picture took. On the user's 144 Hz laptop screen
+  about every 18th picture lasts a beat longer; at 40 m/s the car then moved up to 21.6 cm against the camera. Car, physics and blending were smooth (0.1 cm).
+- Fix: `follow()` in `core/math.h`, same lag at any rhythm (now 1.9 cm at worst). Use it for whatever tracks something fast; `damp()` only for resting targets.
+
+## Feet sank into cars, or floated above them (also in the original)
+- Cause: `bodyTop()` is a rough formula along the length, up to 11 cm off, and the feet were not fitted to the ground on a car at all.
+- Fix: `CarArt::survey` measures every model from above at the start, `CarArt::top` + `latticeAt` (dents) give the height in `carsGround`; `player_draw`
+  asks for each foot. Collisions, camera and people lying on cars still use `bodyTop()`.
+
+## Feet and doormats look sunk into the ground (2026-12-27)
+- Cause 1: flat things are drawn above the ground that `W.ground()` knows (paving 6-12 mm, plazas 20, mats 30). `BUILD/look sunk` lists them all. Fix: `World::drawn`.
+- Cause 2: at the end of every step the stiff shoe turned around the ball of the foot and pushed its tip 6 cm into the street. Fix: the toes bend.
+- Cause 3: the black mats were a rectangle without thickness.
+
+## Long beams coming out of people after moving `hips()` behind `leg()` (2026-12-27)
+- Cause: the methods of `Figure` share the counter `n`; `hips()` relied on being first. It sets `n = 0` itself now.
+
+## The hero looks like a bodybuilder (2026-12-27)
+- MakeHuman's `proportions` and `muscle` change the chest by 1-2 cm only (measured one by one). The width came from the game's shoulder joints (37 cm apart, high),
+  which pull the muscles of the neck up, and from a tee blown up around them. The depth of the chest needed `flat()` on top: no slider makes it flat enough. Fix: `SHOULDER_IN/DOWN` in `hero_body.cpp` together with `J["sh_"]` in `hero_body.py`.
+
+## A small rectangle of the shop front sinks into the wall at the door, or flickers above it (2026-12-27, also in the original)
+- Cause: two boxes of different colour end in exactly the same plane (panel and door jamb, header and soffit). Fix: let one lap over by `LAP` (`kit.h`), 15 mm.
+- Find more: `BUILD/look fight`. My own first fix had the same fault at the top of the new stone strip; the scan showed it.
+
+## Installing the game removed the user's limit on the graphics card (2026-12-27, noticed by the user on 2026-12-28)
+- Cause: the user had pointed `Exec=` of the menu entry at `~/.local/bin/gridlock-cool`; `cmake --install` wrote the entry anew. Fix: `CMakeLists.txt` keeps the `Exec=` line of an entry that exists.
+  Look at a file in the user's home before an install replaces it.
+
+## Falling bodies: what does not work (2027-01-01, measured with `tests/falls.h`)
+- Weights in some bone constraints and equal shares in others of the same body part: the body pushes itself along (a collapse slid 3.2 m instead of 0.4). All 33 bones use `EASE`.
+- Braking joints against each other without leaving out the common turning stops somersaults. Fix: `Ragdoll::brake` takes the turning out and puts back what is lost.
+- A short neck in hard crashes is not bending: the ground lifts the head out by a whole step's way after the bones were solved. A bending limit or a chest-to-head distance makes it shorter still. A heavier head helps.
+- Weights also in `hinge` and `apart`: no gain, and far more knocks above 5 m/s, so more people limp.
+- Weights make a blow stronger unless it is corrected by the weighed average (`Ragdoll::hit`).
+- Measuring a blow alone is not enough: a real cab goes on pushing the body and threw it 17-23% farther with weights. Grip on cars and ground put that right. Ways scatter a lot: at least 500 runs, +-5%.
+
+## No mouse in the menus after the drawing layer (2027-01-01, found by a review, never installed)
+- Cause: `Ink::begin` no longer set `pw` and `ph`, but `Front::point` still read them; they were still declared, so it compiled. No picture shows it. Fix: use `ink.W`, delete the two. When a member loses its last writer, delete it, then the compiler finds its readers.
+
+## A rucksack changes its colour with who is drawn before its owner (2027-01-01, also in the original)
+- Cause: `MB::loft` takes colour and roughness from its rings but glow and `param` from `m.st`, and the rucksack, far people, dogs and pigeons never set it. Fix: set `st` before each loft. Found by drawing the same picture with and without hidden people.

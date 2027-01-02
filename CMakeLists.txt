@@ -41,6 +41,22 @@ add_custom_command(
   DEPENDS ${FONTS} ${CMAKE_SOURCE_DIR}/cmake/fonts.cmake
   COMMENT "Packing the typefaces"
   VERBATIM)
+file(GLOB MODELS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/models/*.car ${CMAKE_SOURCE_DIR}/assets/models/*.man)
+add_custom_command(
+  OUTPUT ${CMAKE_BINARY_DIR}/models.cpp
+  COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_BINARY_DIR}/models.cpp -DDIR=${CMAKE_SOURCE_DIR}/assets/models
+          -P ${CMAKE_SOURCE_DIR}/cmake/models.cmake
+  DEPENDS ${MODELS} ${CMAKE_SOURCE_DIR}/cmake/models.cmake
+  COMMENT "Packing the models"
+  VERBATIM)
+file(GLOB SURFACES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/surfaces/*.jpg)
+add_custom_command(
+  OUTPUT ${CMAKE_BINARY_DIR}/surfaces.cpp
+  COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_BINARY_DIR}/surfaces.cpp -DDIR=${CMAKE_SOURCE_DIR}/assets/surfaces
+          -P ${CMAKE_SOURCE_DIR}/cmake/surfaces.cmake
+  DEPENDS ${SURFACES} ${CMAKE_SOURCE_DIR}/cmake/surfaces.cmake
+  COMMENT "Listing the surfaces"
+  VERBATIM)
 add_library(common INTERFACE)
 target_include_directories(common INTERFACE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(common INTERFACE SDL3::SDL3 OpenGL::OpenGL PkgConfig::CAIRO PkgConfig::FREETYPE Threads::Threads)
@@ -55,7 +71,8 @@ endif()
 # Everything but the window. A new file in src/ is found by itself.
 file(GLOB_RECURSE MODULES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
 list(REMOVE_ITEM MODULES ${CMAKE_SOURCE_DIR}/src/main.cpp ${CMAKE_SOURCE_DIR}/src/platform/window.cpp)
-add_library(game OBJECT ${MODULES} ${CMAKE_BINARY_DIR}/fonts.cpp)
+add_library(game OBJECT ${MODULES} ${CMAKE_BINARY_DIR}/fonts.cpp ${CMAKE_BINARY_DIR}/models.cpp ${CMAKE_BINARY_DIR}/surfaces.cpp)
+set_source_files_properties(${CMAKE_BINARY_DIR}/surfaces.cpp PROPERTIES OBJECT_DEPENDS "${SURFACES}")
 target_link_libraries(game PRIVATE common)
 
 add_executable(gridlock src/main.cpp src/platform/window.cpp $<TARGET_OBJECTS:game>)
@@ -69,5 +86,18 @@ endif()
 # cmake --install build --prefix ~/.local puts the game into the menu of the desktop
 install(TARGETS gridlock)
 install(FILES assets/icon.png DESTINATION share/icons/hicolor/256x256/apps RENAME gridlock-02.png)
-install(CODE "configure_file(\"${CMAKE_SOURCE_DIR}/assets/gridlock-02.desktop.in\"
-  \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/applications/gridlock-02.desktop\" @ONLY)")
+# The entry's command stays as it is if the player has pointed it at a script of his own, e.g. one that limits the graphics card.
+install(CODE "
+  set(entry \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/applications/gridlock-02.desktop\")
+  set(own \"\")
+  if(EXISTS \"\${entry}\")
+    file(STRINGS \"\${entry}\" own REGEX \"^Exec=\" LIMIT_COUNT 1)
+  endif()
+  configure_file(\"${CMAKE_SOURCE_DIR}/assets/gridlock-02.desktop.in\" \"\${entry}.new\" @ONLY)
+  file(READ \"\${entry}.new\" text)
+  if(own)
+    string(REGEX REPLACE \"Exec=[^\\n]*\" \"\${own}\" text \"\${text}\")
+  endif()
+  file(WRITE \"\${entry}\" \"\${text}\")
+  file(REMOVE \"\${entry}.new\")
+  message(STATUS \"Menu entry: \${own}\")")

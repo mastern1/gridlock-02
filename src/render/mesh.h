@@ -37,7 +37,8 @@ enum Mat : uint8_t {
   M_RIVER,
   M_CURTAIN,
   M_FACADE,
-  M_SCREEN  // M_FACADE and M_CURTAIN draw a whole wall of windows on one quad, M_SCREEN is a moving video billboard
+  M_SCREEN,  // M_FACADE and M_CURTAIN draw a whole wall of windows on one quad, M_SCREEN is a moving video billboard
+  M_HERO     // the main character: param says which of his pictures, roughness 1 marks skin
 };
 
 inline const int LX = 7, LY = 3, LZ = 4, LN = LX * LY * LZ;  // soft-body lattice: nodes along the length, height and width of a vehicle
@@ -68,8 +69,10 @@ struct Ring {
 Finish S(vec3 c, Mat m = M_PLAIN, float r = .7f, float e = 0, float p = 0);
 inline Finish S(unsigned h, Mat m = M_PLAIN, float r = .7f, float e = 0, float p = 0) { return S(rgb(h), m, r, e, p); }
 
+struct Bodies;
 struct MB {  // mesh builder: writes into a Mesh through a transform
   Mesh *out;
+  Bodies *card = nullptr;  // where people go whose corners the graphics card works out; none: they are made here like everything else
   mat4 X;
   Finish st;
   explicit MB(Mesh *m) : out(m) {}

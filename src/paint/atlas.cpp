@@ -8,7 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "render/gl.h"
+#include "render/device.h"
 #include "render/renderer.h"
 
 void Atlas::turn() {
@@ -45,12 +45,9 @@ vec4 Atlas::add(int w, int h, const std::function<void(Paint &)> &fn) {
 }
 
 void Atlas::finish() {
-  glGenTextures(1, &R.atlas);
-  glBindTexture(GL_TEXTURE_2D_ARRAY, R.atlas);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, 5);
-  for (int l = 0; l < 6; l++)
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, l, GL_SRGB8_ALPHA8, N >> l, N >> l, (GLsizei)page.size(), 0, GL_RGBA, GL_UNSIGNED_BYTE,
-                 nullptr);  // all sizes at once, and every page waited for: else the driver keeps two more copies of the lot, 400 MB
+  dev::TexInfo t{N, N, dev::SRGBA8, (int)page.size(), 6};
+  t.sharp = 16;
+  R.atlas = dev::makeTexture(t);  // all sizes at once, and every page waited for: else the driver keeps two more copies of the lot, 400 MB
   for (size_t k = 0; k < page.size(); k++) {
     uint8_t *px = page[k];
     cairo_surface_flush(ctx[k]->s);
@@ -59,17 +56,12 @@ void Atlas::finish() {
       if (a && a < 255)
         for (int c = 0; c < 3; c++) px[i + c] = (uint8_t)std::min(255, px[i + c] * 255 / a);
     }
-    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, (GLint)k, N, N, 1, GL_BGRA, GL_UNSIGNED_BYTE, px);
-    glFinish();
+    dev::writeTexture(R.atlas, N, N, px, 0, (int)k, true);
+    dev::finish();
     ctx[k].reset();
     munmap(px, BYTES);
   }  // from the system and back to it: freed the usual way these pages would stay with the program
-  glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 16);
+  dev::makeLevels(R.atlas);
   page.clear();
   ctx.clear();
   page.shrink_to_fit();

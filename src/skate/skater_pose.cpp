@@ -85,7 +85,7 @@ void Skater::poseBoard(Want &now) {
   pit *= sg;
   roll = st == SK_GROUND ? steer * .13f * sat(s / 3) * sg : st == SK_GRIND ? bal * .20f : 0;
   qv = qlerp(qv, qmul(qmul(qbasis(F, u), qaxis({0, 0, 1}, pit)), qaxis({1, 0, 0}, roll)), 1 - expf(-30 * DT));
-  base = pos + vec3{0, visY, 0};
+  base = pos + vec3{0, visY + lift, 0};
   if (manual) base += u * sinf(fabsf(pit)) * .215f;
   if (st == SK_GRIND) {
     base -= u * (gType == 0 ? .045f : gType <= 2 ? .045f - sinf(.26f) * .215f : DECK_Y - .020f);

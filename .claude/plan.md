@@ -67,38 +67,67 @@ tests in CLAUDE.md, in builds with exact rounding.
 - **The menu entry asks for the stronger graphics card** (`PrefersNonDefaultGPU=true`; the user wants NVIDIA, not Intel).
   Started from a terminal the game uses the default card, unless run with `switcherooctl launch -g 1`.
 
-## Ideas for later (user, 2026-12-24) - not decided, do not start without being asked
-The user finds the picture quality a bit low and would like it better some day. Two ways were named:
-- keep this program and improve it: finer models made in Blender (needs a loader, today every shape is made by code), higher
-  resolution and detail;
-- rewrite the game with a game engine, for the quality. This would replace the rule "no game engine" in CLAUDE.md.
-First step when it comes up: find out what looks low to the user (resolution, models, textures, light), then compare the
-two ways in plain words with a small sample before deciding.
+## Phase 3 - better picture quality (user, 2026-12-27) - branch `claude/realistic-models`
+The user wants the quality of the whole game raised, starting with one trial: a realistic taxi made in Blender, put into the
+game as it is, even if it looks odd among the simpler cars. The program is kept (no engine). This changes the look on purpose, so the
+rule "rendering must behave as on macOS" no longer holds for what this phase replaces; driving, missions and sound stay the same.
+1. Taxi model: `art/taxi.py` builds it in Blender (a script, so it can be changed and rebuilt). Done.
+2. Asset trial: export it to a file, a small loader in the game, use it for `VK_CAB`; lighter versions for far cars; look at speed. Done.
+3. The user played it: cars are good enough, what looks poor are the surfaces and the main character. Done.
+4. Surfaces like real ones: asphalt, pavement, marble and stone, brick. Planned as one street first; the shaders are shared, so it came to the whole
+   city at once. The user likes it. Wood, metal, clothes and roofs
+   followed the same way. Done.
+5. The main character, made in Blender. After the surfaces, because they fill the screen all the time and a new character has to move with the
+   skeleton and all poses of the game, which is the bigger job. In the game since 2026-12-27.
+- **The hero's body comes from MakeHuman** (CC0, used through its Blender add-on MPFB) and is bent into the measures of the game's skeleton, so all poses, the
+  falling body and the replays work unchanged. Same clothes as before, so that he stays the same person. An ordinary slim skater, not an athlete (user).
+- **The program moves him on the processor**, about 21,000 corners a picture: he goes into the same mesh as everybody else, no new kind of drawing needed.
+- **Feet stand on what is drawn:** paving and paint lie up to 7 cm above the ground of the physics. The physics stays; only the pictures are lifted (`World::drawn`).
+The user does not want us to worry much about the laptop getting warm; a good-looking game comes first. It must stay smooth, though.
 
-**Graphics options inside the game (user, 2026-12-25: wanted, but nothing is to be changed yet).** The user wants to raise and
-lower the frame rate and similar settings by hand. The RTX 3050 reached 86-87 °C in the game, 66 °C at most with its
-clock capped at 1200 MHz. The options page exists (`Front::options`, 6 entries, kept in the save file), so this is a second page:
-- frame limit: today a screen up to 90 Hz gets its own rate; a faster one gets every beat when the card needs less than
-  70% of a beat, else every second one (`Pacer::cost`). Unknown: how many Hz the laptop's screen has;
-- resolution by hand or automatic: today it only drops when a picture takes over 13.5 ms (`R.budget`, `Renderer::pace`), never
-  to keep the card cool; `R.lite` (no mirrors, no beams) exists and could be an option; edge smoothing (4x), shadows.
-Measured with software OpenGL at 1280x720 (shares only, not a real card): main view 77-90% of the work, shadows 6-12% (up
-to 1.1 million triangles while driving, more than twice the main view), puddle mirror up to 12%. 960x540 took about half.
+- **Target 25,000-35,000 triangles near** was a guess: the game's cab has about 23,000 with its wheels, the new one 45,000.
+  Kept: it costs about 1 ms per picture on the laptop.
+- **The model is fitted to the game's car, not the other way round:** the exporter shortens it between the wheel arches (5.6 to 5.3 m), so that
+  axles, collisions and driving stay as they are.
+- **A small format of our own** (`.car`) instead of glTF: no library needed, and it is built into the program like the typefaces.
+- **Lettering is that of 2002** ("N.Y.C. TAXI", fare panel, GRID 02 everywhere); the round "T" on the user's photos came later. No Ford badge.
+- **Photos, CC0 only** (the user's rule, the repository is public): Poly Haven and ambientCG. Everything in 6 MB, 1024 x 1024 for each.
+- **Only the pattern comes from the photo, the colour from the game** (`_c` is relative to the material's average): thousands of buildings keep their own
+  colours. For bricks the joints are kept apart, or grey mortar would take on the colour of the brick.
+- **`stb_image.h`** reads the JPEGs (one public domain file) instead of a new library to install.
 
-**Libraries (answered 2026-12-25, not decided):** worth it for Blender models: a glTF reader (fastgltf or cgltf, neither is
-packaged in Fedora 45) and meshoptimizer (packaged); Dear ImGui for tuning during development; later FSR 1. PNG needs none, SDL
-3.4 reads it. Not: a math library (`core/math.h` has all that is used, 320 lines, used in 107 files, and another library
-rounds differently, so the comparison with the old version would be lost), Jolt or another physics library (changes the feel),
-a new renderer or engine before a small sample. City buildings are also collision and grind edges, not only looks: a model
-replaces only the look. Start with one model.
+## Phase 4 - rendering (talked over with the user on 2027-01-01, to start on a branch of its own once the falls are approved)
+1. Table of measurements: card, processor, memory, picture; day, rain at night, crowd.
+2. OpenGL 4.6 instead of 4.1 (the Mac's limit; the user wants the newest). Ask for 4.6, accept 4.5: software screens may stop there. The number alone brings no speed, it opens compute shaders, storage buffers, lasting mapped buffers, many
+   draws in one call. Same picture before and after.
+3. All drawing commands into one place, still OpenGL, same picture.
+4. **People on the graphics card (important to the user)**, in this order, each measured, what does not help is taken out again: (a) bodies built once and kept on the card with a memory limit, only the bones are sent, computed once a picture for
+   shadows and view; (b) people behind buildings are not built or drawn (today only the view cone is checked), worked out on the processor from the known buildings; (c) a time budget for movement: far people move every second picture or less;
+   (d) the 320 far figures in a few draws. Bends at knees and elbows may look a little different: show pictures first.
+5. Vulkan beside OpenGL, piece by piece until the picture is the same.
+Steps 1 to 4b are done (2027-01-01), numbers in progress.md; 4c and 4d would bring under 0.3 ms a picture and wait.
 
-**Proposed order (2026-12-26; the user understood it and said: wait, do not start yet).** The user wants whatever makes Claude's
-work easier. New branch, so that the version the user plays stays as it is:
-1. Tidy the shaders, useful with or without Blender: today they are text in `src/render/shaders.cpp/.h`, 206 lines longer than
-   160 characters, the longest 788. Put them into readable files of their own, still built into the program, and let the game
-   read them again while it runs (development only). The picture must stay the same: check with `same.sh`.
-   With it Dear ImGui (not packaged in Fedora 45): a panel to tune light, colours and quality live; the user sends the values.
-2. The graphics options above: frame limit, resolution, shadows, edge smoothing, reflections, all by hand.
-3. glTF reader and meshoptimizer, with one first Blender model.
-RenderDoc (packaged in Fedora 45, 1.45) shows how a picture is drawn step by step: for finding where the heat comes from.
-GLM only if the renderer is ever rewritten.
+**What two read-only studies of the code found (2027-01-01), for steps 2-4:**
+- *OpenGL 4.6:* `libOpenGL.so.0`, which we link, exports everything up to 4.5 but none of the four new 4.6 functions (count-indirect draws, `glSpecializeShader`, `glPolygonOffsetClamp`): using one fails when linking. Shaders get `#version 450`. `--parts` hashes
+  textures only from 4.5 on (`tests/harness.cpp`), so that line is new after the change. Version named in: `window.cpp`, `harness.cpp`, `main.cpp`, `render/gl.h`, README.
+- *Drawing layer:* OpenGL is called only in `render/`, `paint/`, `ui/` and twice in `window.cpp`, always on the main thread. One header without GL types (`render/draw.h`), about 27 functions, one plain struct with the whole state, set in full each time. First remove what
+  one part leaves for another: noise texture for the lettering, attributes 5-9 as constants (`still()`; Vulkan has nothing like it), depth test set only by the shadow pass, textures left bound by `makeTex`, `emptyVao` after `full()`. A buffer written several times in one picture
+  (`ink`) must keep the old contents for earlier draws. The mirror mix reads the picture it writes: hardest piece for Vulkan.
+- *People:* a crowd of 170 is about 127,000 corners, 6 MB sent for every picture and drawn 3.5 to 4.5 times. Bones alone would change coats and skirts (up to 20 cm at the hem), knees and elbows visibly. **So not joints but the rings of the body are sent** (64 bytes each, 0.3 MB a picture); a compute
+  shader makes the finished corners once a picture, all passes stay as they are, and no mesh per look has to be kept. Order: timers for skeleton, figure, hero, upload; view test for cast, far bikes and police; hide people behind buildings with the existing `Veil` (move it before `life.draw`)
+  and `W.ray`, but keep their shadows, the muzzle light and the old ranks for the level of detail; hero; rigid pieces (head, hair, hands, shoes: 65% of a near person); rings; coarse and far figures; far poses less often.
+  Check by reading the corners back and comparing with `drawPerson` (under 1 mm). `W.drawn` walks all tiles for every person: worth fixing.
+- Ideas come from Unreal's public documentation (skin cache, animation budget, City Sample crowds, occlusion). Its source is closed to the user's GitHub account and its licence does not fit this public repository: no line of it goes in. The user would like it read for
+  ideas; agreed to begin with the documentation and come back to it if step 4 gets stuck. Unreal's Mass system is too much for under 500 people.
+- Hiding people saves next to no memory: their data is small, the cost is building every visible body anew for every picture.
+
+## Proposals for later (user, 2026-12-27) - only noted, not to be started without a word from the user
+- **Buildings from a kit made in Blender:** windows, doors, cornices, fire escapes, shop fronts; the game puts its buildings together from them, with a light version for far away. Begin with one
+  street in Hell's Kitchen, pictures before and after, and a measurement of speed.
+- **The story:** the user plays the 12 jobs, a summary of one page is written, then the jobs move to scripts in Lua. This would be the first library for scripts in the game and touches the rule
+  "no gameplay features", so talk it over first.
+
+**Libraries and tools (talked over 2026-12-25/26, not decided; from the notes that were only on `main`):** the shaders are text in `src/render/shaders.cpp`, lines up to 788 letters: files of their own, built in, read again while the
+game runs (development only), would make work on them easier; Dear ImGui (not packaged in Fedora 45) as a panel to tune light and colours live; meshoptimizer (packaged); later FSR. RenderDoc (packaged, 1.45) shows how a picture is drawn step by step.
+Not: another maths library (rounds differently, the comparison with the old version would be lost), a physics library (changes the feel), a glTF reader (`.car` and `.man` do the job).
+City buildings are also collision and grind edges: a model replaces only the look.

@@ -94,7 +94,10 @@ View ChaseCam::update(const Snap &s, const Skater &k, float dt, bool title) {
   float ll = len(ld);
   if (ll > .01f) ld = ld * (std::max(0.f, std::min(ll, W.ray(o, ld / ll, ll + .3f) - .3f)) / ll);
   vec3 q = o + ld;
-  tgt = init ? vec3{damp(tgt.x, q.x, 14, dt), damp(tgt.y, q.y, k.st == SK_AIR ? 6.f + std::max(0.f, -s.vel.y) * 1.5f : 9.f, dt), damp(tgt.z, q.z, 14, dt)} : q;
+  tgt = init ? vec3{follow(tgt.x, tgtWas.x, q.x, 14, dt), damp(tgt.y, q.y, k.st == SK_AIR ? 6.f + std::max(0.f, -s.vel.y) * 1.5f : 9.f, dt),
+                    follow(tgt.z, tgtWas.z, q.z, 14, dt)}
+             : q;
+  tgtWas = q;
   float D = mode == 0   ? 4.1f + sp * .11f
             : mode == 1 ? 6.4f + sp * .12f
                         : 2.9f,
@@ -253,10 +256,13 @@ View ModeCam::update(const Snap &s, float dt) {
            : s.mode == PM_SWIM    ? s.pos + vec3{0, 1.75f, 0}
                                   : s.pos + vec3{0, 1.52f, 0};
   const int kind = (vs ? 1 + mode : s.mode == PM_ENTER ? 0 : 10 + mode) + (ended ? 100 : 0);
+  if (!init) pivWas = o;
   comeFrom(s, o, kind, dt);
+  if (len(o - pivWas) > 3 + sp * dt * 2) pivWas = o;  // it hangs on something else now
   const float fall = 2 * std::max(0.f, -s.vel.y - 6);
-  piv = vs ? vec3{damp(piv.x, o.x, 34, dt), damp(piv.y, o.y, 13 + fall, dt), damp(piv.z, o.z, 34, dt)}
-           : vec3{damp(piv.x, o.x, 20, dt), damp(piv.y, o.y, 11 + fall, dt), damp(piv.z, o.z, 20, dt)};
+  const float k0 = vs ? 34 : 20;
+  piv = {follow(piv.x, pivWas.x, o.x, k0, dt), damp(piv.y, o.y, (vs ? 13 : 11) + fall, dt), follow(piv.z, pivWas.z, o.z, k0, dt)};
+  pivWas = o;
   replay.back += dt;
   View v;
   v.fade = (1 - player.black()) * smooth(0, .2f, replay.back + .02f);

@@ -75,11 +75,22 @@ void Kit::shopLite(MB &m, float x0, float w, float G, int k, unsigned trim, int 
   if (b - dx - dw > .2f) pane(dx + dw, b, bh, -.12f);
   pane(dx + .1f, dx + dw - .1f, .15f, -.75f);
   m.st = S(rgb(s.trim) * .8f, M_PLAIN, .5f);
-  m.bbox({a, 0, -.2f}, {dx, bh, -.02f}, 16 | 4);
-  m.bbox({dx + dw, 0, -.2f}, {b, bh, -.02f}, 16 | 4);
+  for (auto [p, q] : {vec2{a, dx}, vec2{dx + dw, b}}) {  // as in storefront: round the corner, or stone if the door is next to a pillar
+    const bool strip = q - p < .3f;
+    m.st = strip ? pil : S(rgb(s.trim) * .8f, M_PLAIN, .5f);
+    if (strip)
+      m.bbox({p, 0, -.3f}, {q, gt - LAP, .08f}, 16 | 4);
+    else
+      m.bbox({p - (p > a ? LAP : 0), 0, -.2f}, {q + (q < b ? LAP : 0), bh, -.02f}, 16 | 4);
+  }
   m.st = dark;
-  m.bbox({a, gt, -.2f}, {b, sg, .02f}, 16 | 8 | 3);
-  m.quad({dx, .012f, -.02f}, {dx + dw, .012f, -.02f}, {dx + dw, .012f, -.8f}, {dx, .012f, -.8f});
+  m.bbox({a, gt - LAP, -.2f}, {b, sg, .02f}, 16 | 8 | 3);
+  m.st = S(0x8d8a84, M_SIDEWALK, .9f);
+  m.quad({dx, .020f, 0}, {dx + dw, .020f, 0}, {dx + dw, .020f, -.8f}, {dx, .020f, -.8f});
+  m.quad({dx, 0, 0}, {dx + dw, 0, 0}, {dx + dw, .020f, 0}, {dx, .020f, 0});
+  m.X = m.X * mTrans({0, .020f, 0});
+  doormat(m, dx + .10f, dx + dw - .10f, -.62f, .14f);
+  m.X = m.X * mTrans({0, -.020f, 0});
   m.st = pil;
   m.quad({dx, 0, -.02f}, {dx, 0, -.75f}, {dx, gt, -.75f}, {dx, gt, -.02f});
   m.quad({dx + dw, 0, -.75f}, {dx + dw, 0, -.02f}, {dx + dw, gt, -.02f}, {dx + dw, gt, -.75f});
@@ -219,7 +230,7 @@ void Kit::lobby(MB &m, float x0, float w, const Lot &l, int art) {
   m.st = S(look % 2 ? 0x8a8078 : 0x4c443e, M_STONE, .12f, .03f, 1);
   m.quad({a, .02f, -.1f}, {b, .02f, -.1f}, {b, .02f, -d}, {a, .02f, -d});
   m.st = S(0xe0d2b4, M_PLAIN, .6f, .085f);
-  m.quad({a, top, -d}, {b, top, -d}, {b, top, -.1f}, {a, top, -.1f});
+  m.quad({a, top, -d}, {b, top, -d}, {b, top, -.6f}, {a, top, -.6f});
   m.st = S(0xffe2b4, M_GLOW, .5f, .4f);
   if (look < 3)
     for (float z : {-1.4f, -3.6f}) m.box({c, top - .03f, z}, {(b - a) * .38f, .02f, .07f}, 8);

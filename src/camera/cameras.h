@@ -9,7 +9,7 @@
 // ---- the live camera ----
 struct ChaseCam {
   float yaw = 0, yawV = 0, dist = 4.4f, height = 1.7f, fov = 1.05f;
-  vec3 tgt, eye;
+  vec3 tgt, tgtWas, eye;  // tgtWas: what tgt was following a picture ago
   int mode = 0;
   bool init = false;
   float titleT = 0, blend = 0, boom = 9, lift = 0, dodge = 0, dodgeTo = 0, hid = 0, clear = 0;
@@ -30,7 +30,7 @@ inline ChaseCam cam;
 struct ModeCam {
   float climb = 0, tightT = 0, dodge = 0, dodgeTo = 0, hid = 0, yaw = 0, pitch = .14f, dist = 4, fov = 1.05f, freeT = 0, roll = 0, side = .34f, revT = 0,
         back = 0, over = 0, lift = 0, blend = 1, clock = 0;
-  vec3 eye, piv, oldEye, oldAt, relEye, relAt;
+  vec3 eye, piv, pivWas, oldEye, oldAt, relEye, relAt;  // pivWas: what piv was following a picture ago
   float oldFov = 1, seat = 0, seen = 0, spin = 0, hd0 = 0, clear = 0;
   bool init = false;
   bool through = false;

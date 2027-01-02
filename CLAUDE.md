@@ -21,6 +21,7 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 - plan.md: update only when a phase ends or the plan changes, with the reason.
 - error.md: add an entry as soon as a problem is understood, not at the end.
 - CLAUDE.md: change only when a command, the structure or a lasting rule changes.
+- What concerns only this project goes into these files, not into Claude's own memory (the user, 2026-12-28).
 - Only the main agent edits these four files. Subagents report back to it.
 
 ## Working rules
@@ -43,6 +44,9 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
 - The user's laptop (Fedora 45, GNOME on Wayland, Intel + RTX 3050): the menu icon starts an installed copy on the NVIDIA
   card, so after a change `cmake --build build && cmake --install build --prefix ~/.local`. From a terminal:
   `switcherooctl launch -g 1 ~/.local/bin/gridlock`. When testing there, use another `XDG_DATA_HOME` to spare the user's save.
+- **After every build or install on that laptop** check `grep Exec ~/.local/share/applications/gridlock-02.desktop`: it must name `gridlock-cool`, the user's own script that holds the graphics card
+  at 1200 MHz while the game runs. If it does not, put it back and tell the user, also that GNOME may go on starting the old entry
+  until the next login (seen on 2026-12-28); whether the limit is on shows `pgrep -f gridlock-cool` while the game runs. Never change the script or the limit without asking.
 - Test without a window: `./build/harness --out DIR [--size 480x270] [--no-draw] SCENE...` saves a picture and
   prints a hash of the whole world per scene. `--monkey SECONDS --seed N` plays at random, `--jobs` plays every stage
   of every job, `--parts` sums up every sound, city tile, sign, vehicle and person, `--audio FILE.wav` records.
@@ -53,8 +57,14 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
   takes 3 minutes and 5 GB of memory: never two at once. It runs 92% of all lines. Without GRIDLOCK_EXACT the compiler
   rounds some numbers differently when code moves. Compare only runs from the same machine: another system's maths library
   gives other hashes. `tests/moved.py . COMMIT` lists what did not just move.
+- The graphics card does not give the same picture twice to the last bit. For a change of the renderer: `SOFT=1 tests/scenes.sh` before and after (drawn by the processor, 2 minutes each), then `same.sh`; on the card `tests/near.py /tmp/before /tmp/after`.
+- After a change to `characters/person.cpp` or `render/bodies.cpp`: `BUILD/look --no-draw --out DIR bodies` (people made on the card against the same made by the processor).
+- What a picture costs: `BUILD/look --fast --no-draw --out DIR --size 1920x1080 bench` (12 s, `tests/bench.h`); let the card cool down before.
 - **After a change that is meant to change the game:** run `tests/scenes.sh` once, it must end with exit code 0, and look
   at the pictures. The hashes will differ (they cover player, board, vehicles and passers-by).
+- Pictures from any place: `python3 tests/look.py BUILD && BUILD/look --out DIR look feet cab hero hero2 fight` (scenes are listed in its first lines).
+- Falling bodies in numbers (2.5 minutes) and pictures: `BUILD/look --no-draw --out DIR falls`, `BUILD/look --out DIR fallpics` (`tests/falls.h`), after any change in `characters/ragdoll`.
+- The same on one sheet, after building: `tests/shoot.sh BUILD OUT.png 900x900 4 "chest carry" c_front c_side b_left` (picture names are in the scenes).
 - Memory checks: a folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`), run with
   `ASAN_OPTIONS=detect_leaks=0` (the graphics driver never frees 2,792 bytes).
 - `clang-format -i` on changed files (`.clang-format`).
@@ -66,10 +76,10 @@ own, says what the file is for: `grep -n '^//' src/*/*.h src/*/*.cpp | grep ':1:
 written in several .cpp files; `grep -n 'Garage::draw' -r src` finds a part faster than guessing.
 
 - `main.cpp`, `platform/` - start, window, keys and mouse, screen rhythm. Linux also shows in `audio/audio.cpp` (SDL),
-  `paint/canvas` (Cairo, FreeType), `paint/atlas.cpp`, `render/gl.h` and `save/saves` (files)
+  `paint/canvas` (Cairo, FreeType), `paint/atlas.cpp`, `platform/context.h`, `render/gl.h` and `save/saves` (files)
 - `game/` - `Game` (one step, one picture), `Snap` (one moment of the world, for drawing and replays), `Hero`
 - `core/math.h` - vectors, random numbers, keys, clock
-- `render/` - shaders, meshes, light and weather, the passes of a picture, particles
+- `render/` - shaders, meshes, light and weather, the passes of a picture, particles. Everything asked of the graphics card goes through `device.h`; only `device_gl.cpp` calls OpenGL
 - `paint/` - signs and posters: `canvas` (Cairo + FreeType), `atlas` (the sheet they are on)
 - `map/` - streets, land, lanes, signals, routes. x runs east, z south, y up, in metres; 47th Street is z = 0; `avX()`,
   `stZ()` give the middle of an avenue or street. `world/` - the city built from it: `Kit` builds one tile
@@ -86,6 +96,14 @@ written in several .cpp files; `grep -n 'Garage::draw' -r src` finds a part fast
 - `skate/`, `player/`, `camera/`, `replay/`, `missions/`, `places/`, `save/`
 - `ui/` - HUD, city map, menus, lettering. `audio/` - short noises are computed at the start (`synth`, `noises`),
   engines, tyres, weather and the radio (`studio` + `band`) while playing; `mixer`, `ears` (what is heard from where)
+
+`art/` - models made in Blender 5.3 by scripts (`taxi.py`), with a photo studio (`studio.py`, `pictures.py`).
+`art/export.py` (command in its first lines) writes `assets/models/*.car`, which the build packs into the program and `vehicles/car_file` reads:
+after a change in `taxi.py` export, then build. So far only the yellow cab is made this way.
+The main character: `art/hero.sh` does it all: `art/hero.py` (Blender with MPFB: `hero_body.py` the body, `hero_clothes.py` cloth simulation, shoes, beanie) -> a `.npz` -> `art/hero_paint.py` ->
+`assets/models/hero.man` + `assets/surfaces/17..20`; `characters/hero_body` moves it by the 23 joints of `Skel`, `drawPerson` calls it for `Look::hero`. Commands in the first lines of both.
+`art/surfaces.py FOLDER` makes `assets/surfaces/*.jpg` from the CC0 originals named in `SOURCES.md` there; `render/surfaces.cpp` loads them, the shaders
+use them through `ph()`, `phn()`, `phGround()` (`shaders.cpp`). The game's own colour tints them. The repository is public: only CC0 material goes in.
 
 Shared objects are `inline` variables in headers (`W` world, `cars`, `life`, `traffic`, `police`, `hero`, `sk8`,
 `player`, `missions`, `places`, `snd`, `R` renderer, `gMap`, `gEnv` time and weather, `gDash` messages, `gEvents` what

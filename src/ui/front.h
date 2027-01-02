@@ -14,7 +14,7 @@
 #include "core/math.h"
 #include "game/snap.h"
 #include "render/environment.h"
-#include "render/gl.h"
+#include "render/device.h"
 #include "ui/hud_keys.h"
 #include "ui/ink.h"
 
@@ -45,6 +45,17 @@ struct Front {
   vec2 mouse{-1, -1};
   bool moved = false, press = false, click = false;
   float wheel = 0;  // from the window, in canvas units
+  // The picture. full: full screen, the window follows; beats: how many beats of the screen a picture stays, 0: as the work allows; sharp: 0 as the work allows,
+  // or a fixed share of the screen's points; mirrors: wet ground and water show what is on the screen; meter: the display of speed.
+  bool full = false, mirrors = true, meter = false;
+  int beats = 0, sharp = 0;
+  float hz = 60;  // of the screen, from the window
+  struct Speed {
+    float fps = 0, cpu = 0, gpu = 0;
+  } speed;  // pictures a second and milliseconds for one, from the window
+  static bool beatsFit(int n, float hz) { return !n || hz / n > 28; }
+  static float sharpOf(int i);
+  void showSpeed() const;
   static float gainOf(int i);
   void tick_(float p = 1.6f) { snd.play(SX_CLICK, .30f, 0, p); }
   void point(float x, float y);  // x and y as shares of the picture
@@ -66,7 +77,9 @@ struct Front {
   void apply(float dt);
   static int dayPart(float h);
   void option(int i, int d);
-  static const int OPT_N = 6;
+  static const int OPT_N = 11, OPT_GAME = 6;  // the first ones are about the game, the rest about the picture, on a sheet of its own
+  int optFrom() const { return opt < OPT_GAME ? 0 : OPT_GAME; }
+  int optTo() const { return opt < OPT_GAME ? OPT_GAME : OPT_N; }
   std::string optValue(int i) const;
 
   // ---- handling. Returns what the game should do ----
@@ -104,9 +117,9 @@ struct Front {
   void credits(float t);
 
   // The picture that stands while the city is being put up; k: how much of it is done. The name is where the title will have it.
-  void loading(float k, GLuint fb, int pw, int ph);
+  void loading(float k, const dev::Surface &out);
 
   // ---- everything flat, once per frame ----
-  void paint(bool play, bool tape, const Snap &s, const View &v, float dt, GLuint fb, int pw, int ph);
+  void paint(bool play, bool tape, const Snap &s, const View &v, float dt, const dev::Surface &out);
 };
 inline Front front;

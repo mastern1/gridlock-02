@@ -37,6 +37,7 @@ struct Skel {
   vec3 j[J_N];
 };
 inline const float THIGH = .43f, SHIN = .42f, UARM = .28f, FARM = .27f, ANKLE = .082f;
+inline const float BALL = .13f, BEND = .035f;  // ball of the foot ahead of the ankle. SO is moved ahead by BEND for each radian the toes are bent
 
 struct Look {
   vec3 skin, top, pants, shoe, hair, hat;
@@ -74,6 +75,7 @@ inline vec3 restPalm(vec3 fd, vec3 front, vec3 spine, int q) {
 }
 struct BodyIn {
   vec3 pelvis, up, hipR, spine, shR, anL, anR, toeL, toeR, haL, haR, look, kneeL, kneeR, elbL, elbR, upL{0, 1, 0}, upR{0, 1, 0}, pmL{0, 0, 0}, pmR{0, 0, 0};
+  float bendL = 0, bendR = 0;  // how far the toes bend up at the ball of the foot, in radians
   float shW = .185f, girth = 1;
 };
 Skel solveBody(BodyIn b);

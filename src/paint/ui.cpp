@@ -37,11 +37,9 @@ void UI::init() {
     }
   }
   words();
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  R.font = makeTex(N, N, GL_R8, GL_RED, GL_UNSIGNED_BYTE, g.grey().data());
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-  glGenerateMipmap(GL_TEXTURE_2D);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+  dev::TexInfo t{N, N, dev::R8, 0, dev::ALL};
+  R.font = dev::makeTexture(t, g.grey().data());
+  dev::makeLevels(R.font);
 }
 
 void UI::words() {
@@ -57,11 +55,10 @@ void UI::words() {
                                "NIGHT TRAIN", "BANDIT 427", "NOIR",   "BIG BOB'S", "MIDTOWN LIVE", "GAMEBOX"},
                     *face[] = {F_BRUSH, F_HELV, F_FUTURA, F_HELV, F_FUTURA, F_COND, F_COPPER, F_IMPACT, F_IMPACT, F_COPPER, F_ROCK, F_COND, F_COND};
   for (int i = 0; i < 13; i++) p.text(word[i], face[i], 96, 256 + (i % 4) * 512.f, M - 256 - 64 - (i / 4) * 128.f, 0xffffff, 460);
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  R.words = makeTex(N, M, GL_R8, GL_RED, GL_UNSIGNED_BYTE, g.grey().data());
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-  mips();
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 3);
+  dev::TexInfo t{N, M, dev::R8, 0, 4};
+  t.sharp = 8;
+  R.words = dev::makeTexture(t, g.grey().data());
+  dev::makeLevels(R.words);
 }
 
 void UI::quad(vec2 a, vec2 b, vec2 c, vec2 d, vec4 t, vec4 ca, vec4 cb) {
@@ -115,18 +112,14 @@ void UI::begin(int pw, int ph) {
   W = H * pw / std::max(1, ph);
 }
 
-void UI::flush(GLuint fb, int pw, int ph) {
-  glBindFramebuffer(GL_FRAMEBUFFER, fb);
-  glViewport(0, 0, pw, ph);
-  glDisable(GL_DEPTH_TEST);
-  glEnable(GL_BLEND);
-  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);  // the window stays opaque: Wayland would show the desktop through it
+void UI::flush(const dev::Surface &out) {
+  static const dev::Layout L = dev::makeLayout({{0, 2, dev::F32, 0}, {1, 2, dev::F32, 8}, {2, 4, dev::F32, 16}}, sizeof(V));
+  dev::onto(out);
+  dev::state({dev::EASE});  // the window stays opaque: Wayland would show the desktop through it
   R.ui.use();
   R.ui.v2("uScr", W, H);
-  Renderer::tex(TU_A, GL_TEXTURE_2D, R.font);
-  glBindVertexArray(R.uiVao);
-  glBindBuffer(GL_ARRAY_BUFFER, R.uiVb);
-  glBufferData(GL_ARRAY_BUFFER, vb.size() * sizeof(V), vb.data(), GL_STREAM_DRAW);
-  glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vb.size());
-  glDisable(GL_BLEND);
+  dev::texture(TU_A, R.font);
+  dev::writeBuffer(R.uiVb, vb.data(), vb.size() * sizeof(V), true);
+  dev::vertices(L, R.uiVb);
+  dev::draw(0, (int)vb.size());
 }
