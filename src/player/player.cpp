@@ -810,6 +810,15 @@ bool Player::climbOut(vec3 d) {
       l.land = l.edge - l.n * b;
       l.land.y = floorAt(l.land, g.ya + .3f);
       if (fabsf(l.land.y - g.ya) > .35f || !roomAt(l.land)) continue;
+      int s1, c1;  // what he has to get over on the way there
+      cast(l.edge + vec3{0, .25f, 0} + l.n * .1f, -l.n, b, &s1, &c1);
+      if (s1 >= 0 && !W.sol[s1].rungs) {
+        const float top = std::max(W.sol[s1].ya, W.sol[s1].yb);
+        if (top > g.ya + 1.4f) break;
+        l.edge.y = top;
+        l.h = top - hero.p.y;
+        l.over = true;
+      }
       startClimb(l);
       hero.mode = PM_SWIM;
       return true;

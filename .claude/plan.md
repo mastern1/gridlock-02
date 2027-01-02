@@ -121,6 +121,14 @@ Steps 1 to 4b are done (2027-01-01), numbers in progress.md; 4c and 4d would bri
   ideas; agreed to begin with the documentation and come back to it if step 4 gets stuck. Unreal's Mass system is too much for under 500 people.
 - Hiding people saves next to no memory: their data is small, the cost is building every visible body anew for every picture.
 
+## Next steps (from the user's words of 2027-01-02), in this order, each only after the user's approval
+1. **Hero's body:** the user dislikes the shape of the present one. Start again from a plain MakeHuman body with natural proportions, an ordinary slim skater. The skeleton takes the body's measures, not the other way round. Stages: body in Blender, body in the
+   game, clothes, textures.
+2. **Movements**, also of passers-by, who lean forward too much when walking.
+3. **Better models and surfaces**, CC0 only: the aircraft of the museum (the user finds them very bad), grass, drain covers in the streets.
+4. **Recorded sounds** (list in progress.md).
+5. **Vulkan, then motion vectors, TAA and DLSS:** for the water and the thin lines that still shimmer from afar.
+
 ## Proposals for later (user, 2026-12-27) - only noted, not to be started without a word from the user
 - **Buildings from a kit made in Blender:** windows, doors, cornices, fire escapes, shop fronts; the game puts its buildings together from them, with a light version for far away. Begin with one
   street in Hell's Kitchen, pictures before and after, and a measurement of speed.

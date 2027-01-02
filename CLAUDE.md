@@ -64,6 +64,8 @@ Also: `.claude/error.md` - every real problem met so far, its cause, its fix, an
   at the pictures. The hashes will differ (they cover player, board, vehicles and passers-by).
 - Pictures from any place: `python3 tests/look.py BUILD && BUILD/look --out DIR look feet cab hero hero2 fight` (scenes are listed in its first lines).
 - Falling bodies in numbers (2.5 minutes) and pictures: `BUILD/look --no-draw --out DIR falls`, `BUILD/look --out DIR fallpics` (`tests/falls.h`), after any change in `characters/ragdoll`.
+- After a change of shaders, depth or buildings: `BUILD/look --fast --out DIR --size 960x540 clashes` (surfaces that fight for one place, 15 s). After a change of falls also `BUILD/look --fast --no-draw --out DIR shapes` (legs bent as people can, 8 s);
+  water's edge: `ladders` (all 181, 30 s), `deck`.
 - The same on one sheet, after building: `tests/shoot.sh BUILD OUT.png 900x900 4 "chest carry" c_front c_side b_left` (picture names are in the scenes).
 - Memory checks: a folder with `-DGRIDLOCK_SANITIZE=address,undefined` (or `thread`), run with
   `ASAN_OPTIONS=detect_leaks=0` (the graphics driver never frees 2,792 bytes).

@@ -2,7 +2,14 @@
 
 **Branches:** `main` = everything up to phase 4b (merged 2027-01-02, asked for by the user after playing it). `claude/fixes` = the faults the user found on 2027-01-02, **not to be merged before the user has played it and approves**.
 Kept as they are: `claude/relaxed-pascal-dbarek` (phase 1, one file), `claude/phase-2-modules`, `claude/realistic-models`, `claude/ragdoll`, `claude/renderer`. The Mac original is commit 844c4c4.
-- **The user's word of 2027-01-02:** performance of the new renderer under the 1200 MHz limit is excellent. **The falls are not approved as finished:** no big change felt, and legs and middle of the hero crumple in a strange way when he falls. They went into `main` all the same and are being worked on.
+- **The user's word of 2027-01-02:** performance of the new renderer under the 1200 MHz limit is excellent. The falls were not approved as finished: legs and middle of the hero crumple when he falls.
+- **`claude/fixes` (2027-01-02): all faults of that day done, installed on the laptop, waiting for the user to play it.** Causes in error.md, pictures before/after in `~/.cache/gridlock-art/fixes`, the version before: `main`, or `~/.cache/gridlock-art/gridlock-renderer`.
+  - Far things that came and went: depth scale turned around; surfaces in one plane separated (corner stones, posters, quay edge, half-open shutters, deck). `BUILD/look clashes`, 120 street corners: 176,000 -> 45,000 pixels, the rest thin edges that only TAA can calm.
+  - Black dots on pavements and broken black lines around far windows: gone (a fault in the shader, not the photo and no cracks).
+  - Automatic frame rate: 72 -> 144 pictures a second under the limit at full sharpness, 130 in a crowd in rain at night (three picture buffers instead of two; the average decides).
+  - Flight deck without holes, its light slab gone; 180 of 181 ladders can be climbed from the water (not the one at x -1268, z -347 on the Jersey side, something stands above it); barge off pier 50 is solid; crawl goes forward; new foam; graffiti no longer squashed or on top of each other.
+  - Falls: thighs wrung 26-53% of the time -> 0-2%; skateboard falls use `Ragdoll` too; damage the same, ways before a cab at 8 / 12 / 16 m/s 8.3 / 14.3 / 28.0 -> 9.3 / 15.5 / 27.5 m (+-5%).
+  - Checked: `scenes.sh` exit 0, ASan + UBSan clean, an independent review (three findings, fixed). A picture costs the card about 0.3 ms more by day, the processor the same.
 **Phase:** 1 and 2 are done and played by the user. Phase 3 (plan.md): the Blender taxi, photographed surfaces and the new main character are in the game. The user played all of it on 2026-12-27 and is happy with it.
 
 - Checked on this branch: `scenes.sh` + `same.sh` the same as before the reorganization (14 files, 35 world states, sound,
@@ -93,7 +100,7 @@ Kept as they are: `claude/relaxed-pascal-dbarek` (phase 1, one file), `claude/ph
   Distances first (not in the plan, for the card): timing the passes showed 70% of the card's time in the solid surfaces of the main view. `mainView` now draws walls, people, cars and ground once for the depth alone, then paints only what is seen. Card before -> now: street 5.7 -> 5.1 ms,
   crowd by day 6.1 -> 5.1, crowd in rain at night 12.9 -> 9.7, old quarter 7.5 -> 6.4, driving 7.0 -> 5.4. The pass itself changes no pixel (software and card); the `invariant` it needs moves edges by less than a pixel, seen only where surfaces nearly touch far away.
   **All of tonight together, before -> now: processor 4.1-6.6 -> 2.7-3.4 ms, card 5.7-13.0 -> 5.1-9.7 ms.** Checked: `scenes.sh` exit 0 and the same worlds, ASan + UBSan clean with drawing, Intel chip, real program on a virtual Wayland screen.
-  To try without touching the installed game: `switcherooctl launch -g 1 ~/.cache/gridlock-art/gridlock-renderer` (without the 1200 MHz limit). **Next, with the user: try both, merge, then Vulkan (step 5).** Not measured: under the limit, on his 144 Hz screen.
+  To try without touching the installed game: `switcherooctl launch -g 1 ~/.cache/gridlock-art/gridlock-renderer` (without the 1200 MHz limit). **Merged into `main` on 2027-01-02; what comes next: end of plan.md.** Not measured: under the limit, on his 144 Hz screen.
   4c and 4d not done: people cost 0.4-0.5 ms a picture now, sending 0.2; what holds the picture up is the card.
   An independent review of steps 2 and 3 found one fault (no mouse in menus and on the map), fixed; the harness now checks the pointer.
 - Seen, not touched, also in the original: in about 1 of 30 motorcycle falls near walls a bone is torn to twice its length or far more for a moment (12 of 360 before, 5 to 8 of 360 now). Cause not looked for.

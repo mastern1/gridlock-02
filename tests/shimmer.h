@@ -381,4 +381,28 @@ static void stroke(Stage &s) {
   }
   s.hold(K_UP, false);
 }
+// Up the ladder of the quay and over its railing, and the first metres of the long one at the carrier.
+static void rungs(Stage &s) {
+  for (int e = 0; e < 2; e++) {
+    const vec3 f = e ? vec3{0, 0, 1} : vec3{-1, 0, 0}, r{-f.z, 0, f.x};
+    for (auto &l : ladders())
+      if (e ? l.top.y > 14 : fabsf(l.top.x + 478.1f) < .3f && fabsf(l.top.z - 30) < 40) {
+        s.play(l.top - f * 2.f, 0, 13.f);
+        hero.p = l.top + f * 1.6f, hero.p.y = WATER_Y - 1.3f, hero.yaw = l.yaw + PI, player.vy = 0;
+        player.swim0();
+        break;
+      }
+    s.hold(K_UP, true);
+    for (int i = 0; i < 400 && player.act != Player::A_CLIMB && player.act != Player::A_FENCE; i++) mcam.yaw = cam.yaw = hero.yaw, s.step(false);
+    for (int i = 0; i < 8; i++) {
+      s.run(e ? .9f : .27f, 1);
+      const vec3 c = hero.p + vec3{0, 1, 0};
+      View v = s.v;
+      v.live = false, v.dof = v.roll = 0, v.fov = .8f, v.eye = c + r * 2.8f + f * 1.6f + vec3{0, .7f, 0}, v.at = c;
+      for (int k = 0; k < 3; k++) game.draw(v, 0, {s.fb, s.w, s.h}, 1);
+      s.shot((std::string(e ? "long" : "quay") + std::to_string(i)).c_str());
+    }
+    s.hold(K_UP, false);
+  }
+}
 }  // namespace water

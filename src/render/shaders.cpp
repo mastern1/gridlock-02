@@ -362,15 +362,21 @@ void main(){
     }
   }
   if(lid){ float g=texture(uNoise,vP.xz*.9).b,l=ns(vP.xz*.031); alb=mix(vec3(.17,.155,.14),vec3(.26,.245,.22),h21(floor(vP.xz/30.)))*(.6+.5*l)*(.9+.2*g)*ph(vP.xz/4.,0.); rough=.95; }      // the flat top of a box whose walls are one of these
-  bool solid=block4(pane<.996);
-  if(solid&&brick){                                // running bond, sooty and uneven
+  bool isB=brick,isS=!brick&&stone,wallB=block4(pane<.996&&isB),wallS=block4(pane<.996&&isS);      // where brick and stone meet in a block all four pixels work out both, and each keeps its own
+  vec3 alb0=alb,N0=N,emi0=emi; float rough0=rough,spec0=spec;
+  if(wallB){                                                                  // running bond, sooty and uneven
         float red=alb.r/max(lum(alb),.01),kind=red>1.75?(fract(lum(alb)*37.)<.5?4.:3.):5.,size=kind<3.5?1.40:kind<4.5?2.80:2.0; vec3 pc=ph(uv/size,kind),pn=phn(uv/size,kind); float m=smoothstep(.1,.9,pn.z);
     alb=desat(alb,.86); vec3 mort=mix(vec3(.23,.215,.195),alb,.30)*pc; alb=mix(alb*1.04*mix(vec3(lum(pc)),pc,.8),mort,m); float soot=ns(uv*vec2(.35,.035)), blot=ns(uv*.09); alb*=.80+.40*blot; alb*=mix(1.,.80,smoothstep(.48,.78,soot)); alb=mix(alb,alb*vec3(1.12,1.08,1.04)+.012,smoothstep(.62,.8,ns(uv*vec2(.22,.11)+.4))*.6);
     rough=.92; if(hi&&abs(N.y)<.8){ vec3 T=normalize(cross(vec3(0,1,0),N)); N=normalize(N+(T*pn.x+vec3(0,1,0)*pn.y)*1.15); }
-  } else if(solid&&stone){                         // cut stone; param = block size
+    if(!isB){ alb=alb0; N=N0; rough=rough0; }
+  }
+  vec3 albB=alb,NB=N; float roughB=rough;
+  if(wallS){                                           // cut stone; param = block size
     vec2 bs=fac?vec2(1.6,.85):mix(vec2(.9,.45),vec2(2.4,1.0),par); vec2 b=uv/bs; b.x+=.5*mod(floor(b.y),2.); float fs=smoothstep(.4,1.2,fw/bs.y),j=max(pline(b.x,.007/bs.x,f2.x/bs.x),pline(b.y,.007/bs.y,f2.y/bs.y)); float l=ns(uv*.13); bool fine=rough<.62&&!fac; float lu=lum(alb),kind=fine?(rough>.44?8.:lu>.20?6.:lu<.07?7.:8.):fac&&par*8.>2.5?2.:9.,size=kind==8.?1.1:kind>8.5?1.6:kind<2.5?2.2:1.9; vec2 bi=floor(b),of=vec2(h21(bi+3.),h21(bi+8.))*(fine||kind>8.5?1.:0.),su=vec2(uv.x,-uv.y)/size+of,gx=dFdx(uv)/size*vec2(1.,-1.),gy=dFdy(uv)/size*vec2(1.,-1.);
     vec3 pc=textureGrad(uSurf,vec3(su,kind),gx,gy).rgb*2.5; alb*=mix(vec3(1.),pc,kind==7.?.55:1.)*(.80+.16*mix(h21(bi),.5,fs))*(.80+.36*l); alb*=1.-.45*j; alb*=mix(1.,.83,smoothstep(.5,.8,ns(uv*vec2(.5,.05)+.2))); if(fine){ rough=mix(.16,.5,j); spec=.05; emi=alb*em; } else { rough=.85; if(hi&&abs(N.y)<.8){ vec3 pn=textureGrad(uSurfN,vec3(su,kind),gx,gy).rgb*2.-1.,T=normalize(cross(vec3(0,1,0),N)); N=normalize(N+(T*pn.x+vec3(0,1,0)*pn.y)*1.1); } } if(hi) N=bump(N,-j,.003);
-  } else if(id==4){                                // apartment glass with a room behind it, set in a modelled frame
+    if(!isS){ alb=albB; N=NB; rough=roughB; spec=spec0; emi=emi0; }
+  }
+  if(id==4){                                // apartment glass with a room behind it, set in a modelled frame
     vec2 cid=floor(uv/vec2(3.1,3.3)),lq=vec2(uv.x-cid.x*3.1-1.55,uv.y-cid.y*3.3); float r=h21(cid*1.7+floor(vP.xz*.05)); vec3 R3=normalize(cross(vec3(0,1,0),N)+vec3(1e-4,0,0)); sh=shadowAt(vP,N); float share=mix(uHomes,uOffice*.6,step(.8,h21(floor(vP.xz*.02)))),far=smoothstep(.5,1.6,fw),lit=mix(step(1.-share,fract(r*7.13)),share,far);
     vec3 inn=windowCol(vec2(lq.x*1.05,lq.y),vec2(-.72,.9),vec2(.72,2.7),r,vec3(dot(-V,R3),-V.y,max(dot(V,N),.05)),N,V,sh,fw,lit,0.,far);
     float wob=(nsl(uv*vec2(.055,.04),3.)-.5)*.05*(1.-smoothstep(.05,.3,fw)); vec3 n2=normalize(N+vec3(wob,wob*.6,-wob)),R=reflect(-V,n2); float F=.05+.95*pow(1.-clamp(dot(N,V),0.,1.),5.); F=mix(F,1.,.14);
