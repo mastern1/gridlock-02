@@ -152,3 +152,9 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 
 ## The hero stands up to his chest in the flight deck (2027-01-02, also in the original)
 - Cause: `solidPoly` only knows outlines without a corner turning inwards; two pieces of the deck had one. There he stood on the hull, 1.4 m lower. Fix: the same five pieces as are drawn. `BUILD/look deck`.
+
+## The legs of the falling hero shrink in the middle (2027-01-02, found by the user)
+- Cause: knees were kept bending "to the front" of the chest, not of their own thigh. As soon as a thigh was raised the shin could fold sideways or the wrong way; the drawn body then turned the knee end of the thigh by up to 180 degrees against the
+  hip end, and the skin between collapsed like a wrung towel: 26-53% of the time of every fall. Fix: `Ragdoll::leg` (knee axis carried along with the thigh, room to either side, knees on their own sides) and `pose()` in `hero_body.cpp` (the whole thigh turns).
+- `BUILD/look shapes` measures it (now 0-2%), `fallhero` shows it. Stronger correction than `MOST`, `STIFF` tears bones and throws the body farther; moving the joints without giving them speed brought nothing.
+- Legs that do not fold any more were pushed along by a cab 30% farther; less grip on cars (.12) put that right. The cab test repeated 100 cases seven times, so its +- was too small: now every case differs (`cabs`, env V = m/s).

@@ -171,12 +171,13 @@ static void cab(Stage &s, float v, int N) {
   for (int a = 0; a < N; a++) {
     s.drive(VK_CAB, {300, 0, -226}, 13), bare(), s.run(.1f, 0);
     const vec3 f = cars.v[hero.veh].fwd(), side = cross(f, vec3{0, 1, 0});
-    const vec3 at = hero.p + f * 4.f + side * (((a * 37) % N / (float)N - .5f) * 1.5f);
+    const float j1 = fmodf(a * .618034f, 1.f), j2 = fmodf(a * .754878f, 1.f);  // no two cases alike, or the spread is a lie
+    const vec3 at = hero.p + f * (3.5f + j2) + side * ((j1 - .5f) * 1.5f);
     Look l;
     const int i = life.stepOut({at.x, W.ground(at.x, at.z, hero.p.y + 1).y, at.z}, a * 2.4f, l, 0);
     if (i < 0) continue;
     auto &n = life.npc[i];
-    cars.v[hero.veh].v = f * v;
+    cars.v[hero.veh].v = f * (v * (.95f + .1f * fmodf(a * .569840f, 1.f)));
     int down = 0;
     vec3 c = at;
     for (int k = 0; k < 480; k++) {
@@ -253,6 +254,10 @@ static void shapes(Stage &s) {
     shape = Shape(), own(s, m, k ? 2 : 0, k ? 18 : 7), own(s, m, k ? 2 : 0, k ? 24 : 5, .1f);
     m.line(k ? "motorcycle" : "off the board"), shape.line(k ? "motorcycle" : "off the board");
   }
+}
+static void cabs(Stage &s) {
+  const float v = getenv("V") ? atof(getenv("V")) : 12;
+  cab(s, v, 400);
 }
 static void all(Stage &s) {
   s.play({300, 0, -226}, 0, 13), s.run(.5f, 0), bare();

@@ -357,7 +357,7 @@ void Ragdoll::step(float dt) {
       if (float dp = carBall(*near[k], a, rd, pn); dp > 0) {
         const vec3 cv = carVel(*near[k], a) * dt;
         a += pn * std::min(dp, .02f + std::max(0.f, dot(cv - v, pn)));
-        touch(pn, .26f, cv);  // little grip: a heavy trunk would be dragged along by a car farther than it used to be
+        touch(pn, .12f, cv);  // little grip: a heavy trunk and legs that do not fold would be dragged along by a car farther than they used to be
       }  // eased out of a body he lies in: the bones would turn a jump into speed
     q[i] = a - v;
     fast = std::max(fast, dot(v, v));
