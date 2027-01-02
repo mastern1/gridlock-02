@@ -16,10 +16,12 @@ struct Held {
 };
 // The time between two pictures as the game should see it, and how often to show one. The clock is read at odd moments, but pictures appear on the beat of the
 // screen, so a step close to a whole number of beats becomes one; what was cut off is paid back little by little, so the game never runs fast or slow. A screen
-// with more than 90 beats a second gets a picture on every beat only while the work fits with room to spare: an even 60 looks better than a 120 that stumbles.
+// with more than 90 beats a second gets a picture on every beat as long as the work fits on average; single slow pictures do not count. Where it does not, every second
+// beat: an even 72 looks better than a 110 that stumbles. After that it is tried again, sooner at first and then less and less often.
 struct Pacer {
   double hz = 60, last = 0, owe = 0, flip = 0, off = 0, due = 0;
-  int each = 1, good = 0, bad = 0, rest = 0, slip = 0;
+  int each = 1, rest = 0, pause = 0, slip = 0, kept = 0;  // rest: pictures until every beat may be tried again; pause: how long the last rest was; kept: pictures on every beat
+  float mean = 0;                                          // of the work, over about half a second
   bool loose = false;
   int want = 0;  // beats a picture stays, as the player wishes it; 0: decided by how much work there is
   void screen(double h);

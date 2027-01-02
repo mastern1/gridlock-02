@@ -79,7 +79,8 @@ void Pacer::screen(double h) {
   if (fabs(h - hz) < .5) return;
   hz = h;
   each = want ? want : h > 90 ? 2 : 1;
-  good = bad = rest = 0;
+  rest = pause = kept = 0;
+  mean = 0;
   owe = 0;
 }
 
@@ -87,7 +88,8 @@ void Pacer::wish(int n) {
   if (n == want) return;
   want = n;
   each = n ? n : hz > 90 ? 2 : 1;
-  good = bad = rest = 0;
+  rest = pause = kept = 0;
+  mean = 0;
   owe = 0;
 }
 
@@ -113,21 +115,19 @@ float Pacer::step(double t) {
 
 void Pacer::cost(float ms) {
   if (hz <= 90 || want) return;
+  const float P = (float)(1000 / hz);
+  ms = std::min(ms, 2.5f * P);  // a tile that was loaded, a window that was moved
+  mean = mean > 0 ? mean + (ms - mean) / 45 : P;
   if (rest > 0) rest--;
-  const double P = 1000 / hz;
   if (each == 1) {
-    bad = ms > .95 * P ? bad + 3 : std::max(0, bad - 1);
-    if (bad > 60) {
-      each = 2;
-      bad = good = 0;
-      rest = 1800;
-    }
-  } else {
-    good = ms < .7 * P ? good + 1 : 0;
-    if (good > 120 && rest <= 0) {
-      each = 1;
-      good = bad = 0;
-    }
+    if (++kept > 20 * hz) pause = 0;
+    if (mean < 1.2f * P || kept < hz * .7) return;
+    each = 2;
+    rest = pause = std::min(std::max(pause * 2, (int)(hz * 2)), (int)(hz * 30));  // 4 seconds at first, a minute at most
+    kept = 0;
+  } else if (mean < .96f * P && rest <= 0) {
+    each = 1;
+    kept = 0;
   }
 }
 

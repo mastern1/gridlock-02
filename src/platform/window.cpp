@@ -100,9 +100,7 @@ void Window::open() {
   SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
   SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
   SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 0);  // never used here, and with SDL's wish for it some X11 drivers find no window at all
-  // A fast screen gets a picture on every second beat, see Pacer. That needs a hand-over that waits for the beat, which Wayland gives with two buffers only.
-  const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
-  if (m && m->refresh_rate > 90) SDL_SetHint(SDL_HINT_VIDEO_DOUBLE_BUFFER, "1");
+  // Not SDL_HINT_VIDEO_DOUBLE_BUFFER: with two pictures instead of three the processor waits for the card and the card for the processor (110 a second instead of 144).
   SDL_Rect scr;
   if (!SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &scr)) scr = {0, 0, 1280, 800};
   double w = std::min(1440.0, scr.w * .92), h = std::min(w * .5625, scr.h * .9);
@@ -278,7 +276,7 @@ void Window::place() {
   pace.screen(m ? m->refresh_rate : 0);
   front.hz = (float)pace.hz;
   pace.wish(Front::beatsFit(front.beats, front.hz) ? front.beats : 0);
-  R.budget = (float)(pace.want ? 1000 / pace.hz * (pace.want - .18) : std::min(13.5, 1000 / pace.hz * (pace.hz > 90 ? 1.62 : .82)));
+  R.budget = (float)(pace.want ? 1000 / pace.hz * (pace.want - .07) : std::min(13.5, 1000 / pace.hz * (pace.hz > 90 ? 1.62 : .82)));
 }
 
 void Window::stretch() {

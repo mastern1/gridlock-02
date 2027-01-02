@@ -140,3 +140,15 @@ lies on the paint, twice that in the light version (`LIFT` in `art/taxi.py`).
 ## Black dots in rows on pavements, broken black lines around windows (2027-01-02, also in the original)
 - Not the photo of the ground and not cracks between its pieces, as we had guessed: the shader works out NaN there, which is drawn black. Cause: `dFdx`, `bump()` and `texture()` compare a pixel with its neighbours in a 2 x 2 block; inside an `if`
   that only some of the four enter the card returns rubbish. Fix: `block4()` makes the condition the same for all four, or no condition at all. How to find such pixels: let `out_` return a bright colour for `isnan(c)`.
+
+## 72 pictures a second on automatic, 110 by hand, on a 144 Hz screen (2027-01-02)
+- Cause 1: `SDL_HINT_VIDEO_DOUBLE_BUFFER`. With two pictures processor and card wait for each other, so their times add up. With three: 144 everywhere under the 1200 MHz limit, and the even 72 is evener too (0.18 instead of 0.45 ms from picture to picture).
+- Cause 2: the automatic wanted 120 good pictures in a row; one slow one started the count anew. Now the average decides (`Pacer::cost`).
+- How it was measured: the real program on `mutter --headless --virtual-monitor 1920x1080@144`, started through `gridlock-cool` with another HOME, a loop of its own in `Window::run` (not in the repository).
+
+## No ladder could be climbed from the water (2027-01-02, also in the original)
+- Cause: each stood on a flight of invisible steps that reached up to 13 m into the water, the lowest just out of a swimmer's reach; beside the ladder he climbed the bare wall. Fix: one solid per ladder (`Solid::rungs`), `Player::climbOut` climbs it however high. `BUILD/look ladders` tries all 181.
+- The barge off pier 50 had no solids: its tile ended 150 m before it (`World::listTiles`).
+
+## The hero stands up to his chest in the flight deck (2027-01-02, also in the original)
+- Cause: `solidPoly` only knows outlines without a corner turning inwards; two pieces of the deck had one. There he stood on the hull, 1.4 m lower. Fix: the same five pieces as are drawn. `BUILD/look deck`.
