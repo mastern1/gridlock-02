@@ -189,6 +189,39 @@ void Ragdoll::brake() {
   for (int i = 0; i < J_SOL; i++) p[i] += cross(lost, q[i] - c);
 }
 
+// A knee is a hinge and turns with its thigh, not with the chest: the shin bends towards the back of the thigh, and a little to either side because the thigh can turn
+// in the hip. Without this the thigh of the drawn body was wrung like a towel. up, right: of the pelvis.
+void Ragdoll::leg(int hip, vec3 up, vec3 right) {
+  const float MOST = .015f, STIFF = .3f;  // metres in one of the fourteen rounds of a step; the share of what is missing. More of either kicks the feet about
+  vec3 &a = p[hip], &k = p[hip + 1], &c = p[hip + 2];
+  const float wa = EASE[hip], wk = EASE[hip + 1], wc = EASE[hip + 2], o = hip == J_HIPR ? 1.f : -1.f;
+  const vec3 th = k - a, sh = c - k;
+  const float l = len(th);
+  if (l < .05f) return;
+  const vec3 u = th / l, x = cross(u, up);  // hanging down, the axis of the knee points to the left; from there the shortest turn carries it along
+  const float g = -dot(up, u);
+  if (g > -.94f) {
+    vec3 h = right * -1.f;
+    h += cross(x, h) + cross(x, cross(x, h)) * (1 / (1 + g));
+    const vec3 back = cross(h, u);
+    const float b = dot(sh, back), s = dot(sh, h), b1 = std::max(b, .012f), room = .03f + .75f * b1;
+    vec3 d = back * (b1 - b) + h * (clampf(s, -room, room) - s);
+    if (const float far = len(d); far > 1e-5f) {
+      d *= std::min(1.f, MOST / far);  // gently: a leg that lies badly is turned round, not thrown round
+      const float r = len(sh) / l, n = STIFF / (wc + wk * (1 + r) * (1 + r) + wa * r * r);
+      c += d * (wc * n);
+      k -= d * (wk * (1 + r) * n);
+      a += d * (wa * r * n);
+    }
+  }
+  const float in = std::min(-.28f * l - dot(k - a, right) * o, MOST);  // one leg does not pass through the other
+  if (in > 0) {
+    const vec3 d = right * (o * in * STIFF / (wk + wa));
+    k += d * wk;
+    a -= d * wa;
+  }
+}
+
 void Ragdoll::step(float dt) {
   t += dt;
   if (upT >= 0) {
@@ -202,11 +235,12 @@ void Ragdoll::step(float dt) {
   }
   const int(*C)[2] = bones();
   static const float RAD[J_SOL] = {.13f, .14f, .07f, .11f, .06f, .07f, .05f, .04f, .07f, .05f, .04f, .10f, .07f, .06f, .10f, .07f, .06f, .035f, .035f};
-  const float g2 = 11.2f * dt * dt, vmax = 45 * dt;
+  const float g2 = 11.2f * dt * dt, vmax = limit * dt;
   wet = false;
   for (int i = 0; i < J_SOL; i++) {
-    vec3 v = (p[i] - q[i]) * .9992f;
+    vec3 v = (p[i] - q[i]) * keep;
     float l = len(v), wy = waterY(p[i].x, p[i].z);
+    if (p[i].y < W.fountainY && len(flat(p[i] - W.fountain)) < W.fountainR - .5f) wy = std::max(wy, W.fountainY);
     if (l > vmax) v *= vmax / l;
     bool w = p[i].y < wy;
     if (w) {
@@ -236,7 +270,7 @@ void Ragdoll::step(float dt) {
       p[a] -= f * (e * .2f);
       p[c] -= f * (e * .2f);
     }
-  };  // knees bend forward, elbows back
+  };  // elbows bend to the front
   brake();
   for (int it = 0; it < 14; it++) {
     for (int i = 0; i < 33; i++) {
@@ -250,8 +284,13 @@ void Ragdoll::step(float dt) {
       b -= d * wb;
     }
     vec3 up = p[J_CHEST] - p[J_PELVIS], f = norm(cross(up, p[J_HIPR] - p[J_HIPL])), fc = norm(cross(p[J_NECK] - p[J_CHEST], p[J_SHR] - p[J_SHL]));
-    hinge(J_HIPL, J_KNL, J_ANL, f, .01f);
-    hinge(J_HIPR, J_KNR, J_ANR, f, .01f);
+    const vec3 right = norm(p[J_HIPR] - p[J_HIPL]), stand = norm(projPlane(p[J_CHEST] - (p[J_HIPL] + p[J_HIPR]) * .5f, right));
+    leg(J_HIPL, stand, right);
+    leg(J_HIPR, stand, right);
+    if (const float e = std::min(-dot(p[J_KNR] - p[J_KNL], right), .01f); e > 0) {  // the left knee stays on the left
+      p[J_KNR] += right * (e * .5f);
+      p[J_KNL] -= right * (e * .5f);
+    }
     hinge(J_SHL, J_ELL, J_HAL, -fc, -.04f);
     hinge(J_SHR, J_ELR, J_HAR, -fc, -.04f);
     for (int q_ : {(int)J_HIPL, (int)J_HIPR}) {

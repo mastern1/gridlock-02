@@ -11,6 +11,7 @@
 
 #include "characters/person.h"
 #include "characters/poses.h"
+#include "characters/ragdoll.h"
 #include "core/math.h"
 #include "game/snap.h"
 #include "map/map.h"
@@ -135,7 +136,7 @@ struct Skater {
   vec3 bpos;
   Skel sk;
   vec3 body{0, 1, 0}, look{1, 0, 0};
-  vec3 rp[J_N], rq[J_N];
+  Ragdoll rag;
   struct {
     vec3 p, v, w;
     quat q;

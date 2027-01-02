@@ -82,7 +82,13 @@ void pose(const Skel &s, const Bone *rest, Bone *o) {
         z = out(root, swing(u0, u1, z0));
         h = out(root, swing(u0, u1, h0));
         const float bend = len(n);
+        const vec3 h1 = h;
         if (bend > .02f) h = norm(lerp(h, n / bend, smooth(.10f, .40f, bend)));
+        // a leg that is turned far out or in turns as a whole in the hip: the trousers would be wrung in the middle of the thigh if the knee end turned alone
+        if (A == B_TA) {
+          const float turn = atan2f(dot(cross(h1, h), u), dot(h1, h));
+          z = qrot(qaxis(u, turn * .55f * smooth(.35f, .9f, fabsf(turn))), z);
+        }
       }
       b[A] = axes(a, u, z, len(k - a));
       b[A + 1] = axes(a, u, h, len(k - a));

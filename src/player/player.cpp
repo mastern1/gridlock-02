@@ -1084,7 +1084,7 @@ void Player::aboard(const Input &in) {
 
 void Player::offBail() {
   Skel k = sk8.sk;
-  vec3 v = (sk8.rp[0] - sk8.rq[0]) / DT;
+  vec3 v = (sk8.rag.p[0] - sk8.rag.q[0]) / DT;
   sk = k;
   for (int i = J_SOL; i < J_N; i++) sk.j[i] = sk.j[PARENT[i]];
   sk8.cb = Combo();

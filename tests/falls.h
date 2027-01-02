@@ -25,6 +25,44 @@ struct Sum {
     printf("slam %4.1f limps %3.0f%%  turn %3.0f / %3.0f%%  hurt %.3f  torn %d\n", slam / N, limps / N * 100, turn / N * 100, turn1 / N * 100, hp / N, torn);
   }
 };
+// How a body is bent, against what people can do. Legs: wring is the turn between the thigh as it hangs from the pelvis and the plane in which the knee bends (the
+// skin of the thigh has to take it up: past 90 degrees it collapses), knee and hip the bend (0 = straight), back how far a thigh points behind the trunk,
+// out to the side; waist the bend and twist of the trunk.
+struct Shape {
+  double n = 0, wrung = 0, wring = 0, knee = 0, back = 0, belly = 0, twist = 0, cross_ = 0;
+  float worst = 0, tight = 0, far_ = 0, turned = 0;
+  static float ang(vec3 a, vec3 b) { return acosf(clampf(dot(norm(a), norm(b)), -1, 1)) * 57.2958f; }
+  void see(const vec3 *j) {
+    const vec3 hr = norm(j[J_HIPR] - j[J_HIPL]), up = norm(projPlane(j[J_CHEST] - (j[J_HIPL] + j[J_HIPR]) * .5f, hr)), fw = cross(up, hr);
+    for (int q = 0; q < 2; q++) {
+      const vec3 a = j[q ? J_HIPR : J_HIPL], k = j[q ? J_KNR : J_KNL], c = j[q ? J_ANR : J_ANL], u = norm(k - a), f = norm(c - k), m = cross(u, f);
+      n++;
+      if (len(m) > .25f) {
+        // the shortest turn that takes "down" to the thigh, applied to the axis of the knee
+        const vec3 d = up * -1.f, x = cross(d, u);
+        const float g = dot(d, u);
+        vec3 h = hr * -1.f;
+        h = g < -.999f ? h : h + cross(x, h) + cross(x, cross(x, h)) * (1 / (1 + g));
+        const float w = ang(h, m);
+        wring += w, wrung += w > 75, worst = std::max(worst, w);
+      }
+      const float kn = ang(u, f), bk = asinf(clampf(-dot(u, fw), -1, 1)) * 57.2958f;
+      knee += kn > 140, tight = std::max(tight, kn);
+      back += bk > 25 && dot(u, up) < 0, far_ = std::max(far_, dot(u, up) < 0 ? bk : 0.f);
+      const vec3 ch = j[J_CHEST], t = (a + k) * .5f;
+      belly += std::min(len(k - ch), len(t - ch)) < .27f;
+    }
+    const float tw = ang(projPlane(hr, up), projPlane(j[J_SHR] - j[J_SHL], up));
+    twist += tw > 45, turned = std::max(turned, tw);
+    const vec3 a = j[J_KNL] - j[J_HIPL], b = j[J_KNR] - j[J_HIPR];
+    cross_ += dot(j[J_KNR] - j[J_KNL], hr) < -.10f && len(a - b) > .1f;
+  }
+  void line(const char *name) const {
+    printf("SHAPE %-15s thigh wrung %5.2f%% of the time (mean %2.0f, worst %3.0f deg)  knee past 140: %5.2f%% (%3.0f)  thigh behind 25: %5.2f%% (%2.0f)  knee in the belly %5.2f%%  trunk twisted past 45: %5.2f%% (%3.0f)  legs crossed %5.2f%%\n",
+           name, wrung / n * 100, wring / n, worst, knee / n * 100, tight, back / n * 100, far_, belly / n * 100, twist / n * 200, turned, cross_ / n * 200);
+  }
+};
+static Shape shape;  // of everything that falls until it is printed
 static vec3 middle(const Ragdoll &r) {
   vec3 c;
   for (int i = 0; i < J_SOL; i++) c += r.p[i] / (float)J_SOL;
@@ -56,6 +94,7 @@ static Sum fall(int N, vec3 v, vec3 spin, vec3 dv, int joint, float lift, float 
     int i = 0;
     for (; i < 1200 && !r.settled(); i++) {
       r.step(1 / 120.f);
+      shape.see(r.p);
       s.body(r.p, r.L);
       if (i == 59) s.turn += turning(r, true) / std::max(t0, 1e-3f), s.turn1 += turning(r, false) / std::max(t1, 1e-3f);
     }
@@ -98,9 +137,9 @@ static void own(Stage &s, Sum &m, int what, float speed, float off = 0) {
       bare();
       s.step(false);
       if (hero.mode == PM_RAGDOLL && player.rag.upT < 0)
-        m.body(player.rag.p, player.rag.L), slam = std::max(slam, player.rag.slam), end = player.rag.p[0];
+        m.body(player.rag.p, player.rag.L), shape.see(player.rag.p), slam = std::max(slam, player.rag.slam), end = player.rag.p[0];
       else if (hero.mode == PM_BOARD && sk8.st == SK_BAIL)
-        m.body(sk8.rp, L), end = sk8.rp[0];
+        m.body(sk8.rag.p, L), shape.see(sk8.rag.p), end = sk8.rag.p[0];
       else
         break;
       t += 1 / 60.f;
@@ -201,6 +240,20 @@ static void effects(Stage &s) {
   s.play({300, 0, -226}, 0, 13), s.run(.2f, 0), bare();
   creep();
 }
+// The bends alone, half a minute.
+static void shapes(Stage &s) {
+  s.play({300, 0, -226}, 0, 13), s.run(.5f, 0), bare();
+  const int N = 120;
+  shape = Shape(), fall(N, {0, 0, 0}, {0, 0, 0}, {4.2f, .92f, 0}, -1, 0, 1.4f).line("punch"), shape.line("punch");
+  shape = Shape(), fall(N, {0, 0, 0}, {0, 0, 0}, {}, -1, 0).line("collapse"), shape.line("collapse");
+  shape = Shape(), fall(N, {14, 4, 0}, {0, 0, -5}, {}, -1, .3f).line("thrown"), shape.line("thrown");
+  shape = Shape(), fall(N, {0, 0, 0}, {0, 0, 0}, {15.f, 3.1f, .9f}, -1, 0, .7f).line("car 15"), shape.line("car 15");
+  for (int k = 0; k < 2; k++) {
+    Sum m;
+    shape = Shape(), own(s, m, k ? 2 : 0, k ? 18 : 7), own(s, m, k ? 2 : 0, k ? 24 : 5, .1f);
+    m.line(k ? "motorcycle" : "off the board"), shape.line(k ? "motorcycle" : "off the board");
+  }
+}
 static void all(Stage &s) {
   s.play({300, 0, -226}, 0, 13), s.run(.5f, 0), bare();
   printf("FALL -- 24 angles\n"), bodies(24);
@@ -252,6 +305,38 @@ static void film(Stage &s, const char *name, int what) {
     s.shot((name + std::to_string(shot++)).c_str());
   }
   hero.weapon = WP_FISTS;
+}
+// The player himself, close up from two sides: off the board, thrown by a car, knocked down, off a motorcycle. NAME0..7: moments of the fall.
+static void hero4(Stage &s, const char *name, int what) {
+  const vec3 at{470, 0, 0}, go{1, 0, 0}, side{0, 0, 1};
+  hero.hp = 1;
+  if (what == 0) {
+    s.board(at, 0, 13), bare(), s.run(.3f, 0), sk8.vel = go * 7.f, sk8.yaw = 0, s.step(false), sk8.bail("test");
+  } else if (what == 3) {
+    s.drive(VK_SPORTBIKE, at, 13), bare(), s.run(.3f, 0);
+    Vehicle &c = cars.v[hero.veh];
+    c.q = qaxis({0, 1, 0}, 0), c.v = go * 18.f, s.step(false);
+  } else {
+    s.play(at, 0, 13), bare(), s.run(.3f, 0);
+    if (what == 1) player.thrown(go * 11.f + vec3{0, 2.8f, 0}, cross(go, vec3{0, 1, 0}) * -2.9f);
+    if (what == 2) player.thrown(go * 3.f + vec3{0, 1.f, 0}, {0, 0, 0});
+  }
+  static const int WHEN[] = {3, 10, 18, 28, 40, 55, 75, 110};
+  for (int k = 0, shot = 0; k < 400 && shot < 8; k++) {
+    bare(), s.step(false);
+    if (k < WHEN[shot]) continue;
+    const vec3 c = game.shown.sk.j[J_PELVIS];
+    for (int e = 0; e < 2; e++) {
+      View v = s.v;
+      v.eye = c + (e ? vec3{-.5f, 1.9f, .7f} : side * 1.9f + vec3{0, .5f, 0}), v.at = c, v.fov = .75f, v.live = false, v.dof = 0, v.roll = 0;
+      for (int q = 0; q < 4; q++) game.draw(v, 1 / 60.f, {s.fb, s.w, s.h}, 1);
+      s.shot((std::string(name) + (e ? "_t" : "_s") + std::to_string(shot)).c_str());
+    }
+    shot++;
+  }
+}
+static void heroes(Stage &s) {
+  hero4(s, "board", 0), hero4(s, "car", 1), hero4(s, "punch", 2), hero4(s, "moto", 3);
 }
 static void pictures(Stage &s) {
   film(s, "car", 0);

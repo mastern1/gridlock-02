@@ -266,10 +266,10 @@ void Skater::bail(const char *why) {
   if (len(v) > 10) v = norm(v) * 10;
   vec3 h = flat(v) + yawDir(yaw) * .01f, ax = norm(cross(vec3{0, 1, 0}, h));
   float tum = 1.0f + .32f * std::min(len(h), 7.f);
+  rag.start(sk, {0, 0, 0});
   for (int i = 0; i < J_N; i++) {
-    rp[i] = sk.j[i];
     vec3 rel = sk.j[i] - sk.j[J_PELVIS], q = v * .85f + cross(ax, rel) * tum + vec3{0, .7f, 0} + r.dir() * .3f;
-    rq[i] = rp[i] - q * DT;
+    rag.q[i] = rag.p[i] - q * DT;
   }
   loose.p = bpos;
   loose.q = bq;
@@ -315,115 +315,11 @@ void Skater::bump(vec3 to) {
 }
 
 void Skater::ragdoll() {
-  static const int C[][2] = {{0, 1},   {1, 2},   {2, 3},   {3, 4},  {2, 4},  {1, 5},   {1, 8},   {2, 5},   {2, 8},   {5, 8},   {5, 6},
-                             {6, 7},   {8, 9},   {9, 10},  {0, 11}, {0, 14}, {11, 14}, {11, 12}, {12, 13}, {14, 15}, {15, 16}, {13, 17},
-                             {16, 18}, {12, 17}, {15, 18}, {5, 11}, {8, 14}, {5, 14},  {8, 11},  {1, 11},  {1, 14},  {1, 3},   {0, 2}};
-  static const float RAD[J_N] = {.13f, .14f, .07f, .11f, .06f, .07f, .05f, .04f, .07f, .05f, .04f, .10f, .07f, .06f, .10f, .07f, .06f, .035f, .035f};
-  static float L[33];
-  if (bailT < DT * 1.5f)
-    for (int i = 0; i < 33; i++) L[i] = len(sk.j[C[i][0]] - sk.j[C[i][1]]);
-  float g2 = GRAV * DT * DT, keep = bailT > 1.0f ? .982f : .9990f, vmax = 12 * DT;
-  for (int i = 0; i < J_N; i++) {
-    vec3 v = (rp[i] - rq[i]) * keep;
-    float l = len(v);
-    if (l > vmax) v *= vmax / l;
-    bool wtr = inWater(rp[i]);
-    if (wtr) v *= .95f;
-    rq[i] = rp[i];
-    rp[i] += v + vec3{0, wtr ? g2 * .5f : -g2, 0};
-  }
-  auto minD = [&](int a, int b, float m) {
-    vec3 d = rp[b] - rp[a];
-    float l = len(d);
-    if (l < m && l > 1e-5f) {
-      d *= .5f * (l - m) / l;
-      rp[a] += d;
-      rp[b] -= d;
-    }
-  };
-  auto hinge = [&](int a, int k, int c, vec3 f, float lim) {
-    float e = lim - dot(rp[k] - (rp[a] + rp[c]) * .5f, f);
-    if (e > 0) {
-      rp[k] += f * (e * .4f);
-      rp[a] -= f * (e * .2f);
-      rp[c] -= f * (e * .2f);
-    }
-  };  // knees bend forward, elbows back
-  for (int it = 0; it < 10; it++) {
-    for (int i = 0; i < 33; i++) {
-      vec3 &a = rp[C[i][0]], &b = rp[C[i][1]];
-      vec3 d = b - a;
-      float l = len(d);
-      if (l < 1e-5f) continue;
-      d *= .5f * (l - L[i]) / l;
-      a += d;
-      b -= d;
-    }
-    vec3 f = norm(cross(rp[J_CHEST] - rp[J_PELVIS], rp[J_HIPR] - rp[J_HIPL]));
-    hinge(J_HIPL, J_KNL, J_ANL, f, .01f);
-    hinge(J_HIPR, J_KNR, J_ANR, f, .01f);
-    vec3 fc = norm(cross(rp[J_NECK] - rp[J_CHEST], rp[J_SHR] - rp[J_SHL]));
-    hinge(J_SHL, J_ELL, J_HAL, -fc, -.04f);
-    hinge(J_SHR, J_ELR, J_HAR, -fc, -.04f);
-    minD(J_HIPL, J_ANL, .36f);
-    minD(J_HIPR, J_ANR, .36f);
-    minD(J_CHEST, J_KNL, .32f);
-    minD(J_CHEST, J_KNR, .32f);
-    minD(J_CHEST, J_ANL, .50f);
-    minD(J_CHEST, J_ANR, .50f);
-    minD(J_ANL, J_ANR, .16f);
-    minD(J_KNL, J_KNR, .16f);
-    minD(J_SHL, J_HAL, .22f);
-    minD(J_SHR, J_HAR, .22f);
-    minD(J_HEAD, J_HAL, .17f);
-    minD(J_HEAD, J_HAR, .17f);
-    minD(J_CHEST, J_HAL, .19f);
-    minD(J_CHEST, J_HAR, .19f);
-    minD(J_PELVIS, J_HAL, .2f);
-    minD(J_PELVIS, J_HAR, .2f);
-    minD(J_HEAD, J_KNL, .24f);
-    minD(J_HEAD, J_KNR, .24f);
-  }
-  const Vehicle *body_[4];
-  int nb = 0;
-  for (auto &c : cars.v)
-    if (nb < 4 && carNear(c, pos, 1.4f)) body_[nb++] = &c;
-  for (int i = 0; i < J_N; i++) {  // contacts change the velocity only by the impact, never by the push out
-    vec3 &p = rp[i], v = p - rq[i], pn;
-    float rd = RAD[i];
-    Ground g = W.ground(p.x, p.z, p.y + .35f);
-    int ramp = g.n.y < .999f ? g.id : -1;
-    if (ramp < 0 && g.y > p.y - rd + .13f) g = W.ground(p.x, p.z, p.y - rd + .13f);
-    auto touch = [&](vec3 nn, float mu) {
-      float vn = dot(v, nn);
-      if (vn >= 0) return;
-      vec3 vt = v - nn * vn;
-      float l = len(vt), cut = mu * (g2 - vn);
-      v = vt * (l > cut ? 1 - cut / l : 0) - nn * (vn * .18f);
-    };
-    if (g.y + rd > p.y) {
-      p.y = g.y + rd;
-      touch(g.n, .62f);
-    }
-    vec3 b = p;
-    b.y -= rd;
-    if (W.collide(b, rd, .12f, rd * 2, pn, ramp)) {
-      p.x = b.x;
-      p.z = b.z;
-      touch(pn, .3f);
-    }
-    for (int k = 0; k < nb; k++)
-      if (float dp = carBall(*body_[k], p, rd, pn); dp > 0) {
-        vec3 cv = carVel(*body_[k], p) * DT;
-        p += pn * std::min(dp, .06f);
-        v -= cv;
-        touch(pn, .35f);
-        v += cv;
-      }
-    rq[i] = p - v;
-    sk.j[i] = p;
-  }
-  pos = rp[J_PELVIS];
+  rag.keep = bailT > 1 ? .982f : .999f;
+  rag.limit = 12;
+  rag.step(DT);
+  sk = rag.raw();
+  pos = rag.p[J_PELVIS];
   tumbleBoard();
 }
 
@@ -483,9 +379,9 @@ void Skater::tumbleBoard() {
     w += bx * (dot(cross(bu, vec3{0, bu.y > .15f ? 1.f : -1.f, 0}), bx) * 48 * DT);  // balanced on its edge it topples
   if (bailT > .2f)
     for (int j : {J_PELVIS, J_CHEST, J_HEAD, J_KNL, J_KNR, J_ANL, J_ANR}) {
-      vec3 c = p + bx * clampf(dot(rp[j] - p, bx), -.35f, .35f), d = flat(c - rp[j]);
+      vec3 c = p + bx * clampf(dot(rag.p[j] - p, bx), -.35f, .35f), d = flat(c - rag.p[j]);
       float l = len(d);
-      if (l < .19f && l > 1e-3f && fabsf(c.y - rp[j].y) < .25f) {
+      if (l < .19f && l > 1e-3f && fabsf(c.y - rag.p[j].y) < .25f) {
         p += d * (std::min(.19f - l, .012f) / l);
         v += d * (4 * DT / l);
       }
